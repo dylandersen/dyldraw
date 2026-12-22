@@ -1,4 +1,47 @@
 {
   "indexes": [],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    {
+      "collectionGroup": "elements",
+      "fieldPath": "d",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "elements",
+      "fieldPath": "z",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "previews",
+      "fieldPath": "d",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "messages",
+      "fieldPath": "d",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "messages",
+      "fieldPath": "i",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "clients",
+      "fieldPath": "s",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "messages",
+      "fieldPath": "x",
+      "ttl": true,
+      "indexes": []
+    },
+    {
+      "collectionGroup": "clients",
+      "fieldPath": "x",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
 }

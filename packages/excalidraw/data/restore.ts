@@ -2,7 +2,6 @@ import { isFiniteNumber, pointFrom } from "@excalidraw/math";
 
 import {
   type CombineBrandsIfNeeded,
-  DEFAULT_FONT_FAMILY,
   DEFAULT_TEXT_ALIGN,
   DEFAULT_VERTICAL_ALIGN,
   FONT_FAMILY,
@@ -130,7 +129,8 @@ const getFontFamilyByName = (fontFamilyName: string): FontFamilyValues => {
       fontFamilyName as keyof typeof FONT_FAMILY
     ] as FontFamilyValues;
   }
-  return DEFAULT_FONT_FAMILY;
+  // only very old drawings name their font, and those were hand-drawn
+  return FONT_FAMILY.Excalifont;
 };
 
 const repairBinding = <T extends ExcalidrawArrowElement>(

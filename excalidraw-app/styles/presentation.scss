@@ -1,0 +1,85 @@
+.excalidraw {
+  .presentation {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .presentation__mask {
+    position: absolute;
+    top: 0;
+    left: 0;
+    box-shadow: 0 0 0 100vmax #0b1118;
+  }
+
+  .presentation__controls {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 2rem;
+    background: rgb(11 17 24 / 80%);
+    color: #fff;
+    font: 600 0.875rem var(--ui-font);
+    font-variant-numeric: tabular-nums;
+    transform: translateX(-50%);
+    pointer-events: auto;
+    opacity: 0.25;
+    transition: opacity 0.2s;
+
+    &:hover,
+    &:focus-within {
+      opacity: 1;
+    }
+
+    @media (hover: none) {
+      opacity: 0.85;
+    }
+
+    span {
+      padding: 0 0.25rem;
+    }
+
+    button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2.25rem;
+      height: 2.25rem;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: inherit;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+
+      &:hover:not(:disabled) {
+        background: rgb(255 255 255 / 18%);
+      }
+
+      &:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      svg {
+        width: 1rem;
+        height: 1rem;
+      }
+    }
+  }
+}
+
+.excalidraw-app.is-presenting {
+  .layer-ui__wrapper,
+  .App-bottom-bar,
+  .App-top-bar {
+    display: none;
+  }
+}

@@ -1,14 +1,17 @@
 @import "../packages/excalidraw/css/variables.module.scss";
+@import "./styles/controls.scss";
+@import "./styles/header.scss";
+@import "./styles/boards.scss";
+@import "./styles/panels.scss";
+@import "./styles/welcome.scss";
+@import "./styles/presentation.scss";
 
 .excalidraw {
   --color-primary-contrast-offset: #223d59; // to offset Chubb illusion
-  --brand-badge-bg: rgba(34, 61, 89, 0.08);
-  --brand-badge-border: rgba(34, 61, 89, 0.18);
+  --title-font: "Bricolage Grotesque", var(--ui-font);
 
   &.theme--dark {
     --color-primary-contrast-offset: #8fb2d9; // to offset Chubb illusion
-    --brand-badge-bg: rgba(143, 178, 217, 0.12);
-    --brand-badge-border: rgba(143, 178, 217, 0.22);
   }
 
   .footer-center {
@@ -18,21 +21,6 @@
     margin-inline-start: auto;
   }
 
-  .encrypted-icon {
-    border-radius: var(--space-factor);
-    color: var(--color-primary);
-    margin-top: auto;
-    margin-bottom: auto;
-    margin-inline-start: auto;
-    margin-inline-end: 0.6em;
-    z-index: var(--zIndex-layerUI);
-
-    svg {
-      width: 1.2rem;
-      height: 1.2rem;
-    }
-  }
-
   .dropdown-menu-container {
     .dropdown-menu-item {
       &.active-collab {
@@ -40,7 +28,6 @@
         color: #064e3c;
       }
       &.highlighted {
-        color: var(--color-promo);
         font-weight: 700;
         .dropdown-menu-item__icon g {
           stroke-width: 2;
@@ -82,52 +69,6 @@
       color: var(--color-danger-text);
     }
   }
-
-  .dyldraw-auth-button {
-    --button-width: auto;
-    --button-height: var(--lg-button-size);
-    --button-bg: var(--color-primary);
-    --button-color: var(--color-icon-white);
-    --button-border: var(--color-primary);
-    --button-hover-bg: var(--color-primary-darker);
-    --button-hover-border: var(--color-primary-darker);
-    --button-active-bg: var(--color-primary-darker);
-    box-shadow: 0 0 0 1px var(--color-border-outline-variant);
-    flex-shrink: 0;
-    gap: 0.45rem;
-    padding-inline: 0.8rem;
-    font-size: 0.875rem;
-    font-weight: 600;
-    line-height: 1;
-
-    svg {
-      width: 1rem;
-      height: 1rem;
-    }
-  }
-
-  .dyldraw-auth-button--signed-in {
-    --button-bg: var(--color-danger-dark);
-    --button-color: var(--color-danger-text);
-    --button-border: var(--color-danger-dark);
-    --button-hover-bg: var(--color-danger-darker);
-    --button-hover-border: var(--color-danger-darker);
-    --button-active-bg: var(--color-danger-darkest);
-  }
-
-  .dyldraw-auth-button__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dyldraw-auth-button__icon--signout {
-    transform: scaleX(-1);
-  }
-
-  .dyldraw-auth-button__label {
-    white-space: nowrap;
-  }
 }
 
 .excalidraw-app.is-collaborating {
@@ -136,45 +77,46 @@
   }
 }
 
-.plus-banner {
+.crash-screen {
   display: flex;
-  justify-content: center;
-  cursor: pointer;
+  flex-direction: column;
   align-items: center;
-  border: 1px solid var(--color-primary);
-  padding: 0.5rem 0.875rem;
-  border-radius: var(--border-radius-lg);
-  background-color: var(--island-bg-color);
-  text-decoration: none !important;
-
-  font-family: var(--ui-font);
-  font-size: 0.8333rem;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 1.5rem;
   box-sizing: border-box;
-  height: var(--lg-button-size);
+  text-align: center;
 
-  border: none;
-  box-shadow: 0 0 0 1px var(--color-border-outline-variant);
-  background-color: var(--color-surface-low);
-  color: var(--button-color, var(--color-on-surface)) !important;
-
-  &:active {
-    box-shadow: 0 0 0 1px var(--color-brand-active);
+  h1 {
+    margin: 0;
+    font: 700 2rem/1.1 var(--title-font);
+    letter-spacing: -0.02em;
   }
 
-  &:hover {
-    background-color: var(--color-primary);
-    color: white !important;
+  p {
+    max-width: 24rem;
+    margin: 0 0 0.5rem;
+    line-height: 1.5;
   }
 
-  &:active {
-    background-color: var(--color-primary-darker);
+  .dd-button--large {
+    width: auto;
+    min-width: 12rem;
+  }
+
+  &__more {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
   }
 }
 
-.theme--dark {
-  .plus-banner {
-    &:hover {
-      color: black !important;
-    }
-  }
+.self-embedding {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  height: 100%;
 }

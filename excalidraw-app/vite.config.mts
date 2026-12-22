@@ -84,6 +84,23 @@ export default defineConfig(({ mode }) => {
       outDir: "build",
       rollupOptions: {
         output: {
+          // Libraries that only a few features need are named so that the
+          // service worker doesn't download them in advance (see `workbox`)
+          chunkFileNames({ moduleIds }) {
+            const isOccasional =
+              moduleIds.some((id) => /mermaid|cytoscape|katex/.test(id)) ||
+              (moduleIds.length > 0 &&
+                moduleIds.every(
+                  (id) =>
+                    id.includes("node_modules") &&
+                    !/firebase|socket\.io|engine\.io|pica|image-blob-reduce|multimath|browser-fs-access/.test(
+                      id,
+                    ),
+                ));
+            return isOccasional
+              ? "assets/[name].chunk-[hash].js"
+              : "assets/[name]-[hash].js";
+          },
           assetFileNames(chunkInfo) {
             if (chunkInfo?.name?.endsWith(".woff2")) {
               const family = chunkInfo.name.split("-")[0];
@@ -104,10 +121,6 @@ export default defineConfig(({ mode }) => {
               const index = id.indexOf("locales/");
               // Taking the substring after "locales/"
               return `locales/${id.substring(index + 8)}`;
-            }
-
-            if (id.includes("@excalidraw/mermaid-to-excalidraw")) {
-              return "mermaid-to-excalidraw";
             }
           },
         },
@@ -197,7 +210,7 @@ export default defineConfig(({ mode }) => {
               options: {
                 cacheName: "chunk",
                 expiration: {
-                  maxEntries: 50,
+                  maxEntries: 150,
                   maxAgeSeconds: 60 * 60 * 24 * 90, // <== 90 days
                 },
               },
@@ -234,6 +247,7 @@ export default defineConfig(({ mode }) => {
           ],
           start_url: "/",
           id: "dyldraw",
+          shortcuts: [{ name: "New board", url: "/?new" }],
           display: "standalone",
           theme_color: "#121212",
           background_color: "#ffffff",

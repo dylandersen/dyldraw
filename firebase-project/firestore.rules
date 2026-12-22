@@ -1,12 +1,42 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // End-to-end encrypted live-collaboration rooms (shared by link).
     match /scenes/{sceneId} {
       allow get, write: if true;
       allow list: if false;
     }
 
-    match /users/{userId}/private/{documentId} {
+    // Where people in a live session meet. Whoever has the room's id (it's random
+    // and only in the link) can join; what's in here is encrypted with a key
+    // that never gets here. Rooms can't be listed.
+    match /rooms/{roomId}/clients/{clientId} {
+      allow read, delete: if isRoom(roomId);
+      allow create, update: if isRoom(roomId)
+        && request.resource.data.keys().hasOnly(["f", "s", "t", "x"])
+        && request.resource.data.t == request.time;
+    }
+    match /rooms/{roomId}/messages/{messageId} {
+      allow read, delete: if isRoom(roomId);
+      allow create: if isRoom(roomId)
+        && request.resource.data.keys().hasOnly(["c", "g", "p", "of", "d", "i", "t", "x"])
+        && request.resource.data.d is bytes
+        && request.resource.data.t == request.time;
+    }
+    function isRoom(roomId) {
+      return roomId.matches("^[0-9a-f]{20}$");
+    }
+
+    // Everything a signed-in person owns: boards, their elements, presence,
+    // version history, previews and preferences. Only the owner can touch it.
+    //
+    //   users/{uid}/boards/{boardId}                    board name, pin, trash…
+    //   users/{uid}/boards/{boardId}/elements/{id}      one doc per element
+    //   users/{uid}/boards/{boardId}/presence/{client}  live cursors
+    //   users/{uid}/boards/{boardId}/versions/{id}      version history
+    //   users/{uid}/previews/{boardId}                  board thumbnails
+    //   users/{uid}/library/{itemId}                    shape library
+    match /users/{userId}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
     }
 

@@ -138,6 +138,25 @@ export const FONT_FAMILY = {
   "Comic Shanns": 8,
   "Liberation Sans": 9,
   Assistant: 10,
+  // Dyldraw's own start higher up, so they don't clash with what Excalidraw
+  // might add
+  "Architects Daughter": 41,
+  Caveat: 42,
+  "Patrick Hand": 43,
+  "Permanent Marker": 44,
+  "Shantell Sans": 45,
+  "Atkinson Hyperlegible": 46,
+  Fredoka: 47,
+  Inter: 48,
+  Lora: 49,
+  "Playfair Display": 50,
+  Anton: 51,
+  Bangers: 52,
+  "Bricolage Grotesque": 53,
+  Pacifico: 54,
+  "Courier Prime": 55,
+  "JetBrains Mono": 56,
+  Allo: 57,
 };
 
 // Segoe UI Emoji fails to properly fallback for some glyphs: ∞, ∫, ≠
@@ -162,6 +181,8 @@ export function getGenericFontFamilyFallback(
   switch (fontFamily) {
     case FONT_FAMILY.Cascadia:
     case FONT_FAMILY["Comic Shanns"]:
+    case FONT_FAMILY["Courier Prime"]:
+    case FONT_FAMILY["JetBrains Mono"]:
       return MONOSPACE_GENERIC_FONT;
 
     default:
@@ -211,7 +232,7 @@ export const FRAME_STYLE = {
 
 export const MIN_FONT_SIZE = 1;
 export const DEFAULT_FONT_SIZE = 20;
-export const DEFAULT_FONT_FAMILY: FontFamilyValues = FONT_FAMILY.Excalifont;
+export const DEFAULT_FONT_FAMILY: FontFamilyValues = FONT_FAMILY.Allo;
 export const DEFAULT_TEXT_ALIGN = "left";
 export const DEFAULT_VERTICAL_ALIGN = "top";
 export const DEFAULT_VERSION = "{version}";

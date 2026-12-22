@@ -194,6 +194,11 @@ export class FileManager {
     );
   };
 
+  /** allows files that couldn't be found to be looked for again */
+  forgetErrors() {
+    this.erroredFiles_fetch.clear();
+  }
+
   reset() {
     this.fetchingFiles.clear();
     this.savingFiles.clear();

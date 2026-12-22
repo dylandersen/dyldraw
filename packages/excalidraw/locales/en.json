@@ -409,6 +409,13 @@
     "excalidrawplus_exportError": "Couldn't export to Dyldraw+ at this moment..."
   },
   "helpDialog": {
+    "boards": "Boards and slides",
+    "allBoards": "All boards",
+    "newBoard": "New board",
+    "stickyNote": "Sticky note",
+    "tidyUp": "Tidy up the selection",
+    "map": "Show or hide the map",
+    "present": "Present",
     "blog": "Read our blog",
     "click": "click",
     "deepSelect": "Deep select",
@@ -675,6 +682,11 @@
     },
     "sceneFonts": "In this scene",
     "availableFonts": "Available fonts",
+    "hand": "Handwriting",
+    "sans": "Clean",
+    "serif": "Classic",
+    "display": "Headlines",
+    "mono": "Code and typewriter",
     "empty": "No fonts found"
   },
   "userList": {

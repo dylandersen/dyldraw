@@ -5,27 +5,37 @@
     $closeButtonSize: 1.2rem;
     $closeButtonPadding: 0.4rem;
 
-    animation: fade-in 0.5s;
-    background-color: var(--button-gray-1);
-    border-radius: 4px;
-    bottom: 10px;
+    animation: toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    background-color: #17263a;
+    border-radius: 10px;
+    bottom: 1.25rem;
+    box-shadow: 0 6px 20px rgb(13 26 43 / 24%);
     box-sizing: border-box;
     cursor: default;
     left: 50%;
-    margin-left: -150px;
-    padding: 4px 0;
+    max-width: min(26rem, calc(100vw - 2rem));
+    padding: 0.625rem 1rem;
     position: absolute;
     text-align: center;
-    width: 300px;
+    transform: translateX(-50%);
+    width: max-content;
     z-index: 999999;
 
     .Toast__message {
-      padding: 0 $closeButtonSize + ($closeButtonPadding);
-      color: var(--popup-text-color);
+      margin: 0;
+      color: #fff;
+      font-size: 0.9375rem;
+      line-height: 1.4;
       white-space: pre-wrap;
+      text-wrap: balance;
+    }
+
+    &:has(.close) {
+      padding-right: $closeButtonSize + ($closeButtonPadding * 3);
     }
 
     .close {
+      color: #fff;
       position: absolute;
       top: 0;
       right: 0;
@@ -38,12 +48,16 @@
     }
   }
 
-  @keyframes fade-in {
+  @keyframes toast-in {
     from {
       opacity: 0;
+      transform: translate(-50%, 0.5rem);
     }
-    to {
-      opacity: 1;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .Toast {
+      animation: none;
     }
   }
 }

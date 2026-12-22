@@ -88,12 +88,20 @@ describe("Test <MermaidToExcalidraw/>", () => {
         }}
       />,
     );
+    // the dialog is loaded on demand
+    await waitFor(
+      () => expect(document.querySelector(".ttd-dialog")).not.toBeNull(),
+      { timeout: 10_000 },
+    );
   });
 
   it("should open mermaid popup when active tool is mermaid", async () => {
     const dialog = document.querySelector(".ttd-dialog")!;
     await waitFor(() => expect(dialog.querySelector("canvas")).not.toBeNull());
-    expect(dialog.outerHTML).toMatchSnapshot();
+    // Radix has this until the first render after the first frame
+    expect(
+      dialog.outerHTML.replace("animation-duration: 0s;", ""),
+    ).toMatchSnapshot();
   });
 
   it("should show error in preview when mermaid library throws error", async () => {

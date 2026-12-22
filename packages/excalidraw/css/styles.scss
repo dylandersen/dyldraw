@@ -36,7 +36,7 @@ body.excalidraw-cursor-resize * {
 }
 
 .excalidraw {
-  --ui-font: Nunito, "Segoe UI", sans-serif;
+  --ui-font: "Nunito UI", Nunito, "Segoe UI", sans-serif;
   --brand-font: Nunito, "Segoe UI", sans-serif;
   font-family: var(--ui-font);
 
@@ -369,6 +369,13 @@ body.excalidraw-cursor-resize * {
 
   .App-menu_top > *:first-child {
     justify-self: flex-start;
+  }
+
+  .App-menu_top__canvas-actions {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
   }
 
   .selected-shape-actions-container {

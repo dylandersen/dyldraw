@@ -1,11 +1,16 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Pictures in a live session. Encrypted; the room's id is only in the link.
     match /{files}/rooms/{room}/{file} {
-    	allow get, write: if true;
+      allow get, write: if true;
     }
+    // Shared copies of drawings. Encrypted; the id is only in the link. They
+    // never change, so having the link isn't enough to replace or delete one.
     match /{files}/shareLinks/{shareLink}/{file} {
-    	allow get, write: if true;
+      allow get: if true;
+      allow create: if resource == null
+        && request.resource.size <= 10 * 1024 * 1024;
     }
     match /users/{userId}/{allPaths=**} {
       allow read, write: if request.auth != null && request.auth.uid == userId;

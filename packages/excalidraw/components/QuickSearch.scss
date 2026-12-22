@@ -33,12 +33,13 @@
     width: 100%;
     box-sizing: border-box;
     border: 0 !important;
+    font-family: var(--ui-font);
     font-size: 0.875rem;
     padding-left: 2.5rem !important;
     padding-right: 0.75rem !important;
 
     &::placeholder {
-      color: var(--color-gray-40);
+      color: var(--color-gray-60);
     }
 
     &:focus {

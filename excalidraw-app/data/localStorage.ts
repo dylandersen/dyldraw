@@ -1,3 +1,4 @@
+import { DEFAULT_FONT_FAMILY, FONT_FAMILY } from "@excalidraw/common";
 import {
   clearAppStateForLocalStorage,
   getDefaultAppState,
@@ -34,11 +35,34 @@ export const importUsernameFromLocalStorage = (): string | null => {
   return null;
 };
 
+/**
+ * The font in use is remembered, so a new default wouldn't reach anybody who
+ * has been here before. Once, move those on the previous default over.
+ */
+const adoptDefaultFont = () => {
+  if (localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_DEFAULT_FONT)) {
+    return;
+  }
+  const saved = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
+  const state = saved && JSON.parse(saved);
+  if (state?.currentItemFontFamily === FONT_FAMILY.Excalifont) {
+    localStorage.setItem(
+      STORAGE_KEYS.LOCAL_STORAGE_APP_STATE,
+      JSON.stringify({ ...state, currentItemFontFamily: DEFAULT_FONT_FAMILY }),
+    );
+  }
+  localStorage.setItem(
+    STORAGE_KEYS.LOCAL_STORAGE_DEFAULT_FONT,
+    String(DEFAULT_FONT_FAMILY),
+  );
+};
+
 export const importFromLocalStorage = () => {
   let savedElements = null;
   let savedState = null;
 
   try {
+    adoptDefaultFont();
     savedElements = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_ELEMENTS);
     savedState = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
   } catch (error: any) {
@@ -71,30 +95,4 @@ export const importFromLocalStorage = () => {
     }
   }
   return { elements, appState };
-};
-
-export const getElementsStorageSize = () => {
-  try {
-    const elements = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_ELEMENTS);
-    const elementsSize = elements?.length || 0;
-    return elementsSize;
-  } catch (error: any) {
-    console.error(error);
-    return 0;
-  }
-};
-
-export const getTotalStorageSize = () => {
-  try {
-    const appState = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
-    const collab = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_COLLAB);
-
-    const appStateSize = appState?.length || 0;
-    const collabSize = collab?.length || 0;
-
-    return appStateSize + collabSize + getElementsStorageSize();
-  } catch (error: any) {
-    console.error(error);
-    return 0;
-  }
 };

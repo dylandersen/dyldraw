@@ -4,8 +4,13 @@ import { encryptData } from "@excalidraw/excalidraw/data/encryption";
 import { newElementWith } from "@excalidraw/element";
 import throttle from "lodash.throttle";
 
+import { arrayToMap } from "@excalidraw/common";
+
 import type { UserIdleState } from "@excalidraw/common";
-import type { OrderedExcalidrawElement } from "@excalidraw/element/types";
+import type {
+  ExcalidrawElement,
+  OrderedExcalidrawElement,
+} from "@excalidraw/element/types";
 import type {
   OnUserFollowedPayload,
   SocketId,
@@ -20,11 +25,11 @@ import type {
   SyncableExcalidrawElement,
 } from "../data";
 import type { TCollabClass } from "./Collab";
-import type { Socket } from "socket.io-client";
+import type { RoomSocket } from "./RoomSocket";
 
 class Portal {
   collab: TCollabClass;
-  socket: Socket | null = null;
+  socket: RoomSocket | null = null;
   socketInitialized: boolean = false; // we don't want the socket to emit any updates until it is fully initialized
   roomId: string | null = null;
   roomKey: string | null = null;
@@ -34,7 +39,7 @@ class Portal {
     this.collab = collab;
   }
 
-  open(socket: Socket, id: string, key: string) {
+  open(socket: RoomSocket, id: string, key: string) {
     this.socket = socket;
     this.roomId = id;
     this.roomKey = key;
@@ -60,12 +65,12 @@ class Portal {
     return socket;
   }
 
-  close() {
+  close(opts?: { isUnload?: boolean }) {
     if (!this.socket) {
       return;
     }
     this.queueFileUpload.flush();
-    this.socket.close();
+    this.socket.close(opts);
     this.socket = null;
     this.roomId = null;
     this.roomKey = null;
@@ -97,6 +102,7 @@ class Portal {
         roomId ?? this.roomId,
         encryptedBuffer,
         iv,
+        data.type,
       );
     }
   }
@@ -148,9 +154,12 @@ class Portal {
       throw new Error("syncAll must be true when sending SCENE.INIT");
     }
 
-    // sync out only the elements we think we need to to save bandwidth.
-    // periodically we'll resync the whole thing to make sure no one diverges
-    // due to a dropped message (server goes down etc).
+    if (!this.isOpen()) {
+      // it goes out once the room is ready
+      return;
+    }
+
+    // only what the others don't have yet
     const syncableElements = elements.reduce((acc, element) => {
       if (
         (syncAll ||
@@ -177,10 +186,31 @@ class Portal {
       );
     }
 
+    if (!syncableElements.length && !syncAll) {
+      return;
+    }
+
     this.queueFileUpload();
 
     await this._broadcastSocketData(data as SocketUpdateData);
   };
+
+  /**
+   * What came from the others needn't be sent back to them, unless this side
+   * kept its own version.
+   */
+  noteReceived(elements: readonly ExcalidrawElement[]) {
+    const scene = arrayToMap(this.collab.getSceneElementsIncludingDeleted());
+    for (const { id, version, versionNonce } of elements) {
+      const element = scene.get(id);
+      if (
+        element?.version === version &&
+        element.versionNonce === versionNonce
+      ) {
+        this.broadcastedElementVersions.set(id, version);
+      }
+    }
+  }
 
   broadcastIdleChange = (userState: UserIdleState) => {
     if (this.socket?.id) {

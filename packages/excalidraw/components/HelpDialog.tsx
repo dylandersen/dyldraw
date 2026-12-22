@@ -10,7 +10,7 @@ import { t } from "../i18n";
 import { getShortcutKey } from "../shortcut";
 
 import { Dialog } from "./Dialog";
-import { ExternalLinkIcon, GithubIcon, youtubeIcon } from "./icons";
+import { GithubIcon } from "./icons";
 
 import "./HelpDialog.scss";
 
@@ -20,39 +20,12 @@ const Header = () => (
   <div className="HelpDialog__header">
     <a
       className="HelpDialog__btn"
-      href="https://docs.excalidraw.com"
-      target="_blank"
-      rel="noopener"
-    >
-      <div className="HelpDialog__link-icon">{ExternalLinkIcon}</div>
-      {t("helpDialog.documentation")}
-    </a>
-    <a
-      className="HelpDialog__btn"
-      href="https://plus.excalidraw.com/blog"
-      target="_blank"
-      rel="noopener"
-    >
-      <div className="HelpDialog__link-icon">{ExternalLinkIcon}</div>
-      {t("helpDialog.blog")}
-    </a>
-    <a
-      className="HelpDialog__btn"
-      href="https://github.com/excalidraw/excalidraw/issues"
+      href="https://github.com/dylandersen/dylDraw/issues"
       target="_blank"
       rel="noopener noreferrer"
     >
       <div className="HelpDialog__link-icon">{GithubIcon}</div>
       {t("helpDialog.github")}
-    </a>
-    <a
-      className="HelpDialog__btn"
-      href="https://youtube.com/@excalidraw"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <div className="HelpDialog__link-icon">{youtubeIcon}</div>
-      YouTube
     </a>
   </div>
 );
@@ -252,6 +225,32 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
               label={t("toolBar.convertElementType")}
               shortcuts={["Tab", "Shift+Tab"]}
               isOr={true}
+            />
+          </ShortcutIsland>
+          <ShortcutIsland
+            className="HelpDialog__island--boards"
+            caption={t("helpDialog.boards")}
+          >
+            <Shortcut
+              label={t("helpDialog.allBoards")}
+              shortcuts={[getShortcutKey("CtrlOrCmd+O")]}
+            />
+            <Shortcut
+              label={t("helpDialog.newBoard")}
+              shortcuts={[getShortcutKey("Alt+N")]}
+            />
+            <Shortcut label={t("helpDialog.stickyNote")} shortcuts={["N"]} />
+            <Shortcut
+              label={t("helpDialog.tidyUp")}
+              shortcuts={[getShortcutKey("Alt+T")]}
+            />
+            <Shortcut
+              label={t("helpDialog.map")}
+              shortcuts={[getShortcutKey("Alt+M")]}
+            />
+            <Shortcut
+              label={t("helpDialog.present")}
+              shortcuts={[getShortcutKey("Alt+P")]}
             />
           </ShortcutIsland>
           <ShortcutIsland

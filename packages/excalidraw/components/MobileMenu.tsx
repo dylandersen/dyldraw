@@ -95,8 +95,8 @@ export const MobileMenu = ({
 
     const topLeftUI = (
       <div className="excalidraw-ui-top-left">
-        {renderTopLeftUI?.(true, appState)}
         <MainMenuTunnel.Out />
+        {renderTopLeftUI?.(true, appState)}
       </div>
     );
 

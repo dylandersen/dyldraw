@@ -9,13 +9,9 @@ import React, {
 
 import { type FontFamilyValues } from "@excalidraw/element/types";
 
-import {
-  arrayToList,
-  debounce,
-  FONT_FAMILY,
-  getFontFamilyString,
-} from "@excalidraw/common";
+import { arrayToList, debounce, getFontFamilyString } from "@excalidraw/common";
 
+import type { FontKind } from "@excalidraw/common";
 import type { ValueOf } from "@excalidraw/common/utility-types";
 
 import { Fonts } from "../../fonts";
@@ -47,8 +43,17 @@ import { fontPickerKeyHandler } from "./keyboardNavHandlers";
 
 import type { JSX } from "react";
 
+const FONT_KINDS: readonly FontKind[] = [
+  "hand",
+  "sans",
+  "serif",
+  "display",
+  "mono",
+];
+
 export interface FontDescriptor {
   value: number;
+  kind: FontKind;
   icon: JSX.Element;
   text: string;
   deprecated?: true;
@@ -68,18 +73,13 @@ interface FontPickerListProps {
   onClose: () => void;
 }
 
-const getFontFamilyIcon = (fontFamily: FontFamilyValues): JSX.Element => {
-  switch (fontFamily) {
-    case FONT_FAMILY.Excalifont:
-    case FONT_FAMILY.Virgil:
+const getFontKindIcon = (kind: FontKind): JSX.Element => {
+  switch (kind) {
+    case "hand":
       return FreedrawIcon;
-    case FONT_FAMILY.Nunito:
-    case FONT_FAMILY.Helvetica:
-      return FontFamilyNormalIcon;
-    case FONT_FAMILY["Lilita One"]:
+    case "display":
       return FontFamilyHeadingIcon;
-    case FONT_FAMILY["Comic Shanns"]:
-    case FONT_FAMILY.Cascadia:
+    case "mono":
       return FontFamilyCodeIcon;
     default:
       return FontFamilyNormalIcon;
@@ -111,10 +111,15 @@ export const FontPickerList = React.memo(
             ([_, { metadata }]) => !metadata.private && !metadata.fallback,
           )
           .map(([familyId, { metadata, fontFaces }]) => {
+            const kind = metadata.kind ?? "sans";
             const fontDescriptor = {
               value: familyId,
-              icon: getFontFamilyIcon(familyId),
-              text: fontFaces[0]?.fontFace?.family ?? "Unknown",
+              kind,
+              icon: getFontKindIcon(kind),
+              // some browsers return names with spaces in quotes
+              text:
+                fontFaces[0]?.fontFace?.family.replace(/["']/g, "") ??
+                "Unknown",
             };
 
             if (metadata.deprecated) {
@@ -129,8 +134,10 @@ export const FontPickerList = React.memo(
 
             return fontDescriptor as FontDescriptor;
           })
-          .sort((a, b) =>
-            a.text.toLowerCase() > b.text.toLowerCase() ? 1 : -1,
+          .sort(
+            (a, b) =>
+              FONT_KINDS.indexOf(a.kind) - FONT_KINDS.indexOf(b.kind) ||
+              (a.text.toLowerCase() > b.text.toLowerCase() ? 1 : -1),
           ),
       [],
     );
@@ -176,7 +183,11 @@ export const FontPickerList = React.memo(
         font = filteredFonts.find((font) => font.value === selectedFontFamily);
       }
 
-      if (!font && searchTerm) {
+      return font;
+    }, [hoveredFontFamily, selectedFontFamily, filteredFonts]);
+
+    useEffect(() => {
+      if (!hoveredFont && searchTerm) {
         if (filteredFonts[0]?.value) {
           // hover first element on search
           onHover(filteredFonts[0].value);
@@ -185,16 +196,7 @@ export const FontPickerList = React.memo(
           onLeave();
         }
       }
-
-      return font;
-    }, [
-      hoveredFontFamily,
-      selectedFontFamily,
-      searchTerm,
-      filteredFonts,
-      onHover,
-      onLeave,
-    ]);
+    }, [hoveredFont, searchTerm, filteredFonts, onHover, onLeave]);
 
     // Create a wrapped onSelect function that preserves caret position
     const wrappedOnSelect = useCallback(
@@ -343,18 +345,21 @@ export const FontPickerList = React.memo(
       );
     }
 
-    if (availableFilteredFonts.length) {
-      groups.push(
-        <DropdownMenuGroup title={t("fontList.availableFonts")} key="group_2">
-          {availableFilteredFonts.map((font, index) => (
-            <FontPickerListItem
-              key={font.value}
-              font={font}
-              order={index + sceneFilteredFonts.length}
-            />
-          ))}
-        </DropdownMenuGroup>,
-      );
+    for (const kind of FONT_KINDS) {
+      const fonts = availableFilteredFonts.filter((font) => font.kind === kind);
+      if (fonts.length) {
+        groups.push(
+          <DropdownMenuGroup title={t(`fontList.${kind}`)} key={kind}>
+            {fonts.map((font) => (
+              <FontPickerListItem
+                key={font.value}
+                font={font}
+                order={filteredFonts.indexOf(font)}
+              />
+            ))}
+          </DropdownMenuGroup>,
+        );
+      }
     }
 
     return (

@@ -34,6 +34,8 @@ import {
   getLinkHandleFromCoords,
 } from "../components/hyperlink/helpers";
 
+import { paintCanvasPattern } from "../scene/canvasPattern";
+
 import { bootstrapCanvas, getNormalizedCanvasDimensions } from "./helpers";
 
 import type {
@@ -256,6 +258,17 @@ const _renderStaticScene = ({
     isExporting,
     viewBackgroundColor: appState.viewBackgroundColor,
   });
+
+  if (renderConfig.canvasPattern && !isExporting) {
+    paintCanvasPattern(context, renderConfig.canvasPattern, {
+      scale,
+      zoom: appState.zoom.value,
+      scrollX: appState.scrollX,
+      scrollY: appState.scrollY,
+      theme: renderConfig.theme,
+      background: appState.viewBackgroundColor,
+    });
+  }
 
   // Apply zoom
   context.scale(appState.zoom.value, appState.zoom.value);

@@ -357,7 +357,6 @@ function CommandPaletteInner({
         ),
       );
       const toolCommands: CommandPaletteItem[] = [
-        actionManager.actions.toggleHandTool,
         actionManager.actions.setFrameAsActiveTool,
         actionManager.actions.toggleLassoTool,
       ].map((action) => actionToCommand(action, DEFAULT_CATEGORIES.tools));
@@ -385,7 +384,15 @@ function CommandPaletteInner({
         actionManager.actions.saveFileToDisk,
         actionManager.actions.copyAsPng,
         actionManager.actions.copyAsSvg,
-      ].map((action) => actionToCommand(action, DEFAULT_CATEGORIES.export));
+      ]
+        .filter(
+          // hosts that save by themselves don't want people to do it
+          (action) =>
+            appProps.UIOptions.canvasActions.saveToActiveFile ||
+            (action !== actionManager.actions.saveToActiveFile &&
+              action !== actionManager.actions.saveFileToDisk),
+        )
+        .map((action) => actionToCommand(action, DEFAULT_CATEGORIES.export));
 
       commandsFromActions = [
         ...elementsCommands,
@@ -585,7 +592,6 @@ function CommandPaletteInner({
           category: DEFAULT_CATEGORIES.tools,
           icon: mermaidLogoIcon,
           viewMode: false,
-          predicate: appProps.aiEnabled,
           perform: () => {
             setAppState((state) => ({
               ...state,

@@ -58,6 +58,7 @@ import type { FileSystemHandle } from "./data/filesystem";
 import type { ContextMenuItems } from "./components/ContextMenu";
 import type { SnapLine } from "./snapping";
 import type { ImportedDataState } from "./data/types";
+import type { RestoredDataState } from "./data/restore";
 
 import type { Language } from "./i18n";
 import type { isOverScrollBars } from "./scene/scrollbars";
@@ -583,6 +584,15 @@ export interface ExcalidrawProps {
     /** excludes the duplicated elements */
     prevElements: readonly ExcalidrawElement[],
   ) => ExcalidrawElement[] | void;
+  /**
+   * Called when the person opens or drops a file with a drawing in it. If
+   * supplied, the host decides what to do with it (e.g. open it as a new
+   * document), and the current scene is left alone.
+   */
+  onSceneFileOpen?: (
+    scene: RestoredDataState,
+    fileName: string,
+  ) => void | Promise<void>;
   renderTopLeftUI?: (
     isMobile: boolean,
     appState: UIAppState,

@@ -5,6 +5,8 @@ import type {
 
 import { FONT_FAMILY, FONT_FAMILY_FALLBACKS } from "./constants";
 
+export type FontKind = "hand" | "sans" | "serif" | "display" | "mono";
+
 /**
  * Encapsulates font metrics with additional font metadata.
  * */
@@ -26,6 +28,8 @@ export interface FontMetadata {
    * whether this is a font that users can use (= shown in font picker)
    */
   private?: true;
+  /** what it looks like, to keep similar fonts together (default: sans) */
+  kind?: FontKind;
   /** flag to indiccate a local-only font */
   local?: true;
   /** flag to indicate a fallback font */
@@ -33,6 +37,14 @@ export interface FontMetadata {
 }
 
 export const FONT_METADATA: Record<number, FontMetadata> = {
+  [FONT_FAMILY.Allo]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 1984,
+      descender: -494,
+      lineHeight: 1.25,
+    },
+  },
   [FONT_FAMILY.Excalifont]: {
     metrics: {
       unitsPerEm: 1000,
@@ -40,6 +52,7 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       descender: -374,
       lineHeight: 1.25,
     },
+    kind: "hand",
   },
   [FONT_FAMILY.Nunito]: {
     metrics: {
@@ -56,6 +69,7 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       descender: -220,
       lineHeight: 1.15,
     },
+    kind: "display",
   },
   [FONT_FAMILY["Comic Shanns"]]: {
     metrics: {
@@ -64,6 +78,7 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       descender: -250,
       lineHeight: 1.25,
     },
+    kind: "mono",
   },
   [FONT_FAMILY.Virgil]: {
     metrics: {
@@ -72,6 +87,7 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       descender: -374,
       lineHeight: 1.25,
     },
+    kind: "hand",
     deprecated: true,
   },
   [FONT_FAMILY.Helvetica]: {
@@ -91,6 +107,7 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       descender: -480,
       lineHeight: 1.2,
     },
+    kind: "mono",
     deprecated: true,
   },
   [FONT_FAMILY["Liberation Sans"]]: {
@@ -110,6 +127,150 @@ export const FONT_METADATA: Record<number, FontMetadata> = {
       lineHeight: 1.25,
     },
     private: true,
+  },
+  [FONT_FAMILY["Architects Daughter"]]: {
+    metrics: {
+      unitsPerEm: 1024,
+      ascender: 1010,
+      descender: -413,
+      lineHeight: 1.35,
+    },
+    kind: "hand",
+  },
+  [FONT_FAMILY.Caveat]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 960,
+      descender: -300,
+      lineHeight: 1.1,
+    },
+    kind: "hand",
+  },
+  [FONT_FAMILY["Patrick Hand"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1042,
+      descender: -312,
+      lineHeight: 1.25,
+    },
+    kind: "hand",
+  },
+  [FONT_FAMILY["Permanent Marker"]]: {
+    metrics: {
+      unitsPerEm: 1024,
+      ascender: 1136,
+      descender: -325,
+      lineHeight: 1.3,
+    },
+    kind: "hand",
+  },
+  [FONT_FAMILY["Shantell Sans"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1020,
+      descender: -320,
+      lineHeight: 1.25,
+    },
+    kind: "hand",
+  },
+  [FONT_FAMILY["Atkinson Hyperlegible"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 950,
+      descender: -290,
+      lineHeight: 1.25,
+    },
+    kind: "sans",
+  },
+  [FONT_FAMILY.Fredoka]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 974,
+      descender: -236,
+      lineHeight: 1.2,
+    },
+    kind: "sans",
+  },
+  [FONT_FAMILY.Inter]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 1984,
+      descender: -494,
+      lineHeight: 1.25,
+    },
+    kind: "sans",
+  },
+  [FONT_FAMILY.Lora]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1006,
+      descender: -274,
+      lineHeight: 1.3,
+    },
+    kind: "serif",
+  },
+  [FONT_FAMILY["Playfair Display"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1082,
+      descender: -251,
+      lineHeight: 1.25,
+    },
+    kind: "serif",
+  },
+  [FONT_FAMILY.Anton]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 2409,
+      descender: -674,
+      lineHeight: 1.4,
+    },
+    kind: "display",
+  },
+  [FONT_FAMILY.Bangers]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 883,
+      descender: -181,
+      lineHeight: 1.15,
+    },
+    kind: "display",
+  },
+  [FONT_FAMILY["Bricolage Grotesque"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 930,
+      descender: -270,
+      lineHeight: 1.15,
+    },
+    kind: "display",
+  },
+  [FONT_FAMILY.Pacifico]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1303,
+      descender: -453,
+      lineHeight: 1.5,
+    },
+    kind: "display",
+  },
+  [FONT_FAMILY["Courier Prime"]]: {
+    metrics: {
+      unitsPerEm: 2048,
+      ascender: 1600,
+      descender: -700,
+      lineHeight: 1.2,
+    },
+    kind: "mono",
+  },
+  [FONT_FAMILY["JetBrains Mono"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 1020,
+      descender: -300,
+      lineHeight: 1.3,
+    },
+    kind: "mono",
   },
   [FONT_FAMILY_FALLBACKS.Xiaolai]: {
     metrics: {

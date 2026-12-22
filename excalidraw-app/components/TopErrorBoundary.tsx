@@ -1,134 +1,85 @@
-import { t } from "@excalidraw/excalidraw/i18n";
+import clsx from "clsx";
 import React from "react";
 
+const ISSUES_URL = "https://github.com/dylandersen/dylDraw/issues/new";
+
 interface TopErrorBoundaryState {
-  hasError: boolean;
-  localStorage: string;
+  error: Error | null;
 }
 
+/** The last resort. Drawings are stored as they're made, so nothing is lost. */
 export class TopErrorBoundary extends React.Component<
-  any,
+  React.PropsWithChildren,
   TopErrorBoundaryState
 > {
-  state: TopErrorBoundaryState = {
-    hasError: false,
-    localStorage: "",
+  state: TopErrorBoundaryState = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    console.error(error, errorInfo);
+  }
+
+  private startNewBoard = () => {
+    // in case it's the open one that can't be shown
+    window.location.assign(`${window.location.pathname}?new`);
   };
 
-  render() {
-    return this.state.hasError ? this.errorSplash() : this.props.children;
-  }
-
-  componentDidCatch(error: Error, errorInfo: any) {
-    const _localStorage: any = {};
-    for (const [key, value] of Object.entries({ ...localStorage })) {
-      try {
-        _localStorage[key] = JSON.parse(value);
-      } catch (error: any) {
-        _localStorage[key] = value;
-      }
-    }
-
-    console.error(error, errorInfo);
-    this.setState(() => ({
-      hasError: true,
-      localStorage: JSON.stringify(_localStorage),
-    }));
-  }
-
-  private selectTextArea(event: React.MouseEvent<HTMLTextAreaElement>) {
-    if (event.target !== document.activeElement) {
-      event.preventDefault();
-      (event.target as HTMLTextAreaElement).select();
-    }
-  }
-
-  private async createGithubIssue() {
-    let body = "";
-    try {
-      const templateStrFn = (
-        await import(
-          /* webpackChunkName: "bug-issue-template" */ "../bug-issue-template"
-        )
-      ).default;
-      body = encodeURIComponent(templateStrFn());
-    } catch (error: any) {
-      console.error(error);
-    }
-
+  private report = () => {
+    const { error } = this.state;
+    // only the error: the address could give away a private link
+    const body = [
+      "What were you doing when this happened?",
+      "",
+      "```",
+      error?.stack?.replace(/https?:\/\/[^\s)]*\//g, "") ?? String(error),
+      "```",
+      navigator.userAgent,
+    ].join("\n");
     window.open(
-      `https://github.com/excalidraw/excalidraw/issues/new?body=${body}`,
+      `${ISSUES_URL}?body=${encodeURIComponent(body)}`,
       "_blank",
       "noopener noreferrer",
     );
-  }
+  };
 
-  private renderButtonTranslation(translation: string, onClick: () => void) {
-    const match = translation.match(/^(.*)<button>(.*)<\/button>(.*)$/s);
-    if (!match) {
-      return translation;
+  render() {
+    if (!this.state.error) {
+      return this.props.children;
     }
-    const [, prefix, buttonLabel, suffix] = match;
     return (
-      <>
-        {prefix}
-        <button onClick={onClick}>{buttonLabel}</button>
-        {suffix}
-      </>
-    );
-  }
-
-  private errorSplash() {
-    return (
-      <div className="ErrorSplash excalidraw">
-        <div className="ErrorSplash-messageContainer">
-          <div className="ErrorSplash-paragraph bigger align-center">
-            {this.renderButtonTranslation(t("errorSplash.headingMain"), () =>
-              window.location.reload(),
-            )}
-          </div>
-          <div className="ErrorSplash-paragraph align-center">
-            {this.renderButtonTranslation(
-              t("errorSplash.clearCanvasMessage"),
-              () => {
-                try {
-                  localStorage.clear();
-                  window.location.reload();
-                } catch (error: any) {
-                  console.error(error);
-                }
-              },
-            )}
-            <br />
-            <div className="smaller">
-              <span role="img" aria-label="warning">
-                ⚠️
-              </span>
-              {t("errorSplash.clearCanvasCaveat")}
-              <span role="img" aria-hidden="true">
-                ⚠️
-              </span>
-            </div>
-          </div>
-          <div>
-            <div className="ErrorSplash-paragraph">
-              {this.renderButtonTranslation(
-                t("errorSplash.openIssueMessage"),
-                () => this.createGithubIssue(),
-              )}
-            </div>
-            <div className="ErrorSplash-paragraph">
-              <div className="ErrorSplash-details">
-                <label>{t("errorSplash.sceneContent")}</label>
-                <textarea
-                  rows={5}
-                  onPointerDown={this.selectTextArea}
-                  readOnly={true}
-                  value={this.state.localStorage}
-                />
-              </div>
-            </div>
-          </div>
+      <div
+        className={clsx("excalidraw crash-screen", {
+          // set by the page itself, before there's an editor
+          "theme--dark": document.documentElement.classList.contains("dark"),
+        })}
+      >
+        <img src="/mascot.webp" alt="" width={112} height={112} />
+        <h1>That broke something</h1>
+        <p>
+          Your drawing is safe. Every change was saved as you made it, so
+          reloading brings it back.
+        </p>
+        <button
+          type="button"
+          className="dd-button dd-button--primary dd-button--large"
+          onClick={() => window.location.reload()}
+        >
+          Reload
+        </button>
+        <div className="crash-screen__more">
+          <button
+            type="button"
+            className="dd-button"
+            onClick={this.startNewBoard}
+          >
+            Start a new board
+          </button>
+          <button type="button" className="dd-button" onClick={this.report}>
+            Report this
+          </button>
         </div>
       </div>
     );

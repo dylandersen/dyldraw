@@ -1,6 +1,6 @@
 import { pointFrom } from "@excalidraw/math";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   DEFAULT_ELEMENT_BACKGROUND_COLOR_PALETTE,
@@ -1161,8 +1161,11 @@ export const actionChangeFontFamily = register<{
       };
     }, []);
 
+    // like the other sections, so that the spacing is the same
+    const Group = stylesPanelMode === "full" ? "fieldset" : Fragment;
+
     return (
-      <>
+      <Group>
         {stylesPanelMode === "full" && (
           <legend>{t("labels.fontFamily")}</legend>
         )}
@@ -1263,7 +1266,7 @@ export const actionChangeFontFamily = register<{
             }
           }}
         />
-      </>
+      </Group>
     );
   },
 });

@@ -7,15 +7,8 @@ import {
 } from "@excalidraw/excalidraw/data/encryption";
 import { restoreElements } from "@excalidraw/excalidraw/data/restore";
 import { getSceneVersion } from "@excalidraw/element";
-import { initializeApp } from "firebase/app";
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  runTransaction,
-  Bytes,
-} from "firebase/firestore";
-import { getStorage, ref, uploadBytes } from "firebase/storage";
+import { doc, getDoc, runTransaction, Bytes } from "firebase/firestore";
+import { ref, uploadBytes } from "firebase/storage";
 
 import type { RemoteExcalidrawElement } from "@excalidraw/excalidraw/data/reconcile";
 import type {
@@ -30,51 +23,25 @@ import type {
   DataURL,
 } from "@excalidraw/excalidraw/types";
 
-import { FILE_CACHE_MAX_AGE_SEC } from "../app_constants";
+import {
+  FILE_CACHE_MAX_AGE_SEC,
+  FIREBASE_STORAGE_PREFIXES,
+} from "../app_constants";
 
+import {
+  STORAGE_ORIGIN,
+  firebaseFirestore,
+  firebaseStorage,
+} from "./firebaseApp";
 import { getFirebaseConfig } from "./firebaseConfig";
 
 import { getSyncableElements } from ".";
 
 import type { SyncableExcalidrawElement } from ".";
 import type Portal from "../collab/Portal";
-import type { Socket } from "socket.io-client";
+import type { RoomSocket } from "../collab/RoomSocket";
 
-// private
-// -----------------------------------------------------------------------------
-
-const FIREBASE_CONFIG = getFirebaseConfig();
-
-let firebaseApp: ReturnType<typeof initializeApp> | null = null;
-let firestore: ReturnType<typeof getFirestore> | null = null;
-let firebaseStorage: ReturnType<typeof getStorage> | null = null;
-
-const _initializeFirebase = () => {
-  if (!firebaseApp) {
-    firebaseApp = initializeApp(FIREBASE_CONFIG);
-  }
-  return firebaseApp;
-};
-
-const _getFirestore = () => {
-  if (!firestore) {
-    firestore = getFirestore(_initializeFirebase());
-  }
-  return firestore;
-};
-
-const _getStorage = () => {
-  if (!firebaseStorage) {
-    firebaseStorage = getStorage(_initializeFirebase());
-  }
-  return firebaseStorage;
-};
-
-// -----------------------------------------------------------------------------
-
-export const loadFirebaseStorage = async () => {
-  return _getStorage();
-};
+type Room = Pick<Portal, "roomId" | "roomKey" | "socket">;
 
 type FirebaseStoredScene = {
   sceneVersion: number;
@@ -108,12 +75,12 @@ const decryptElements = async (
 };
 
 class FirebaseSceneVersionCache {
-  private static cache = new WeakMap<Socket, number>();
-  static get = (socket: Socket) => {
+  private static cache = new WeakMap<RoomSocket, number>();
+  static get = (socket: RoomSocket) => {
     return FirebaseSceneVersionCache.cache.get(socket);
   };
   static set = (
-    socket: Socket,
+    socket: RoomSocket,
     elements: readonly SyncableExcalidrawElement[],
   ) => {
     FirebaseSceneVersionCache.cache.set(socket, getSceneVersion(elements));
@@ -121,7 +88,7 @@ class FirebaseSceneVersionCache {
 }
 
 export const isSavedToFirebase = (
-  portal: Portal,
+  portal: Room,
   elements: readonly ExcalidrawElement[],
 ): boolean => {
   if (portal.socket && portal.roomId && portal.roomKey) {
@@ -141,7 +108,7 @@ export const saveFilesToFirebase = async ({
   prefix: string;
   files: { id: FileId; buffer: Uint8Array }[];
 }) => {
-  const storage = await loadFirebaseStorage();
+  const storage = firebaseStorage();
 
   const erroredFiles: FileId[] = [];
   const savedFiles: FileId[] = [];
@@ -163,6 +130,24 @@ export const saveFilesToFirebase = async ({
   return { savedFiles, erroredFiles };
 };
 
+const storageUrl = (path: string) =>
+  `${STORAGE_ORIGIN}/v0/b/${
+    getFirebaseConfig().storageBucket
+  }/o/${encodeURIComponent(path.replace(/^\//, ""))}?alt=media`;
+
+const sharedScenePath = (id: string) =>
+  `${FIREBASE_STORAGE_PREFIXES.shareLinkFiles}/${id}/scene`;
+
+/** Encrypted already, the key is only in the link. */
+export const saveSharedScene = async (id: string, data: Uint8Array) => {
+  await uploadBytes(ref(firebaseStorage(), sharedScenePath(id)), data, {
+    cacheControl: `public, max-age=${FILE_CACHE_MAX_AGE_SEC}`,
+  });
+};
+
+export const fetchSharedScene = (id: string) =>
+  fetch(storageUrl(sharedScenePath(id)));
+
 const createFirebaseSceneDocument = async (
   elements: readonly SyncableExcalidrawElement[],
   roomKey: string,
@@ -177,7 +162,7 @@ const createFirebaseSceneDocument = async (
 };
 
 export const saveToFirebase = async (
-  portal: Portal,
+  portal: Room,
   elements: readonly SyncableExcalidrawElement[],
   appState: AppState,
 ) => {
@@ -192,7 +177,7 @@ export const saveToFirebase = async (
     return null;
   }
 
-  const firestore = _getFirestore();
+  const firestore = firebaseFirestore();
   const docRef = doc(firestore, "scenes", roomId);
 
   const storedScene = await runTransaction(firestore, async (transaction) => {
@@ -241,9 +226,9 @@ export const saveToFirebase = async (
 export const loadFromFirebase = async (
   roomId: string,
   roomKey: string,
-  socket: Socket | null,
+  socket: RoomSocket | null,
 ): Promise<readonly SyncableExcalidrawElement[] | null> => {
-  const firestore = _getFirestore();
+  const firestore = firebaseFirestore();
   const docRef = doc(firestore, "scenes", roomId);
   const docSnap = await getDoc(docRef);
   if (!docSnap.exists()) {
@@ -274,10 +259,7 @@ export const loadFilesFromFirebase = async (
   await Promise.all(
     [...new Set(filesIds)].map(async (id) => {
       try {
-        const url = `https://firebasestorage.googleapis.com/v0/b/${
-          FIREBASE_CONFIG.storageBucket
-        }/o/${encodeURIComponent(prefix.replace(/^\//, ""))}%2F${id}`;
-        const response = await fetch(`${url}?alt=media`);
+        const response = await fetch(storageUrl(`${prefix}/${id}`));
         if (response.status < 400) {
           const arrayBuffer = await response.arrayBuffer();
 
@@ -309,3 +291,5 @@ export const loadFilesFromFirebase = async (
 
   return { loadedFiles, erroredFiles };
 };
+
+export { createRoomStore } from "./firebaseRooms";

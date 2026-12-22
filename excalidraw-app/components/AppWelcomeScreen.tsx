@@ -1,63 +1,49 @@
 import { loginIcon } from "@excalidraw/excalidraw/components/icons";
-import { useI18n } from "@excalidraw/excalidraw/i18n";
+import { useEditorInterface } from "@excalidraw/excalidraw/components/App";
 import { WelcomeScreen } from "@excalidraw/excalidraw/index";
-import React from "react";
+import { getShortcutKey } from "@excalidraw/excalidraw/shortcut";
+import React, { Suspense, lazy } from "react";
 
-import { DyldrawWelcomeLogo } from "./DyldrawLogo";
+import { useAtomValue } from "../app-jotai";
+import { boardsIcon, templateIcon } from "../workspace/components/icons";
+import { accountAtom } from "../workspace/state";
+import { showBoards, showSignIn } from "../workspace/ui";
 
-export const AppWelcomeScreen: React.FC<{
-  onCollabDialogOpen: () => any;
-  onAuthDialogOpen: () => void;
-  onCloudLoad: () => void;
-  isAuthenticated: boolean;
-  isCollabEnabled: boolean;
-}> = React.memo((props) => {
-  const { t } = useI18n();
-  const headingContent = (
-    <>
-      Draw ideas fast with Dyldraw.
-      <br />
-      Collaborate live.
-      <br />
-      Keep your flow moving.
-    </>
-  );
+import { DyldrawLogoIcon } from "./DyldrawLogo";
+
+const Starters = lazy(() => import("../workspace/components/Starters"));
+
+export const AppWelcomeScreen = React.memo(() => {
+  const account = useAtomValue(accountAtom);
+  const isPhone = useEditorInterface().formFactor === "phone";
 
   return (
     <WelcomeScreen>
-      <WelcomeScreen.Hints.MenuHint>
-        {t("welcomeScreen.app.menuHint")}
-      </WelcomeScreen.Hints.MenuHint>
       <WelcomeScreen.Hints.ToolbarHint />
-      <WelcomeScreen.Hints.HelpHint />
       <WelcomeScreen.Center>
-        <WelcomeScreen.Center.Logo>
-          <DyldrawWelcomeLogo />
-        </WelcomeScreen.Center.Logo>
-        <WelcomeScreen.Center.Heading>
-          {headingContent}
-        </WelcomeScreen.Center.Heading>
+        <DyldrawLogoIcon size={isPhone ? 96 : 132} />
+        <h1 className="welcome-screen-title">What are we drawing?</h1>
+        <Suspense fallback={<div className="starters" />}>
+          <Starters />
+        </Suspense>
         <WelcomeScreen.Center.Menu>
-          <WelcomeScreen.Center.MenuItemLoadScene />
-          <WelcomeScreen.Center.MenuItemHelp />
-          {props.isCollabEnabled && (
-            <WelcomeScreen.Center.MenuItemLiveCollaborationTrigger
-              onSelect={() => props.onCollabDialogOpen()}
-            />
-          )}
-          {props.isAuthenticated ? (
+          <WelcomeScreen.Center.MenuItem
+            icon={templateIcon}
+            onSelect={() => showBoards("templates")}
+          >
+            All templates
+          </WelcomeScreen.Center.MenuItem>
+          <WelcomeScreen.Center.MenuItem
+            icon={boardsIcon}
+            shortcut={getShortcutKey("CtrlOrCmd+O")}
+            onSelect={() => showBoards()}
+          >
+            Your boards
+          </WelcomeScreen.Center.MenuItem>
+          {account === null && (
             <WelcomeScreen.Center.MenuItem
-              onSelect={props.onCloudLoad}
-              shortcut={null}
               icon={loginIcon}
-            >
-              Load from Dyldraw
-            </WelcomeScreen.Center.MenuItem>
-          ) : (
-            <WelcomeScreen.Center.MenuItem
-              onSelect={props.onAuthDialogOpen}
-              shortcut={null}
-              icon={loginIcon}
+              onSelect={showSignIn}
             >
               Sign in
             </WelcomeScreen.Center.MenuItem>

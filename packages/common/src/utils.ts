@@ -121,6 +121,16 @@ export const nextAnimationFrame = async (cb: () => any) => {
   requestAnimationFrame(() => requestAnimationFrame(cb));
 };
 
+/** Resolves to `true` once the browser has nothing better to do. */
+export const nextIdle = (timeout = 5000) =>
+  new Promise<true>((resolve) => {
+    if (typeof requestIdleCallback === "function") {
+      requestIdleCallback(() => resolve(true), { timeout });
+    } else {
+      setTimeout(() => resolve(true), 1000);
+    }
+  });
+
 export const debounce = <T extends any[]>(
   fn: (...args: T) => void,
   timeout: number,

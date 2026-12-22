@@ -1,0 +1,489 @@
+import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
+import DropdownMenu from "@excalidraw/excalidraw/components/dropdownMenu/DropdownMenu";
+import {
+  DuplicateIcon,
+  PlusIcon,
+  TrashIcon,
+  downloadIcon,
+  searchIcon,
+} from "@excalidraw/excalidraw/components/icons";
+import { DEFAULT_CANVAS_BACKGROUND } from "@excalidraw/excalidraw/scene/canvasPattern";
+import { KEYS } from "@excalidraw/common";
+import clsx from "clsx";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+
+import { useAtom, useAtomValue } from "../../app-jotai";
+import { downloadBoard } from "../../features/files";
+import { TEMPLATES, buildTemplate } from "../../features/templates";
+import { localStore } from "../localStore";
+import { requestPreview } from "../previews";
+import {
+  activeBoardsAtom,
+  currentBoardIdAtom,
+  previewsAtom,
+  trashedBoardsAtom,
+} from "../state";
+import { boardsDialogAtom, formatAgo } from "../ui";
+import { workspace } from "../Workspace";
+
+import { dotsIcon, pencilIcon, pinIcon, restoreIcon } from "./icons";
+import { TemplatePreview } from "./TemplatePreview";
+
+import type { Template } from "../../features/templates";
+import type { LocalBoard } from "../types";
+import type { BoardsView } from "../ui";
+
+type Sorting = "edited" | "name" | "created";
+const SORTING_KEY = "dyldraw-boards-sorting";
+
+const Preview = ({ board }: { board: LocalBoard }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const preview = useAtomValue(previewsAtom)[board.id];
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) {
+      return;
+    }
+    const load = () =>
+      void requestPreview(board.id, workspace.getCloud(), board.updatedAt);
+    if (typeof IntersectionObserver === "undefined") {
+      return load();
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        observer.disconnect();
+        load();
+      }
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [board.id, board.updatedAt]);
+
+  return (
+    <div
+      ref={ref}
+      className="board-card__preview"
+      style={{ background: board.background ?? DEFAULT_CANVAS_BACKGROUND }}
+    >
+      {preview ? (
+        <img src={preview} alt="" draggable={false} />
+      ) : (
+        !board.count && <span className="board-card__empty">Empty</span>
+      )}
+    </div>
+  );
+};
+
+const BoardCard = React.memo(
+  ({
+    board,
+    isCurrent,
+    onOpen,
+  }: {
+    board: LocalBoard;
+    isCurrent: boolean;
+    onOpen: (id: string) => void;
+  }) => {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [draft, setDraft] = useState<string | null>(null);
+    const finish = (save: boolean) => {
+      if (save && draft !== null && draft.trim() !== board.name) {
+        workspace.renameBoard(board.id, draft);
+      }
+      setDraft(null);
+    };
+
+    return (
+      <li
+        className={clsx("board-card", {
+          "board-card--current": isCurrent,
+          "board-card--menu-open": menuOpen,
+        })}
+        data-testid="board-card"
+      >
+        <button
+          type="button"
+          className="board-card__open"
+          onClick={() => onOpen(board.id)}
+          onContextMenu={(event) => {
+            event.preventDefault();
+            setMenuOpen(true);
+          }}
+          aria-label={`Open ${board.name}`}
+          aria-current={isCurrent || undefined}
+        >
+          <Preview board={board} />
+        </button>
+        <div className="board-card__info">
+          {draft === null ? (
+            <strong
+              title={board.name}
+              onDoubleClick={() => setDraft(board.name)}
+            >
+              {board.name}
+            </strong>
+          ) : (
+            <input
+              className="dd-input"
+              autoFocus
+              value={draft}
+              aria-label="Board name"
+              maxLength={120}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setDraft(event.target.value)}
+              onBlur={() => finish(true)}
+              onKeyDown={(event) => {
+                event.stopPropagation();
+                if (event.key === KEYS.ENTER) {
+                  finish(true);
+                } else if (event.key === KEYS.ESCAPE) {
+                  finish(false);
+                }
+              }}
+            />
+          )}
+          <small>
+            {isCurrent ? "Open now" : `Edited ${formatAgo(board.updatedAt)}`}
+          </small>
+        </div>
+        {board.pinned && (
+          <span className="board-card__pin" title="Pinned">
+            {pinIcon}
+          </span>
+        )}
+        <div className="board-card__menu">
+          <DropdownMenu open={menuOpen}>
+            <DropdownMenu.Trigger
+              onToggle={() => setMenuOpen(!menuOpen)}
+              title="More"
+              aria-label={`Options for ${board.name}`}
+            >
+              {dotsIcon}
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content
+              align="end"
+              onClickOutside={() => setMenuOpen(false)}
+              onSelect={() => setMenuOpen(false)}
+            >
+              <DropdownMenu.Item
+                icon={pencilIcon}
+                onSelect={() => setTimeout(() => setDraft(board.name))}
+              >
+                Rename
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                icon={pinIcon}
+                onSelect={() => workspace.togglePinned(board.id)}
+              >
+                {board.pinned ? "Unpin" : "Pin to top"}
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                icon={DuplicateIcon}
+                onSelect={() => void workspace.duplicateBoard(board.id)}
+              >
+                Duplicate
+              </DropdownMenu.Item>
+              <DropdownMenu.Item
+                icon={downloadIcon}
+                onSelect={() => void downloadBoard(board)}
+              >
+                Download
+              </DropdownMenu.Item>
+              <DropdownMenu.Separator />
+              <DropdownMenu.Item
+                icon={TrashIcon}
+                onSelect={() => void workspace.trashBoard(board.id)}
+              >
+                Move to trash
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu>
+        </div>
+      </li>
+    );
+  },
+);
+
+const TrashCard = ({ board }: { board: LocalBoard }) => (
+  <li className="board-card board-card--trashed">
+    <Preview board={board} />
+    <div className="board-card__info">
+      <strong title={board.name}>{board.name}</strong>
+      <small>Deleted {formatAgo(board.trashedAt!)}</small>
+    </div>
+    <div className="board-card__actions">
+      <button
+        type="button"
+        className="dd-button"
+        onClick={() => workspace.restoreBoard(board.id)}
+      >
+        {restoreIcon} Restore
+      </button>
+      <button
+        type="button"
+        className="dd-button dd-button--danger"
+        onClick={() => {
+          if (
+            window.confirm(
+              `Delete "${board.name}" forever? This removes it from all your devices and can't be undone.`,
+            )
+          ) {
+            void workspace.deleteBoardForever(board.id);
+          }
+        }}
+      >
+        Delete forever
+      </button>
+    </div>
+  </li>
+);
+
+const TemplateCard = ({
+  template,
+  onUse,
+}: {
+  template: Template;
+  onUse: (template: Template) => void;
+}) => (
+  <li className="board-card">
+    <button
+      type="button"
+      className="board-card__open"
+      onClick={() => onUse(template)}
+      aria-label={`Start with ${template.name}`}
+    >
+      <TemplatePreview template={template} />
+    </button>
+    <div className="board-card__info">
+      <strong>{template.name}</strong>
+      <small>{template.description}</small>
+    </div>
+  </li>
+);
+
+const useTextIndex = () => {
+  const [index, setIndex] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    localStore
+      .getTexts()
+      .then(setIndex)
+      .catch(() => {});
+  }, []);
+  return index;
+};
+
+const BoardsDialog = () => {
+  const [view, setView] = useAtom(boardsDialogAtom);
+  const boards = useAtomValue(activeBoardsAtom);
+  const trashed = useAtomValue(trashedBoardsAtom);
+  const currentId = useAtomValue(currentBoardIdAtom);
+  const [query, setQuery] = useState("");
+  const [sorting, setSorting] = useState<Sorting>(
+    () => (localStorage.getItem(SORTING_KEY) as Sorting) || "edited",
+  );
+  const texts = useTextIndex();
+
+  useEffect(() => workspace.updatePreviewNow(), []);
+
+  const close = () => setView(null);
+  const open = (id: string) => {
+    close();
+    void workspace.openBoard(id);
+  };
+  const create = (template?: Template) => {
+    close();
+    void workspace.createBoard(
+      template
+        ? { name: template.name, elements: buildTemplate(template) }
+        : undefined,
+    );
+  };
+
+  const needle = query.trim().toLowerCase();
+  const found = useMemo(() => {
+    const result = needle
+      ? boards.filter(
+          (board) =>
+            board.name.toLowerCase().includes(needle) ||
+            texts.get(board.id)?.includes(needle),
+        )
+      : boards.slice();
+    if (sorting !== "edited") {
+      result.sort(
+        (a, b) =>
+          Number(b.pinned) - Number(a.pinned) ||
+          (sorting === "name"
+            ? a.name.localeCompare(b.name)
+            : b.createdAt - a.createdAt),
+      );
+    }
+    return result;
+  }, [boards, needle, texts, sorting]);
+
+  const templates = needle
+    ? TEMPLATES.filter((template) =>
+        [template.name, template.description, ...template.keywords]
+          .join(" ")
+          .toLowerCase()
+          .includes(needle),
+      )
+    : TEMPLATES;
+
+  const tabs: [BoardsView, string][] = [
+    ["boards", "Boards"],
+    ["templates", "Templates"],
+    ["trash", trashed.length ? `Trash (${trashed.length})` : "Trash"],
+  ];
+
+  return (
+    <Dialog
+      size={1080}
+      onCloseRequest={close}
+      title={false}
+      className="boards-dialog"
+      closeOnClickOutside
+    >
+      <header className="boards-dialog__header">
+        <nav className="boards-dialog__tabs" role="tablist">
+          {tabs.map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={view === id}
+              onClick={() => {
+                setView(id);
+                setQuery("");
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        {view !== "trash" && (
+          <label className="boards-dialog__search">
+            {searchIcon}
+            <input
+              autoFocus
+              type="search"
+              value={query}
+              placeholder={
+                view === "boards" ? "Search names and text" : "Search templates"
+              }
+              aria-label="Search"
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === KEYS.ENTER) {
+                  if (view === "boards" && found[0]) {
+                    open(found[0].id);
+                  } else if (view === "templates" && templates[0]) {
+                    create(templates[0]);
+                  }
+                }
+              }}
+            />
+          </label>
+        )}
+        {view === "boards" && (
+          <select
+            className="boards-dialog__sorting"
+            value={sorting}
+            aria-label="Sort by"
+            onChange={(event) => {
+              const next = event.target.value as Sorting;
+              setSorting(next);
+              localStorage.setItem(SORTING_KEY, next);
+            }}
+          >
+            <option value="edited">Last edited</option>
+            <option value="name">Name</option>
+            <option value="created">Newest</option>
+          </select>
+        )}
+        {view === "trash" && trashed.length > 0 && (
+          <button
+            type="button"
+            className="dd-button dd-button--danger"
+            onClick={() => {
+              if (
+                window.confirm(
+                  `Delete ${
+                    trashed.length === 1
+                      ? "the board"
+                      : `all ${trashed.length} boards`
+                  } in the trash forever? This can't be undone.`,
+                )
+              ) {
+                void workspace.emptyTrash();
+              }
+            }}
+          >
+            Empty trash
+          </button>
+        )}
+      </header>
+
+      {view === "templates" ? (
+        <ul className="boards-dialog__grid">
+          {templates.map((template) => (
+            <TemplateCard
+              key={template.id}
+              template={template}
+              onUse={create}
+            />
+          ))}
+        </ul>
+      ) : view === "trash" ? (
+        trashed.length ? (
+          <ul className="boards-dialog__grid">
+            {trashed.map((board) => (
+              <TrashCard key={board.id} board={board} />
+            ))}
+          </ul>
+        ) : (
+          <p className="boards-dialog__empty">
+            The trash is empty. Boards you delete wait here, in case you change
+            your mind.
+          </p>
+        )
+      ) : (
+        <>
+          <ul className="boards-dialog__grid">
+            {!needle && (
+              <li className="board-card board-card--new">
+                <button
+                  type="button"
+                  className="board-card__open"
+                  onClick={() => create()}
+                  data-testid="new-board"
+                >
+                  <span className="board-card__preview">{PlusIcon}</span>
+                </button>
+                <div className="board-card__info">
+                  <strong>New board</strong>
+                  <small>Start with a blank canvas</small>
+                </div>
+              </li>
+            )}
+            {found.map((board) => (
+              <BoardCard
+                key={board.id}
+                board={board}
+                isCurrent={board.id === currentId}
+                onOpen={open}
+              />
+            ))}
+          </ul>
+          {needle && !found.length && (
+            <p className="boards-dialog__empty">
+              No board mentions "{query.trim()}".
+            </p>
+          )}
+        </>
+      )}
+    </Dialog>
+  );
+};
+
+export default BoardsDialog;

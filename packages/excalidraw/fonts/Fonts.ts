@@ -31,6 +31,23 @@ import type { ValueOf } from "@excalidraw/common/utility-types";
 
 import type { Scene } from "@excalidraw/element";
 
+import { ArchitectsDaughterFontFaces } from "./ArchitectsDaughter";
+import { CaveatFontFaces } from "./Caveat";
+import { PatrickHandFontFaces } from "./PatrickHand";
+import { PermanentMarkerFontFaces } from "./PermanentMarker";
+import { ShantellSansFontFaces } from "./ShantellSans";
+import { AtkinsonHyperlegibleFontFaces } from "./AtkinsonHyperlegible";
+import { FredokaFontFaces } from "./Fredoka";
+import { InterFontFaces } from "./Inter";
+import { LoraFontFaces } from "./Lora";
+import { PlayfairDisplayFontFaces } from "./PlayfairDisplay";
+import { AlloFontFaces } from "./Allo";
+import { AntonFontFaces } from "./Anton";
+import { BangersFontFaces } from "./Bangers";
+import { BricolageGrotesqueFontFaces } from "./BricolageGrotesque";
+import { PacificoFontFaces } from "./Pacifico";
+import { CourierPrimeFontFaces } from "./CourierPrime";
+import { JetBrainsMonoFontFaces } from "./JetBrainsMono";
 import { CascadiaFontFaces } from "./Cascadia";
 import { ComicShannsFontFaces } from "./ComicShanns";
 import { EmojiFontFaces } from "./Emoji";
@@ -41,7 +58,6 @@ import { LiberationFontFaces } from "./Liberation";
 import { LilitaFontFaces } from "./Lilita";
 import { NunitoFontFaces } from "./Nunito";
 import { VirgilFontFaces } from "./Virgil";
-import { XiaolaiFontFaces } from "./Xiaolai";
 
 export class Fonts {
   // it's ok to track fonts across multiple instances only once, so let's use
@@ -84,6 +100,43 @@ export class Fonts {
 
   constructor(scene: Scene) {
     this.scene = scene;
+  }
+
+  private static cjkFallback: Promise<void> | null = null;
+
+  /**
+   * Registers the hand-drawn font for Chinese, Japanese and Korean. The list of
+   * its font faces is big, and most people never need it.
+   */
+  public static loadCJKFallback() {
+    Fonts.cjkFallback ??= import("./Xiaolai").then(
+      ({ XiaolaiFontFaces }) => {
+        Fonts.registered
+          .get(FONT_FAMILY_FALLBACKS[CJK_HAND_DRAWN_FALLBACK_FONT])
+          ?.fontFaces.push(
+            ...XiaolaiFontFaces.map(
+              ({ uri, descriptors }) =>
+                new ExcalidrawFontFace(
+                  CJK_HAND_DRAWN_FALLBACK_FONT,
+                  uri,
+                  descriptors,
+                ),
+            ),
+          );
+      },
+      (error) => {
+        // perhaps offline: text shows in a system font until next time
+        Fonts.cjkFallback = null;
+        console.error("Failed to load the CJK fallback font", error);
+      },
+    );
+    return Fonts.cjkFallback;
+  }
+
+  private static hasCJK(charsPerFamily: Record<number, Set<string>>) {
+    return Object.keys(charsPerFamily).some((family) =>
+      containsCJK(Fonts.getCharacters(charsPerFamily, Number(family))),
+    );
   }
 
   /**
@@ -187,6 +240,7 @@ export class Fonts {
       const characters = Fonts.getCharacters(charsPerFamily, familyWithCJK);
 
       if (containsCJK(characters)) {
+        await Fonts.loadCJKFallback();
         const family = FONT_FAMILY_FALLBACKS[CJK_HAND_DRAWN_FALLBACK_FONT];
 
         // adding the same characters to the CJK handrawn family
@@ -213,6 +267,10 @@ export class Fonts {
     fontFamilies: Array<ExcalidrawTextElement["fontFamily"]>,
     charsPerFamily: Record<number, Set<string>>,
   ) {
+    if (Fonts.hasCJK(charsPerFamily)) {
+      await Fonts.loadCJKFallback();
+    }
+
     // add all registered font faces into the `document.fonts` (if not added already)
     for (const { fontFaces, metadata } of Fonts.registered.values()) {
       // skip registering font faces for local fonts (i.e. Helvetica)
@@ -392,9 +450,27 @@ export class Fonts {
     init("Lilita One", ...LilitaFontFaces);
     init("Nunito", ...NunitoFontFaces);
     init("Virgil", ...VirgilFontFaces);
+    init("Architects Daughter", ...ArchitectsDaughterFontFaces);
+    init("Caveat", ...CaveatFontFaces);
+    init("Patrick Hand", ...PatrickHandFontFaces);
+    init("Permanent Marker", ...PermanentMarkerFontFaces);
+    init("Shantell Sans", ...ShantellSansFontFaces);
+    init("Atkinson Hyperlegible", ...AtkinsonHyperlegibleFontFaces);
+    init("Fredoka", ...FredokaFontFaces);
+    init("Inter", ...InterFontFaces);
+    init("Lora", ...LoraFontFaces);
+    init("Playfair Display", ...PlayfairDisplayFontFaces);
+    init("Anton", ...AntonFontFaces);
+    init("Bangers", ...BangersFontFaces);
+    init("Bricolage Grotesque", ...BricolageGrotesqueFontFaces);
+    init("Pacifico", ...PacificoFontFaces);
+    init("Courier Prime", ...CourierPrimeFontFaces);
+    init("JetBrains Mono", ...JetBrainsMonoFontFaces);
+    init("Allo", ...AlloFontFaces);
 
     // fallback font faces
-    init(CJK_HAND_DRAWN_FALLBACK_FONT, ...XiaolaiFontFaces);
+    // (this one has hundreds, which are added by `loadCJKFallback`)
+    init(CJK_HAND_DRAWN_FALLBACK_FONT);
     init(WINDOWS_EMOJI_FALLBACK_FONT, ...EmojiFontFaces);
 
     Fonts._initialized = true;

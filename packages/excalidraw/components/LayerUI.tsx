@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import React from "react";
+import React, { Suspense, lazy } from "react";
 
 import {
   CLASSES,
@@ -48,7 +48,6 @@ import { useEditorInterface, useStylesPanelMode } from "./App";
 import { OverwriteConfirmDialog } from "./OverwriteConfirm/OverwriteConfirm";
 import { sidebarRightIcon } from "./icons";
 import { DefaultSidebar } from "./DefaultSidebar";
-import { TTDDialog } from "./TTDDialog/TTDDialog";
 import { Stats } from "./Stats";
 import ElementLinkDialog from "./ElementLinkDialog";
 import { ErrorDialog } from "./ErrorDialog";
@@ -99,6 +98,13 @@ interface LayerUIProps {
   isCollaborating: boolean;
   generateLinkForSelection?: AppProps["generateLinkForSelection"];
 }
+
+// it comes with all of Mermaid
+const TTDDialog = lazy(() =>
+  import("./TTDDialog/TTDDialog").then(({ TTDDialog }) => ({
+    default: TTDDialog,
+  })),
+);
 
 const DefaultMainMenu: React.FC<{
   UIOptions: AppProps["UIOptions"];
@@ -225,10 +231,13 @@ const LayerUI = ({
   };
 
   const renderCanvasActions = () => (
-    <div style={{ position: "relative" }}>
+    <div className="App-menu_top__canvas-actions">
       {/* wrapping to Fragment stops React from occasionally complaining
                 about identical Keys */}
       <tunnels.MainMenuTunnel.Out />
+      {!appState.zenModeEnabled &&
+        appState.openDialog?.name !== "elementLinkSelector" &&
+        renderTopLeftUI?.(false, appState)}
       {renderWelcomeScreen && <tunnels.WelcomeScreenMenuHintTunnel.Out />}
     </div>
   );
@@ -479,7 +488,11 @@ const LayerUI = ({
         tab={DEFAULT_SIDEBAR.defaultTab}
       />
       <DefaultOverwriteConfirmDialog />
-      {appState.openDialog?.name === "ttd" && <TTDDialog __fallback />}
+      {appState.openDialog?.name === "ttd" && (
+        <Suspense fallback={null}>
+          <TTDDialog __fallback />
+        </Suspense>
+      )}
       {/* ------------------------------------------------------------------ */}
 
       {appState.isLoading && <LoadingMessage delay={250} />}
@@ -642,6 +655,38 @@ const stripIrrelevantAppStateProps = (appState: AppState): UIAppState => {
   return ret;
 };
 
+/**
+ * Cursors of other people move many times a second and are painted on the
+ * canvas. The UI only shows who's there.
+ */
+const areCollaboratorsEqual = (
+  prev: AppState["collaborators"],
+  next: AppState["collaborators"],
+) => {
+  if (prev === next) {
+    return true;
+  }
+  if (prev.size !== next.size) {
+    return false;
+  }
+  for (const [id, a] of next) {
+    const b = prev.get(id);
+    if (
+      !b ||
+      a.username !== b.username ||
+      a.userState !== b.userState ||
+      a.avatarUrl !== b.avatarUrl ||
+      a.isInCall !== b.isInCall ||
+      a.isSpeaking !== b.isSpeaking ||
+      a.isMuted !== b.isMuted ||
+      a.isCurrentUser !== b.isCurrentUser
+    ) {
+      return false;
+    }
+  }
+  return true;
+};
+
 const areEqual = (prevProps: LayerUIProps, nextProps: LayerUIProps) => {
   // short-circuit early
   if (prevProps.children !== nextProps.children) {
@@ -660,6 +705,7 @@ const areEqual = (prevProps: LayerUIProps, nextProps: LayerUIProps) => {
       {
         selectedElementIds: isShallowEqual,
         selectedGroupIds: isShallowEqual,
+        collaborators: areCollaboratorsEqual,
       },
     ) && isShallowEqual(prev, next)
   );

@@ -10,6 +10,15 @@
   --studio-ink: #223d59;
   --studio-ink-soft: #5a718c;
 
+  // the mascot's glasses: marks what's active, and nothing else
+  --color-accent: #ffcb3d;
+  --color-accent-hover: #ffd766;
+  --color-accent-soft: #fff0c2;
+  --color-accent-ink: #1f2d3d;
+  // the mascot's fur: links, focus and other people
+  --color-fur: #2784b8;
+  --color-stripe: #7f51c6;
+
   --button-destructive-bg-color: #{$color-red-1};
   --button-destructive-color: #{$color-red-9};
   --button-gray-1: #eef3f8;
@@ -20,7 +29,7 @@
   --button-special-active-bg-color: #e8f0f8;
   --dialog-border-color: #d5e0eb;
   --dropdown-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="292.4" height="292.4" viewBox="0 0 292 292"><path d="M287 197L159 69c-4-3-8-5-13-5s-9 2-13 5L5 197c-3 4-5 8-5 13s2 9 5 13c4 4 8 5 13 5h256c5 0 9-1 13-5s5-8 5-13-1-9-5-13z"/></svg>');
-  --focus-highlight-color: #9fc0e6;
+  --focus-highlight-color: #7cbfe3;
   --icon-fill-color: var(--color-on-surface);
   --icon-green-fill-color: #{$color-green-9};
   --default-bg-color: #f3f6fa;
@@ -178,6 +187,13 @@
     --studio-paper-shadow: rgba(0, 0, 0, 0.28);
     --studio-ink: #8fb2d9;
     --studio-ink-soft: #6f89a6;
+
+    --color-accent: #ffc52e;
+    --color-accent-hover: #ffd25c;
+    --color-accent-soft: #4b3f1c;
+    --color-accent-ink: #1a2230;
+    --color-fur: #6cc3ec;
+    --color-stripe: #b592ee;
 
     --button-destructive-bg-color: #5a0000;
     --button-destructive-color: #{$color-red-3};

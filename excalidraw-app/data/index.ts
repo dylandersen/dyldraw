@@ -32,11 +32,12 @@ import type { MakeBrand } from "@excalidraw/common/utility-types";
 import {
   DELETED_ELEMENT_TIMEOUT,
   FILE_UPLOAD_MAX_BYTES,
+  FIREBASE_STORAGE_PREFIXES,
   ROOM_ID_BYTES,
+  SHARED_SCENE_MAX_BYTES,
 } from "../app_constants";
 
 import { encodeFilesForUpload } from "./FileManager";
-import { saveFilesToFirebase } from "./firebase";
 
 import type { WS_SUBTYPES } from "../app_constants";
 
@@ -62,8 +63,10 @@ export const getSyncableElements = (
     isSyncableElement(element),
   ) as SyncableExcalidrawElement[];
 
-const BACKEND_V2_GET = import.meta.env.VITE_APP_BACKEND_V2_GET_URL;
-const BACKEND_V2_POST = import.meta.env.VITE_APP_BACKEND_V2_POST_URL;
+/** Where drawings were shared before Dyldraw kept them itself. */
+const LEGACY_SHARE_BACKEND = import.meta.env.VITE_APP_BACKEND_V2_GET_URL;
+
+const SHARE_ID = /^d-[0-9a-f]{20}$/;
 
 const generateRoomId = async () => {
   const buffer = new Uint8Array(ROOM_ID_BYTES);
@@ -204,7 +207,11 @@ export const importFromBackend = async (
   decryptionKey: string,
 ): Promise<ImportedDataState> => {
   try {
-    const response = await fetch(`${BACKEND_V2_GET}${id}`);
+    const response = SHARE_ID.test(id)
+      ? await import("./firebase").then(({ fetchSharedScene }) =>
+          fetchSharedScene(id),
+        )
+      : await fetch(`${LEGACY_SHARE_BACKEND}${id}`);
 
     if (!response.ok) {
       window.alert(t("alerts.importBackendFailed"));
@@ -273,32 +280,27 @@ export const exportToBackend = async (
       maxBytes: FILE_UPLOAD_MAX_BYTES,
     });
 
-    const response = await fetch(BACKEND_V2_POST, {
-      method: "POST",
-      body: payload.buffer,
-    });
-    const json = await response.json();
-    if (json.id) {
-      const url = new URL(window.location.href);
-      // We need to store the key (and less importantly the id) as hash instead
-      // of queryParam in order to never send it to the server
-      url.hash = `json=${json.id},${encryptionKey}`;
-      const urlString = url.toString();
-
-      await saveFilesToFirebase({
-        prefix: `/files/shareLinks/${json.id}`,
-        files: filesToUpload,
-      });
-
-      return { url: urlString, errorMessage: null };
-    } else if (json.error_class === "RequestTooLargeError") {
+    if (payload.byteLength > SHARED_SCENE_MAX_BYTES) {
       return {
         url: null,
         errorMessage: t("alerts.couldNotCreateShareableLinkTooBig"),
       };
     }
 
-    return { url: null, errorMessage: t("alerts.couldNotCreateShareableLink") };
+    const id = `d-${await generateRoomId()}`;
+    const { saveFilesToFirebase, saveSharedScene } = await import("./firebase");
+    await Promise.all([
+      saveSharedScene(id, payload),
+      saveFilesToFirebase({
+        prefix: `${FIREBASE_STORAGE_PREFIXES.shareLinkFiles}/${id}`,
+        files: filesToUpload,
+      }),
+    ]);
+
+    const url = new URL(window.location.origin + window.location.pathname);
+    // The key is in the hash, which browsers never send to a server
+    url.hash = `json=${id},${encryptionKey}`;
+    return { url: url.toString(), errorMessage: null };
   } catch (error: any) {
     console.error(error);
 

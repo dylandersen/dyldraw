@@ -72,11 +72,14 @@
       &__island--tools {
         grid-area: 1 / 1 / 2 / 2;
       }
-      &__island--view {
+      &__island--boards {
         grid-area: 2 / 1 / 3 / 2;
       }
+      &__island--view {
+        grid-area: 3 / 1 / 4 / 2;
+      }
       &__island--editor {
-        grid-area: 1 / 2 / 3 / 3;
+        grid-area: 1 / 2 / 4 / 3;
       }
     }
 

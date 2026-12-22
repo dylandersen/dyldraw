@@ -79,6 +79,7 @@ import {
   easeToValuesRAF,
   muteFSAbortError,
   isTestEnv,
+  nextIdle,
   isDevEnv,
   easeOut,
   updateStable,
@@ -390,6 +391,7 @@ import {
 } from "../components/hyperlink/Hyperlink";
 
 import { Fonts } from "../fonts";
+import { getCanvasPattern } from "../scene/canvasPattern";
 import { editorJotaiStore, type WritableAtom } from "../editor-jotai";
 import { ImageSceneDataError } from "../errors";
 import {
@@ -2225,6 +2227,9 @@ class App extends React.Component<AppProps, AppState> {
                             imageCache: this.imageCache,
                             isExporting: false,
                             renderGrid: isGridModeEnabled(this),
+                            canvasPattern: isGridModeEnabled(this)
+                              ? "none"
+                              : getCanvasPattern(),
                             canvasBackgroundColor:
                               this.state.viewBackgroundColor,
                             embedsValidationStatus: this.embedsValidationStatus,
@@ -2881,9 +2886,30 @@ class App extends React.Component<AppProps, AppState> {
     this.clearImageShapeCache();
 
     // manually loading the font faces seems faster even in browsers that do fire the loadingdone event
-    this.fonts.loadSceneFonts().then((fontFaces) => {
-      this.fonts.onLoaded(fontFaces);
-    });
+    this.fonts
+      .loadSceneFonts()
+      .then((fontFaces) => {
+        this.fonts.onLoaded(fontFaces);
+        return isTestEnv() ? null : nextIdle();
+      })
+      .then(async (isIdle) => {
+        if (isIdle) {
+          // so that the first text doesn't start out in another font
+          void window.document.fonts
+            .load(
+              getFontString({
+                fontFamily: this.state.currentItemFontFamily,
+                fontSize: this.state.currentItemFontSize,
+              }),
+            )
+            .catch(() => {});
+          // from now on, the browser fetches these whenever they're needed
+          await Fonts.loadCJKFallback();
+          if (!this.unmounted) {
+            this.fonts.onLoaded(await this.fonts.loadSceneFonts());
+          }
+        }
+      });
 
     if (isElementLink(window.location.href)) {
       this.scrollToContent(window.location.href, { animate: false });
@@ -11469,6 +11495,10 @@ class App extends React.Component<AppProps, AppState> {
             this.scene.getElementsIncludingDeleted(),
             fileHandle,
           );
+          if (this.props.onSceneFileOpen) {
+            await this.props.onSceneFileOpen(scene, file.name);
+            return;
+          }
           this.syncActionResult({
             ...scene,
             appState: {
@@ -11610,7 +11640,9 @@ class App extends React.Component<AppProps, AppState> {
         return;
       }
 
-      if (ret.type === MIME_TYPES.excalidraw) {
+      if (ret.type === MIME_TYPES.excalidraw && this.props.onSceneFileOpen) {
+        await this.props.onSceneFileOpen(ret.data, file.name);
+      } else if (ret.type === MIME_TYPES.excalidraw) {
         // restore the fractional indices by mutating elements
         syncInvalidIndices(elements.concat(ret.data.elements));
 

@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
 import { KEYS } from "@excalidraw/common";
@@ -27,6 +27,29 @@ export const Modal: React.FC<{
   const animationsDisabledRef = useRef(
     document.body.classList.contains("excalidraw-animations-disabled"),
   );
+
+  const { onCloseRequest } = props;
+  useEffect(() => {
+    if (!modalRoot) {
+      return;
+    }
+    // When the focused control disappears (say, a deleted row), the focus is
+    // on the body, and the handler below doesn't get to see the key.
+    const onKeyDown = (event: KeyboardEvent) => {
+      const modals = document.querySelectorAll(".Modal");
+      if (
+        event.key === KEYS.ESCAPE &&
+        document.activeElement === document.body &&
+        modalRoot.contains(modals[modals.length - 1])
+      ) {
+        event.stopImmediatePropagation();
+        onCloseRequest();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown, { capture: true });
+    return () =>
+      window.removeEventListener("keydown", onKeyDown, { capture: true });
+  }, [modalRoot, onCloseRequest]);
 
   if (!modalRoot) {
     return null;
