@@ -114,7 +114,7 @@
 
   .library-unit__adder {
     transform: scale(1);
-    animation: library-unit__adder-animation 1s ease-in infinite;
+    animation: library-unit__adder-animation 1s ease-in-out infinite;
 
     position: absolute;
     width: 1.5rem;

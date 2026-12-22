@@ -25,6 +25,13 @@
 
   &.excalidraw-tooltip--visible {
     display: block;
+
+    @include appear(125ms);
+  }
+
+  // moving on to the next one, there's nothing to wait for
+  &.excalidraw-tooltip--instant {
+    transition: none;
   }
 }
 

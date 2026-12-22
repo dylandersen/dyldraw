@@ -392,6 +392,7 @@ import {
 
 import { Fonts } from "../fonts";
 import { getCanvasPattern } from "../scene/canvasPattern";
+import { prefersReducedMotion, setInputMode } from "../inputMode";
 import { editorJotaiStore, type WritableAtom } from "../editor-jotai";
 import { ImageSceneDataError } from "../errors";
 import {
@@ -3151,6 +3152,15 @@ class App extends React.Component<AppProps, AppState> {
         { passive: false },
       ),
       addEventListener(window, EVENT.MESSAGE, this.onWindowMessage, false),
+      // before anything that opens because of them
+      addEventListener(window, EVENT.KEYDOWN, setInputMode, {
+        capture: true,
+        passive: true,
+      }),
+      addEventListener(window, EVENT.POINTER_DOWN, setInputMode, {
+        capture: true,
+        passive: true,
+      }),
       addEventListener(document, EVENT.POINTER_UP, this.removePointer, {
         passive: false,
       }), // #3553
@@ -4269,7 +4279,7 @@ class App extends React.Component<AppProps, AppState> {
 
     // when animating, we use RequestAnimationFrame to prevent the animation
     // from slowing down other processes
-    if (opts?.animate) {
+    if (opts?.animate && !prefersReducedMotion()) {
       const origScrollX = this.state.scrollX;
       const origScrollY = this.state.scrollY;
       const origZoom = this.state.zoom.value;

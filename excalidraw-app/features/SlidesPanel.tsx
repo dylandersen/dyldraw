@@ -139,6 +139,7 @@ const SlidesPanel = ({ api }: { api: ExcalidrawImperativeAPI }) => {
                       fitToViewport: true,
                       viewportZoomFactor: 0.8,
                       animate: true,
+                      duration: 300,
                     })
                   }
                   onDoubleClick={() => startPresentation(api, slide.id)}

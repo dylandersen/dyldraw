@@ -1,6 +1,7 @@
 @use "../css/variables.module" as *;
 
-$duration: 1.6s;
+// a faster spinner makes the same wait feel shorter
+$duration: 1.1s;
 
 .excalidraw {
   .Spinner {

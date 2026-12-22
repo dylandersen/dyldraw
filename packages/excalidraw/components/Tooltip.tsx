@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 
 import "./Tooltip.scss";
 
@@ -25,7 +25,11 @@ export const updateTooltipPosition = (
   },
   position: "bottom" | "top" = "bottom",
 ) => {
-  const tooltipRect = tooltip.getBoundingClientRect();
+  // unlike its bounding box, these don't change while it grows
+  const tooltipRect = {
+    width: tooltip.offsetWidth,
+    height: tooltip.offsetHeight,
+  };
 
   const viewportWidth = window.innerWidth;
   const viewportHeight = window.innerHeight;
@@ -56,7 +60,22 @@ export const updateTooltipPosition = (
   Object.assign(tooltip.style, {
     top: `${top}px`,
     left: `${left}px`,
+    transformOrigin: top > item.top ? "top" : "bottom",
   });
+};
+
+/** so that they don't flash up when the pointer just passes by */
+const OPEN_DELAY = 400;
+/** once one was open, the next ones open right away */
+const WARM_DURATION = 300;
+let lastVisibleAt = 0;
+
+const hideTooltip = () => {
+  const { classList } = getTooltipDiv();
+  if (classList.contains("excalidraw-tooltip--visible")) {
+    lastVisibleAt = Date.now();
+    classList.remove("excalidraw-tooltip--visible");
+  }
 };
 
 const updateTooltip = (
@@ -90,27 +109,43 @@ export const Tooltip = ({
   style,
   disabled,
 }: TooltipProps) => {
-  useEffect(() => {
-    return () =>
-      getTooltipDiv().classList.remove("excalidraw-tooltip--visible");
-  }, []);
+  const timerRef = useRef(0);
+
+  const show = (item: HTMLDivElement) => {
+    const tooltip = getTooltipDiv();
+    const isWarm = Date.now() - lastVisibleAt < WARM_DURATION;
+    tooltip.classList.toggle("excalidraw-tooltip--instant", isWarm);
+    if (isWarm) {
+      updateTooltip(item, tooltip, label, long);
+    } else {
+      timerRef.current = window.setTimeout(
+        () => updateTooltip(item, tooltip, label, long),
+        OPEN_DELAY,
+      );
+    }
+  };
+
+  const hide = () => {
+    window.clearTimeout(timerRef.current);
+    hideTooltip();
+  };
+
+  useEffect(
+    () => () => {
+      window.clearTimeout(timerRef.current);
+      hideTooltip();
+    },
+    [],
+  );
   if (disabled) {
     return null;
   }
   return (
     <div
       className="excalidraw-tooltip-wrapper"
-      onPointerEnter={(event) =>
-        updateTooltip(
-          event.currentTarget as HTMLDivElement,
-          getTooltipDiv(),
-          label,
-          long,
-        )
-      }
-      onPointerLeave={() =>
-        getTooltipDiv().classList.remove("excalidraw-tooltip--visible")
-      }
+      onPointerEnter={(event) => show(event.currentTarget)}
+      onPointerLeave={hide}
+      onPointerDown={hide}
       style={style}
     >
       {children}

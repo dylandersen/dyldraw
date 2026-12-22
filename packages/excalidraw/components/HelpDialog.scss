@@ -36,7 +36,7 @@
       @at-root .excalidraw.theme--dark#{&} {
         --background: var(--color-surface-high);
         &:hover {
-          --background: #363541;
+          --background: var(--color-surface-higher);
         }
       }
 

@@ -48,8 +48,10 @@
       letter-spacing: -0.015em;
       cursor: pointer;
 
-      &:hover {
-        color: var(--color-on-surface);
+      @media (hover: hover) {
+        &:hover {
+          color: var(--color-on-surface);
+        }
       }
 
       &[aria-selected="true"] {
@@ -141,12 +143,18 @@
     flex-direction: column;
     gap: 0.5rem;
     min-width: 0;
-    // hundreds of boards are fine if the ones out of view aren't laid out
+    // hundreds of boards are fine if the ones out of view aren't laid out, but
+    // that cuts off what's drawn outside, so there's room for the outlines
+    --outline-room: 4px;
+    margin: calc(-1 * var(--outline-room));
+    padding: var(--outline-room);
     content-visibility: auto;
     contain-intrinsic-size: auto 13rem;
   }
 
   .board-card__open {
+    @include pressable(0.98);
+
     display: block;
     width: 100%;
     padding: 0;
@@ -231,8 +239,8 @@
 
   .board-card__pin {
     position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
+    top: calc(0.5rem + var(--outline-room));
+    left: calc(0.5rem + var(--outline-room));
     display: flex;
     padding: 0.25rem;
     border-radius: 50%;
@@ -247,17 +255,19 @@
 
   .board-card__menu {
     position: absolute;
-    right: 0;
-    bottom: 1rem;
+    right: var(--outline-room);
+    bottom: calc(0.75rem + var(--outline-room));
 
     .dropdown-menu-button {
       width: 1.75rem;
       height: 1.75rem;
+      padding: 0;
       border: 0;
       background: var(--island-bg-color);
 
       @media (hover: hover) {
         opacity: 0;
+        transition: opacity 120ms ease, transform 140ms $ease-out;
       }
 
       &:focus-visible {

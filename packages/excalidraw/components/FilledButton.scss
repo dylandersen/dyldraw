@@ -1,16 +1,9 @@
 @use "../css/variables.module" as *;
 
 @keyframes successStatusAnimation {
-  0% {
-    transform: scale(0.35);
-  }
-
-  50% {
-    transform: scale(1.25);
-  }
-
-  100% {
-    transform: scale(1);
+  from {
+    opacity: 0;
+    transform: scale(0.8);
   }
 }
 
@@ -32,9 +25,7 @@
 
     user-select: none;
 
-    &:hover {
-      transition: all 150ms ease-out;
-    }
+    @include pressable;
 
     .Spinner {
       --spinner-color: var(--color-surface-lowest);
@@ -47,7 +38,7 @@
       width: 1.2rem;
       height: 1.2rem;
 
-      animation: successStatusAnimation 0.5s cubic-bezier(0.3, 1, 0.6, 1);
+      animation: successStatusAnimation 200ms $ease-out;
     }
 
     &.ExcButton--status-loading,

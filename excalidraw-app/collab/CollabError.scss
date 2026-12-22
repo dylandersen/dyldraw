@@ -12,7 +12,11 @@
   }
 
   .collab-errors-button-shake {
-    animation: strong-shake 0.15s 6;
+    animation: strong-shake 0.15s 2;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
   }
 
   @keyframes strong-shake {

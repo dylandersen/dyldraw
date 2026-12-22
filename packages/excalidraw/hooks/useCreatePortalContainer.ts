@@ -1,4 +1,5 @@
-import { useState, useLayoutEffect } from "react";
+import clsx from "clsx";
+import { useState, useLayoutEffect, useRef } from "react";
 
 import { THEME } from "@excalidraw/common";
 
@@ -16,17 +17,18 @@ export const useCreatePortalContainer = (opts?: {
 
   const { container: excalidrawContainer } = useExcalidrawContainer();
 
+  const className = clsx("excalidraw", opts?.className, {
+    "excalidraw--mobile": editorInterface.formFactor === "phone",
+    "theme--dark": theme === THEME.DARK,
+  });
+  const classNameRef = useRef(className);
+  classNameRef.current = className;
+
   useLayoutEffect(() => {
     if (div) {
-      div.className = "";
-      div.classList.add("excalidraw", ...(opts?.className?.split(/\s+/) || []));
-      div.classList.toggle(
-        "excalidraw--mobile",
-        editorInterface.formFactor === "phone",
-      );
-      div.classList.toggle("theme--dark", theme === THEME.DARK);
+      div.className = className;
     }
-  }, [div, theme, editorInterface.formFactor, opts?.className]);
+  }, [div, className]);
 
   useLayoutEffect(() => {
     const container = opts?.parentSelector
@@ -38,6 +40,9 @@ export const useCreatePortalContainer = (opts?: {
     }
 
     const div = document.createElement("div");
+    // from the start, or what's in it is styled twice, and everything with a
+    // transition visibly changes from how it looks without our styles
+    div.className = classNameRef.current;
 
     container.appendChild(div);
 

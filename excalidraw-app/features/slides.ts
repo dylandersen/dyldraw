@@ -89,6 +89,7 @@ export const addSlide = (api: API) => {
     fitToViewport: true,
     viewportZoomFactor: 0.7,
     animate: true,
+    duration: 300,
   });
 };
 
@@ -108,6 +109,7 @@ export const goToNextFrame = (api: API, step: 1 | -1) => {
     fitToViewport: true,
     viewportZoomFactor: 0.8,
     animate: true,
+    duration: 300,
   });
 };
 

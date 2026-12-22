@@ -91,7 +91,7 @@ export const ToolPopover = ({
       </Popover.Trigger>
 
       <Popover.Content
-        className="tool-popover-content"
+        className="tool-popover-content popover-appear"
         sideOffset={SIDE_OFFSET}
         collisionBoundary={container ?? undefined}
       >

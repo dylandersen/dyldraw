@@ -2,6 +2,9 @@
 
 .excalidraw {
   .dropdown-menu {
+    @include appear;
+
+    transform-origin: var(--radix-dropdown-menu-content-transform-origin);
     max-width: 16rem;
     z-index: 1;
 
@@ -45,7 +48,6 @@
         box-sizing: border-box;
         border-radius: var(--border-radius-lg);
         position: relative;
-        transition: box-shadow 0.5s ease-in-out;
         display: flex;
         flex-direction: column;
         overflow-y: auto;
@@ -63,8 +65,7 @@
       flex-direction: column;
       gap: 1px;
       border: 1px solid rgba(31, 52, 92, 0.08);
-      box-shadow:
-        0 12px 32px rgba(15, 23, 42, 0.1),
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.1),
         0 2px 8px rgba(15, 23, 42, 0.06);
 
       max-height: calc(100svh - var(--editor-container-padding) * 2 - 2.25rem);
@@ -174,9 +175,11 @@
         --icon-fill-color: var(--color-primary-darker);
       }
 
-      &:hover {
-        background-color: var(--button-hover-bg);
-        text-decoration: none;
+      @media (hover: hover) {
+        &:hover {
+          background-color: var(--button-hover-bg);
+          text-decoration: none;
+        }
       }
 
       &:active {
@@ -231,7 +234,7 @@
     @at-root .excalidraw.theme--dark#{&} {
       --background: var(--color-surface-high);
       &:hover {
-        --background: #363541;
+        --background: var(--color-surface-higher);
       }
     }
 

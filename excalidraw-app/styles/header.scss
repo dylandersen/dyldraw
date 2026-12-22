@@ -29,6 +29,8 @@
     }
 
     button {
+      @include pressable;
+
       display: flex;
       align-items: center;
       cursor: pointer;

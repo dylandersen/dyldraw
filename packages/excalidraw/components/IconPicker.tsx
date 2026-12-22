@@ -157,6 +157,7 @@ function Picker<T>({
 
   return (
     <Popover.Content
+      className="popover-appear"
       side={isMobile ? "right" : "bottom"}
       align="start"
       sideOffset={isMobile ? 8 : 12}

@@ -23,6 +23,51 @@ $color-blue-6: #228be6;
 $color-blue-7: #1c7ed6;
 $color-blue-8: #1971c2;
 
+// things that appear or answer a press
+$ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+// things that move from one place to another
+$ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+/**
+ * Grows out of where it was opened from. As a transition, it can't start over
+ * when something else about the element changes. What's opened with a shortcut
+ * is just there: that happens too often to wait for.
+ */
+@mixin appear($duration: 160ms, $scale: 0.97) {
+  transition: opacity $duration $ease-out, transform $duration $ease-out;
+
+  @starting-style {
+    opacity: 0;
+    transform: scale($scale);
+  }
+
+  :root[data-input="keyboard"] & {
+    transition: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: opacity;
+  }
+}
+
+/** Gives in a little when pressed. */
+@mixin pressable($scale: 0.97) {
+  transition: transform 140ms $ease-out, background-color 120ms ease,
+    border-color 120ms ease, color 120ms ease;
+
+  &:active:not(:disabled):not([aria-disabled="true"]) {
+    transform: scale($scale);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-property: background-color, border-color, color;
+
+    &:active:not(:disabled):not([aria-disabled="true"]) {
+      transform: none;
+    }
+  }
+}
+
 @mixin isMobile() {
   @at-root .excalidraw--mobile#{&} {
     @content;
@@ -61,8 +106,11 @@ $color-blue-8: #1971c2;
   }
 
   .ToolIcon__icon {
-    &:hover {
-      background: var(--button-hover-bg);
+    // a tap would leave it highlighted
+    @media (hover: hover) {
+      &:hover {
+        background: var(--button-hover-bg);
+      }
     }
 
     &:active {
@@ -86,6 +134,8 @@ $color-blue-8: #1971c2;
 }
 
 @mixin outlineButtonStyles {
+  @include pressable;
+
   display: flex;
   justify-content: center;
   align-items: center;
@@ -107,16 +157,18 @@ $color-blue-8: #1971c2;
     height: var(--button-height, var(--lg-icon-size));
   }
 
-  &:hover {
-    background-color: var(--button-hover-bg, var(--island-bg-color));
-    border-color: var(
-      --button-hover-border,
-      var(--button-border, var(--default-border-color))
-    );
-    color: var(
-      --button-hover-color,
-      var(--button-color, var(--text-primary-color, inherit))
-    );
+  @media (hover: hover) {
+    &:hover {
+      background-color: var(--button-hover-bg, var(--island-bg-color));
+      border-color: var(
+        --button-hover-border,
+        var(--button-border, var(--default-border-color))
+      );
+      color: var(
+        --button-hover-color,
+        var(--button-color, var(--text-primary-color, inherit))
+      );
+    }
   }
 
   &:active {

@@ -22,14 +22,7 @@
     }
 
     &__popover {
-      @keyframes ShareableLinkDialog__popover__scaleIn {
-        from {
-          opacity: 0;
-        }
-        to {
-          opacity: 1;
-        }
-      }
+      @include appear(140ms);
 
       box-sizing: border-box;
       z-index: 100;
@@ -61,7 +54,6 @@
       }
 
       transform-origin: var(--radix-popover-content-transform-origin);
-      animation: ShareableLinkDialog__popover__scaleIn 150ms ease-out;
     }
 
     &__linkRow {

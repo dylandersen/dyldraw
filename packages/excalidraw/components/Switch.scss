@@ -17,9 +17,7 @@
     height: 20px;
     border-radius: 12px;
 
-    transition-property: background, border;
-    transition-duration: 150ms;
-    transition-timing-function: ease-out;
+    transition: background-color 150ms ease, border-color 150ms ease;
 
     background: var(--Switch-track-background);
     border: 1px solid var(--Switch-disabled-color);
@@ -61,32 +59,35 @@
       position: absolute;
 
       border-radius: 100%;
-      transition: all 150ms ease-out;
+      transition: transform 160ms $ease-out, background-color 150ms ease;
 
-      width: 10px;
-      height: 10px;
-      top: 4px;
-      left: 4px;
+      width: 14px;
+      height: 14px;
+      top: 2px;
+      left: 2px;
+      transform: scale(0.714);
 
       background: var(--Switch-thumb-background);
     }
 
     &:active:before {
-      width: 12px;
+      transform: scale(0.857);
     }
 
     &.toggled:before {
-      width: 14px;
-      height: 14px;
-      left: 22px;
-      top: 2px;
+      transform: translateX(20px);
 
       background: var(--Switch-track-background);
     }
 
     &.toggled:active:before {
-      width: 16px;
-      left: 20px;
+      transform: translateX(19px) scale(1.143);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      &:before {
+        transition-property: background-color;
+      }
     }
 
     &.disabled:before {

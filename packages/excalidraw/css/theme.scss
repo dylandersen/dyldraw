@@ -10,6 +10,9 @@
   --studio-ink: #223d59;
   --studio-ink-soft: #5a718c;
 
+  --ease-out: #{$ease-out};
+  --ease-in-out: #{$ease-in-out};
+
   // the mascot's glasses: marks what's active, and nothing else
   --color-accent: #ffcb3d;
   --color-accent-hover: #ffd766;
@@ -270,6 +273,7 @@
     --color-logo-icon: var(--studio-ink);
     --color-logo-text: #e9f1fb;
 
+    --color-surface-higher: #263546;
     --color-surface-high: #1b2633;
     --color-surface-low: #101822;
     --color-surface-mid: #141e29;

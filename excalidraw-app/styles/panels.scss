@@ -71,7 +71,13 @@
       font-size: 0.8125rem;
     }
 
-    &:hover {
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-high);
+      }
+    }
+
+    &:active {
       background: var(--color-surface-high);
     }
 
@@ -129,6 +135,8 @@
     gap: 0.875rem;
 
     button {
+      @include pressable(0.98);
+
       display: flex;
       flex-direction: column;
       gap: 0.375rem;

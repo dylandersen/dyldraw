@@ -210,6 +210,7 @@ export const UserList = React.memo(
                 +{uniqueCollaboratorsArray.length - maxAvatars + 1}
               </Popover.Trigger>
               <Popover.Content
+                className="popover-appear"
                 style={{
                   zIndex: 2,
                   width: "15rem",

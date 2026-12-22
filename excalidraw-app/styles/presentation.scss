@@ -30,7 +30,7 @@
     transform: translateX(-50%);
     pointer-events: auto;
     opacity: 0.25;
-    transition: opacity 0.2s;
+    transition: opacity 200ms ease;
 
     &:hover,
     &:focus-within {
@@ -46,6 +46,8 @@
     }
 
     button {
+      @include pressable(0.94);
+
       display: flex;
       align-items: center;
       justify-content: center;
@@ -59,8 +61,10 @@
       line-height: 1;
       cursor: pointer;
 
-      &:hover:not(:disabled) {
-        background: rgb(255 255 255 / 18%);
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          background: rgb(255 255 255 / 18%);
+        }
       }
 
       &:disabled {

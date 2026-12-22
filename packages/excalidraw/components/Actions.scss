@@ -1,3 +1,5 @@
+@use "../css/variables.module" as *;
+
 .zoom-actions,
 .undo-redo-buttons {
   background-color: var(--island-bg-color);
@@ -111,6 +113,8 @@
     --default-button-size: 2rem;
 
     .compact-action-button {
+      @include pressable(0.94);
+
       width: var(--mobile-action-button-size);
       height: var(--mobile-action-button-size);
       border: none;
@@ -120,7 +124,6 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      transition: all 0.2s ease;
 
       background: var(--mobile-action-button-bg);
 
@@ -203,6 +206,6 @@
 }
 
 :root.theme--dark .shape-actions-theme-scope {
-  --button-hover-bg: #363541;
+  --button-hover-bg: var(--color-surface-higher);
   --button-bg: var(--color-surface-high);
 }

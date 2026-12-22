@@ -553,6 +553,12 @@ body.excalidraw-cursor-resize * {
     }
   }
 
+  .popover-appear {
+    @include appear(140ms);
+
+    transform-origin: var(--radix-popover-content-transform-origin);
+  }
+
   .rtl-mirror {
     :root[dir="rtl"] & {
       transform: scaleX(-1);
@@ -564,14 +570,17 @@ body.excalidraw-cursor-resize * {
     opacity: 1;
     height: auto;
     width: auto;
-    transition: opacity 0.5s;
+    transition: opacity 200ms ease;
+
+    :root[data-input="keyboard"] & {
+      transition: none;
+    }
 
     &.zen-mode-visibility--hidden {
       visibility: hidden;
       opacity: 0;
       height: 0;
       width: 0;
-      transition: opacity 0.5s;
     }
   }
 
@@ -707,7 +716,7 @@ body.excalidraw-cursor-resize * {
   @at-root .excalidraw.theme--dark#{&} {
     .App-mobile-menu,
     .App-menu__left {
-      --button-hover-bg: #363541;
+      --button-hover-bg: var(--color-surface-higher);
       --button-bg: var(--color-surface-high);
     }
   }

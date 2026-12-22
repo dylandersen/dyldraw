@@ -5,7 +5,7 @@
     $closeButtonSize: 1.2rem;
     $closeButtonPadding: 0.4rem;
 
-    animation: toast-in 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+    transition: opacity 300ms $ease-out, transform 300ms $ease-out;
     background-color: #17263a;
     border-radius: 10px;
     bottom: 1.25rem;
@@ -48,16 +48,25 @@
     }
   }
 
-  @keyframes toast-in {
-    from {
+  .Toast {
+    @starting-style {
       opacity: 0;
-      transform: translate(-50%, 0.5rem);
+      transform: translate(-50%, 100%);
     }
-  }
 
-  @media (prefers-reduced-motion: reduce) {
-    .Toast {
-      animation: none;
+    // leaves the way it came, but faster
+    &.Toast--closing {
+      opacity: 0;
+      transform: translate(-50%, 50%);
+      transition-duration: 150ms;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition-property: opacity;
+
+      &.Toast--closing {
+        transform: translateX(-50%);
+      }
     }
   }
 }
