@@ -138,22 +138,18 @@
 
       &.ExcButton--variant-outlined,
       &.ExcButton--variant-icon {
-        --text-color: var(--color-danger);
-        --border-color: var(--color-danger);
+        --text-color: var(--color-danger-readable);
+        --border-color: var(--color-danger-readable);
         --back-color: transparent;
 
         .Spinner {
           --spinner-color: var(--text-color);
         }
 
-        &:hover {
-          --text-color: var(--color-danger-darkest);
-          --border-color: var(--color-danger-darkest);
-        }
-
+        &:hover,
         &:active {
-          --text-color: var(--color-danger-darker);
-          --border-color: var(--color-danger-darker);
+          --text-color: var(--color-danger-readable-hover);
+          --border-color: var(--color-danger-readable-hover);
         }
       }
     }

@@ -18,8 +18,10 @@
   --color-accent-hover: #ffd766;
   --color-accent-soft: #fff0c2;
   --color-accent-ink: #1f2d3d;
-  // the mascot's fur: links, focus and other people
+  // the mascot's fur: focus, and your picture when you have none
   --color-fur: #2784b8;
+  // the same blue, dark enough to read as text
+  --color-link: #1f6f9d;
   --color-stripe: #7f51c6;
 
   --button-destructive-bg-color: #{$color-red-1};
@@ -114,6 +116,9 @@
   --color-text-warning: #2a2118;
 
   --color-danger: #db6965;
+  // the same red, dark enough to read as text
+  --color-danger-readable: #c93a35;
+  --color-danger-readable-hover: #a92f2b;
   --color-danger-dark: #db6965;
   --color-danger-darker: #d65550;
   --color-danger-darkest: #d1413c;
@@ -196,6 +201,7 @@
     --color-accent-soft: #4b3f1c;
     --color-accent-ink: #1a2230;
     --color-fur: #6cc3ec;
+    --color-link: #6cc3ec;
     --color-stripe: #b592ee;
 
     --button-destructive-bg-color: #5a0000;
@@ -249,6 +255,8 @@
     --color-text-warning: var(--color-gray-80);
 
     --color-danger: #ffa8a5;
+    --color-danger-readable: #ffa8a5;
+    --color-danger-readable-hover: #fbcbcc;
     --color-danger-dark: #672120;
     --color-danger-darker: #8f2625;
     --color-danger-darkest: #ac2b29;

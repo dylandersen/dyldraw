@@ -21,7 +21,8 @@
   .mobile-toolbar .ToolIcon {
     min-width: 2rem;
     min-height: 2rem;
-    border-radius: 4px;
+    // same as the icon in it, or its color shows in the corners
+    border-radius: var(--border-radius-lg);
     display: flex;
     align-items: center;
     justify-content: center;

@@ -57,7 +57,7 @@ const importLinkedDrawing = async () => {
     const [, linkId, key] = shared;
     const id = `s-${linkId}`;
     if (workspace.hasBoard(id)) {
-      return { id, message: "Welcome back! This is your copy." };
+      return { id, message: "This is your copy." };
     }
     const { elements, appState } = await importFromBackend(linkId, key);
     if (!elements) {

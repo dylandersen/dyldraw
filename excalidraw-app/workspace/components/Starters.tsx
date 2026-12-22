@@ -39,7 +39,7 @@ const Starters = () => {
         const template = TEMPLATES.find((template) => template.id === id)!;
         return (
           <button key={id} type="button" onClick={() => start(template)}>
-            <TemplatePreview template={template} />
+            <TemplatePreview template={template} isSmall />
             {template.name}
           </button>
         );

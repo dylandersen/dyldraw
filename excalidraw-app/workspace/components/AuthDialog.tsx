@@ -38,7 +38,7 @@ const getErrorMessage = (error: any): string | null => {
 type Mode = "sign-in" | "sign-up" | "reset";
 
 const COPY: Record<Mode, { title: string; action: string }> = {
-  "sign-in": { title: "Welcome back", action: "Sign in" },
+  "sign-in": { title: "Sign in", action: "Sign in" },
   "sign-up": { title: "Create your account", action: "Create account" },
   reset: { title: "Reset your password", action: "Email me a link" },
 };

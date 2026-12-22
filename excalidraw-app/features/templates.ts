@@ -142,6 +142,8 @@ export interface Template {
   description: string;
   keywords: string[];
   build: () => Skeleton[];
+  /** the gist of it, for where there's only room for a few words */
+  sketch?: () => Skeleton[];
 }
 
 export const TEMPLATES: readonly Template[] = [
@@ -176,6 +178,17 @@ export const TEMPLATES: readonly Template[] = [
     name: "Flowchart",
     description: "Steps and a decision",
     keywords: ["process", "diagram", "decision"],
+    sketch: () => [
+      {
+        ...box(0, 0, 164, 116, "OK?", FILL.yellow),
+        type: "diamond",
+        id: "check",
+      } as Skeleton,
+      box(196, 30, 104, 56, "Ship it", FILL.green, { id: "yes" }),
+      box(30, 148, 104, 50, "Fix it", FILL.red, { id: "no" }),
+      connect("check", "yes", [168, 58], [192, 58]),
+      connect("check", "no", [82, 119], [82, 144]),
+    ],
     build: () => [
       {
         ...box(110, 0, 180, 70, "Start", FILL.green),
@@ -206,6 +219,37 @@ export const TEMPLATES: readonly Template[] = [
     name: "Mind map",
     description: "One topic, six branches",
     keywords: ["ideas", "tree", "topic"],
+    sketch: () => {
+      const branches: [string, number, number, string][] = [
+        ["Why", 0, 0, FILL.pink],
+        ["How", 200, 0, FILL.green],
+        ["Who", 0, 144, FILL.orange],
+        ["When", 200, 144, FILL.violet],
+      ];
+      return [
+        ...branches.map(([, x, y], index) => {
+          const [dx, dy] = [x ? 1 : -1, y ? 1 : -1];
+          return {
+            ...connect(
+              "topic",
+              `branch-${index}`,
+              [144 + dx * 42, 95 + dy * 24],
+              [144 + dx * 70, 95 + dy * 49],
+            ),
+            endArrowhead: null,
+          } as Skeleton;
+        }),
+        {
+          ...box(84, 63, 120, 64, "Topic", FILL.blue),
+          type: "ellipse",
+          id: "topic",
+          roundness: null,
+        } as Skeleton,
+        ...branches.map(([label, x, y, fill], index) =>
+          box(x, y, 88, 46, label, fill, { id: `branch-${index}` }),
+        ),
+      ];
+    },
     build: () => {
       const branches: [string, number, number, string][] = [
         ["Why", -380, -190, FILL.pink],
@@ -246,6 +290,26 @@ export const TEMPLATES: readonly Template[] = [
     name: "Kanban board",
     description: "To do, doing, done",
     keywords: ["tasks", "scrum", "agile", "sprint"],
+    sketch: () =>
+      (
+        [
+          ["To do", FILL.yellow, 2],
+          ["Doing", FILL.blue, 1],
+          ["Done", FILL.green, 2],
+        ] as const
+      ).flatMap(([name, fill, notes], index) => {
+        const x = index * 108;
+        return [
+          box(x, 0, 100, 190, undefined, "transparent", {
+            strokeColor: C.gray[3],
+          }),
+          text(x + 14, 8, name, SKETCH_FONT_SIZE),
+          ...Array.from({ length: notes }, (_, row) => ({
+            ...stickyNoteSkeleton(x + 14, 48 + row * 66, "", fill, 72),
+            height: 56,
+          })),
+        ] as Skeleton[];
+      }),
     build: () => [
       title(0, 0, "This sprint"),
       ...column(0, "To do", FILL.yellow, ["First task", "Second task"]),
@@ -289,6 +353,16 @@ export const TEMPLATES: readonly Template[] = [
     name: "App wireframe",
     description: "Three phone screens to fill in",
     keywords: ["ui", "ux", "mobile", "mockup", "design"],
+    sketch: () => [
+      box(0, 0, 136, 190, undefined, C.white),
+      box(12, 12, 112, 34, "Title", FILL.gray, { roughness: 0 }),
+      ...[0, 1, 2].map((row) =>
+        box(12, 58 + row * 42, 112, 32, undefined, C.gray[0]),
+      ),
+      box(152, 0, 136, 190, undefined, C.white),
+      box(164, 12, 112, 108, "Picture", FILL.blue),
+      box(164, 138, 112, 38, "Button", FILL.violet),
+    ],
     build: () =>
       ["List", "Detail", "Settings"].flatMap((name, index) => {
         const x = index * 340;
@@ -479,5 +553,21 @@ export const TEMPLATES: readonly Template[] = [
   },
 ];
 
-export const buildTemplate = (template: Template): ExcalidrawElement[] =>
-  convertToExcalidrawElements(template.build());
+/** previews are about half the size, and nobody reads 9 pixels */
+const SKETCH_FONT_SIZE = 26;
+
+const enlargeLabel = (skeleton: Skeleton): Skeleton =>
+  "label" in skeleton && skeleton.label
+    ? ({
+        ...skeleton,
+        label: { ...skeleton.label, fontSize: SKETCH_FONT_SIZE },
+      } as Skeleton)
+    : skeleton;
+
+export const buildTemplate = (
+  template: Template,
+  isSmall = false,
+): ExcalidrawElement[] =>
+  convertToExcalidrawElements(
+    (isSmall && template.sketch?.().map(enlargeLabel)) || template.build(),
+  );

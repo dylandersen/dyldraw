@@ -1,6 +1,21 @@
 .excalidraw {
   .excalidraw-ui-top-right {
     align-items: center;
+
+    .collab-button {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    // one main button at a time
+    &:has(.dd-button--primary) .collab-button:not(.active) {
+      --button-bg: var(--island-bg-color);
+      --button-color: var(--color-on-surface);
+      --button-border: var(--color-border-outline-variant);
+      --button-hover-bg: var(--color-surface-high);
+      --button-hover-border: var(--color-border-outline-variant);
+      --button-active-bg: var(--color-surface-high);
+    }
   }
 
   .board-header {

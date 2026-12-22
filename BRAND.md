@@ -1,0 +1,168 @@
+# Dyldraw brand
+
+How Dyldraw looks, moves and talks, written for agents and people. Read it before you design, build or write anything people will see. If something here and a request disagree, ask. If something is missing, follow the closest rule and add the answer to this file in the same commit.
+
+## Who it's for
+
+People who think by drawing and own more than one device. In order of importance, the app has to:
+
+1. let them draw within a second of opening it, without an account;
+2. keep everything they draw, and have it on every device while they draw it;
+3. let them draw with someone else through a link.
+
+## The idea in one line
+
+**A quiet navy desk with one bright thing on it: whatever is yellow is what's active, and the drawing is the only other thing with color.**
+
+## Voice
+
+- Talk to one person, in the present tense. Short sentences, plain verbs.
+- American English, sentence case. No all-caps labels, no exclamation marks in the interface.
+- Say what happens, not what the feature is called: "Get a link", not "Export to link".
+- A button starts with a verb, and what it opens uses the same words.
+- Errors say what's wrong and what to do next. They don't apologize or joke.
+- Don't reassure people about things they weren't worried about. "It's end-to-end encrypted", not "Don't worry".
+- Never say "save" as something to do. Everything is saved already.
+
+Lines that sound right:
+
+- "What are we drawing?"
+- "Sign in and every stroke shows up on your other devices while you draw it."
+- "Everyone with the link draws on this board with you, live."
+- "If you stop, you keep the drawing and the others can carry on with theirs."
+- "That email and password don't match. Check both, or reset your password."
+
+## Color
+
+Always use the variable, never the hex. Both themes come for free that way.
+
+| Variable | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `--color-accent` | `#ffcb3d` | `#ffc52e` | The active tool, the current board, the glasses. Nothing else |
+| `--color-accent-ink` | `#1f2d3d` | `#1a2230` | Icons and text on yellow |
+| `--color-primary` | `#223d59` | `#8fb2d9` | The one main button |
+| `--color-on-surface` | `#182433` | `#e6eef7` | Titles, labels, icons |
+| `--color-gray-70` / `--color-gray-30` in dark | `#4c586a` | `#d5dde7` | Running text |
+| `--color-gray-60` | `#677588` | n/a | Hints and shortcuts, on white only |
+| `--color-link` | `#1f6f9d` | `#6cc3ec` | Links in text |
+| `--color-fur` | `#2784b8` | `#6cc3ec` | Focus outlines and the account circle. Too light for text on white |
+| `--color-stripe` | `#7f51c6` | `#b592ee` | Rare second accent |
+| `--color-danger-readable` | `#c93a35` | `#ffa8a5` | Text and border of a button that ends or deletes something |
+| `--island-bg-color` | `#ffffff` | `#121b26` | Bars, menus, dialogs |
+| `--color-surface-low` | `#e3ebf4` | `#101822` | Soft buttons |
+| `--color-surface-high` | `#edf3f8` | `#1b2633` | Hover |
+| `--color-border-outline-variant` | `#d5e0eb` | `#263545` | Borders |
+
+- Yellow means "this one". It's never decoration, never a button color and never a background for text blocks.
+- The canvas stays white (`#121212` in dark). No gradients, no tinted paper.
+- Sketches use the canvas's own pastels: `#a5d8ff`, `#d0bfff`, `#ffec99`, `#b2f2bb`, `#ffc9c9`.
+
+## Type
+
+| Role | Font | Size, weight, line height, tracking |
+| --- | --- | --- |
+| Question on the empty canvas | Bricolage Grotesque | 40px (32px on phones), 700, 1.1, -0.03em |
+| Dialog title | Bricolage Grotesque | 28px, 700, 1.15, -0.02em |
+| Title inside a dialog | Bricolage Grotesque | 22px, 700, 1.2, -0.015em |
+| Running text | Nunito UI | 15 to 16px, 400, 1.5 |
+| Buttons, labels, menus | Nunito UI | 14px, 600 |
+| Hints, shortcuts | Nunito UI | 12 to 13px, 400 |
+| New text on the canvas | Allo | 20px by default |
+| The one hint by the toolbar | Excalifont | 16px |
+
+`--title-font` is for titles only and `--ui-font` for everything else. Handwriting fonts belong on the canvas; the interface doesn't pretend to be hand-drawn. Nothing people need to read is under 11 px on screen, and that includes words inside pictures.
+
+## Layout
+
+- Controls sit at the edges and float over the canvas. The middle belongs to the drawing.
+- 16px from the edge of the window, 12px on phones. Gaps step 4, 8, 12, 16, 24.
+- Corners: 8px for controls, 6px for small ones, 10px for cards, 12px for dialogs.
+- A border does the separating. Shadows are only for what floats over other content.
+- One main button in view at a time. While "Sign in" is shown, "Share" is outlined. In a dialog, one filled button and the rest outlined.
+- A dialog that offers choices puts what each one does on the left and its button on the right, with a line in between. On phones the button goes below.
+
+## The signature element
+
+The monster and its **yellow glasses**. The glasses are the accent color, and the reason it means "what I'm looking at".
+
+- `mascot.webp` is the full figure, for people who already know the app: the empty canvas once signed in, the sign-in dialog. 84 to 132px tall.
+- `logo.webp` is the face, up to 32px.
+- The sketched monster (`TwoDevices.tsx`) is what somebody would really draw here. It's made of the app's own strokes and is only for pictures that explain something.
+- Don't recolor the glasses, and don't put another monster next to the first.
+
+## Showing the product
+
+The example is always the same: **someone draws glasses on the monster on their phone, and the glasses show up on their laptop**, next to a cursor that says "Safari on iPhone". That's the label a phone's cursor really has.
+
+- What changed is the only yellow thing in the picture. Both devices show the same drawing, so the eye compares them.
+- On phones the picture keeps both devices, and the cursor's label gets bigger instead of shrinking along (`max-width: 389px`).
+- Under 560px of height it goes away. The question and the way to sign in stay.
+- It plays once per visit: 0.9 s for the stroke, the laptop 150 ms behind the phone. The last frame, which is also what reduced motion shows, says the same thing without moving.
+- It never catches the pointer. Drawing on top of it works.
+- Previews of templates on the empty canvas have their own simplified `sketch`, so that their words can be read. Add one to a template before making it a starter.
+- Don't claim numbers for speed, invent people or quotes, or show things the app can't do.
+
+## Components
+
+| Component | Where | Rules |
+| --- | --- | --- |
+| `.dd-button` | `styles/controls.scss` | 36px tall, 14px/600. `--primary` once per view, `--danger` for ending or deleting, `--large` (44px, full width) in forms |
+| `.dd-input` | `styles/controls.scss` | 36px tall, with its label above |
+| `FilledButton` | `packages/excalidraw/components` | Inside the editor's own dialogs. Filled once, otherwise `variant="outlined"` |
+| `Dialog` | `packages/excalidraw/components` | Closes with Escape and by clicking outside. Focus goes in and comes back |
+| `.starters` | `styles/welcome.scss` | Four at most, two columns on phones |
+| `.ShareDialog__option` | `share/ShareDialog.scss` | Title, one or two sentences, one button |
+| Board card | `styles/boards.scss` | The current board has the yellow ring |
+
+Every control has a hover (only where there's a real pointer), a pressed, a focus and a disabled state.
+
+## Motion
+
+- Use the mixins in `variables.module.scss`: `appear` for what opens (160 ms, from 97%), `pressable` for what's pressed (140 ms, to 97%).
+- `--ease-out` for what comes and goes, `--ease-in-out` for what moves from one place to another. Never `ease-in`.
+- Interface motion stays under 300 ms and leaves faster than it came. The picture on the first screen is the exception, because it explains something.
+- What's opened with a shortcut is just there.
+- Popovers grow from their button, dialogs from the middle.
+- Nothing moves on its own while somebody draws.
+- With reduced motion, fades stay and movement goes.
+
+## Accessibility
+
+- Text at least 4.5:1, outlines and icons at least 3:1, in both themes. Measured pairs: titles 15.7, running text 7.2, hints 4.7, links 5.5, main button 11.2, icons on yellow 9.2.
+- Everything works from the keyboard, with a visible focus outline (2px `--color-fur`).
+- Color never carries a message alone. Sync status has an icon and words.
+- Pictures that explain have a text description. The mascot is decoration and has an empty one.
+
+## Before you ship
+
+- [ ] Is yellow used only for what's active?
+- [ ] Is there one filled button in view?
+- [ ] Do the words say what happens, in sentence case and American English?
+- [ ] Is every word at least 11 px on a 375px wide phone?
+- [ ] Did you look at it in dark, at 390px and at 320px?
+- [ ] Does it work from the keyboard, and with reduced motion?
+- [ ] Can you still start drawing right away, anywhere on the canvas?
+- [ ] Are the colors variables, not hex values?
+
+## Where things live
+
+| Part | File |
+| --- | --- |
+| Colors, radii, sizes | `packages/excalidraw/css/theme.scss` |
+| Motion mixins and curves | `packages/excalidraw/css/variables.module.scss` |
+| Fonts | `excalidraw-app/index.scss`, `packages/excalidraw/fonts/` |
+| Buttons, inputs, sign-in dialog | `excalidraw-app/styles/controls.scss` |
+| Top bar | `excalidraw-app/styles/header.scss` |
+| Empty canvas | `excalidraw-app/components/AppWelcomeScreen.tsx`, `excalidraw-app/styles/welcome.scss` |
+| The two devices | `excalidraw-app/workspace/components/TwoDevices.tsx` |
+| Templates and their sketches | `excalidraw-app/features/templates.ts` |
+| Boards | `excalidraw-app/styles/boards.scss` |
+| Share dialog | `excalidraw-app/share/` |
+| Editor wording | `packages/excalidraw/locales/en.json` |
+| Mascot | `public/mascot.webp`, `public/logo.webp` |
+
+## References
+
+- The mascot supplied the palette: blue fur, violet stripes, yellow glasses.
+- [Excalidraw](https://github.com/excalidraw/excalidraw), which Dyldraw is built on, supplied the canvas, the pastels, the hand-drawn strokes and the layout of the tools.
+- No other site was used as a model.

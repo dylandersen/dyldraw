@@ -7,6 +7,136 @@
     }
   }
 
+  // The same drawing on a laptop and a phone
+  // ---------------------------------------------------------------------------
+
+  .two-devices {
+    --ink: var(--color-on-surface);
+    --screen: #fff;
+    --shell: var(--color-surface-low);
+    --blue: #a5d8ff;
+    --violet: #d0bfff;
+
+    width: 28.75rem;
+    max-width: 100%;
+    aspect-ratio: 392 / 168;
+    overflow: visible;
+    margin-bottom: 0.25rem;
+
+    text {
+      font: 600 12.5px var(--ui-font);
+      fill: #1b1b1f;
+    }
+  }
+
+  &.theme--dark .two-devices {
+    --screen: #121212;
+    --shell: var(--color-surface-high);
+    --blue: #1b5277;
+    --violet: #4c3a86;
+  }
+
+  .two-devices__cursor {
+    fill: #ffb3b3;
+  }
+
+  // on a narrow phone the picture shrinks, but the words shouldn't
+  @media (max-width: 389px) {
+    .two-devices__cursor {
+      rect {
+        x: 2px;
+        width: 127px;
+        height: 23px;
+      }
+
+      text {
+        font-size: 15.2px;
+        transform: translate(-6px, 2px);
+      }
+    }
+  }
+
+  .two-devices__arrow {
+    stroke: #fff;
+    stroke-width: 5px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+  }
+
+  // The finger pulls the glasses out from left to right, and the laptop is
+  // just as far behind as it really is.
+  .two-devices--playing {
+    --draw: 900ms #{$ease-in-out} 700ms backwards;
+    --draw-there: 900ms #{$ease-in-out} 850ms backwards;
+
+    .two-devices__stroke {
+      animation: two-devices-reveal var(--draw);
+    }
+
+    .two-devices__finger {
+      --from: -64px;
+      animation: two-devices-move var(--draw);
+    }
+
+    .two-devices__stroke--there {
+      animation: two-devices-reveal var(--draw-there);
+    }
+
+    .two-devices__cursor {
+      --from: -87px;
+      animation: two-devices-move var(--draw-there);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+      }
+    }
+  }
+
+  @keyframes two-devices-reveal {
+    from {
+      clip-path: inset(-20% 100% -20% 0);
+    }
+    to {
+      clip-path: inset(-20% -5% -20% 0);
+    }
+  }
+
+  @keyframes two-devices-move {
+    from {
+      transform: translateX(var(--from));
+    }
+  }
+
+  .welcome-screen-intro {
+    max-width: 26rem;
+    margin: -0.5rem 0 0.5rem;
+    color: var(--color-gray-70);
+    font-size: 1rem;
+    line-height: 1.5;
+    text-align: center;
+    text-wrap: balance;
+
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--color-link);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-thickness: 1px;
+      pointer-events: var(--ui-pointerEvents);
+      cursor: pointer;
+    }
+  }
+
+  &.theme--dark .welcome-screen-intro {
+    color: var(--color-gray-30);
+  }
+
   .welcome-screen-title {
     margin: 0 0 0.75rem;
     color: var(--color-on-surface);
@@ -17,9 +147,9 @@
 
   .starters {
     display: grid;
-    grid-template-columns: repeat(4, 9.5rem);
+    grid-template-columns: repeat(4, 10.5rem);
     gap: 0.75rem;
-    min-height: 8.25rem;
+    min-height: 8.875rem;
     margin-bottom: 0.5rem;
 
     button {
@@ -66,8 +196,8 @@
 
   @media (max-width: 760px) {
     .starters {
-      grid-template-columns: repeat(2, minmax(0, 9.5rem));
-      min-height: 16.5rem;
+      grid-template-columns: repeat(2, minmax(0, 10.5rem));
+      min-height: 18rem;
     }
 
     .welcome-screen-title {
@@ -75,8 +205,28 @@
     }
   }
 
-  @media (max-height: 640px), (max-width: 760px) and (max-height: 760px) {
+  @media (max-height: 640px), (max-width: 760px) and (max-height: 800px) {
     .starters {
+      display: none;
+    }
+  }
+
+  // there's a hint below the toolbar that needs the room
+  @media (min-height: 781px) and (min-width: 761px) {
+    .welcome-screen-center {
+      top: 8rem;
+    }
+  }
+
+  @media (max-height: 760px) and (min-width: 761px) {
+    .two-devices {
+      width: 23rem;
+    }
+  }
+
+  @media (max-height: 560px) {
+    .two-devices,
+    .welcome-screen-center > .dyldraw-logo {
       display: none;
     }
   }

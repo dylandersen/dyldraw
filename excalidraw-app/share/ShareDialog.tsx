@@ -105,7 +105,7 @@ const ActiveRoomDialog = ({
   return (
     <>
       <h3 className="ShareDialog__active__header">
-        {t("labels.liveCollaboration").replace(/\./g, "")}
+        {t("labels.liveCollaboration").replace(/\.|…/g, "")}
       </h3>
       <TextField
         defaultValue={collabAPI.getUsername()}
@@ -145,16 +145,7 @@ const ActiveRoomDialog = ({
       </div>
       <QRCode value={activeRoomLink} />
       <div className="ShareDialog__active__description">
-        <p>
-          <span
-            role="img"
-            aria-hidden="true"
-            className="ShareDialog__active__description__emoji"
-          >
-            🔒{" "}
-          </span>
-          {t("roomDialog.desc_privacy")}
-        </p>
+        <p>{t("roomDialog.desc_privacy")}</p>
         <p>{t("roomDialog.desc_exitSession")}</p>
       </div>
 
@@ -183,62 +174,41 @@ const ShareDialogPicker = (props: ShareDialogProps) => {
 
   const { collabAPI } = props;
 
-  const startCollabJSX = collabAPI ? (
-    <>
-      <div className="ShareDialog__picker__header">
-        {t("labels.liveCollaboration").replace(/\./g, "")}
-      </div>
-
-      <div className="ShareDialog__picker__description">
-        <div style={{ marginBottom: "1em" }}>{t("roomDialog.desc_intro")}</div>
-        {t("roomDialog.desc_privacy")}
-      </div>
-
-      <div className="ShareDialog__picker__button">
-        <FilledButton
-          size="large"
-          label={t("roomDialog.button_startSession")}
-          icon={playerPlayIcon}
-          onClick={() => {
-            trackEvent("share", "room creation", `ui (${getFrame()})`);
-            collabAPI.startCollaboration(null);
-          }}
-        />
-      </div>
-
-      {props.type === "share" && (
-        <div className="ShareDialog__separator">
-          <span>{t("shareDialog.or")}</span>
-        </div>
-      )}
-    </>
-  ) : null;
-
   return (
     <>
-      {startCollabJSX}
+      {collabAPI && (
+        <section className="ShareDialog__option">
+          <h3>{t("labels.liveCollaboration").replace(/\.|…/g, "")}</h3>
+          <p>
+            {t("roomDialog.desc_intro")} {t("roomDialog.desc_privacy")}
+          </p>
+          <FilledButton
+            size="large"
+            label={t("roomDialog.button_startSession")}
+            icon={playerPlayIcon}
+            onClick={() => {
+              trackEvent("share", "room creation", `ui (${getFrame()})`);
+              collabAPI.startCollaboration(null);
+            }}
+          />
+        </section>
+      )}
 
       {props.type === "share" && (
-        <>
-          <div className="ShareDialog__picker__header">
-            {t("exportDialog.link_title")}
-          </div>
-          <div className="ShareDialog__picker__description">
-            {t("exportDialog.link_details")}
-          </div>
-
-          <div className="ShareDialog__picker__button">
-            <FilledButton
-              size="large"
-              label={t("exportDialog.link_button")}
-              icon={LinkIcon}
-              onClick={async () => {
-                await props.onExportToBackend();
-                props.handleClose();
-              }}
-            />
-          </div>
-        </>
+        <section className="ShareDialog__option">
+          <h3>{t("exportDialog.link_title")}</h3>
+          <p>{t("exportDialog.link_details")}</p>
+          <FilledButton
+            size="large"
+            variant="outlined"
+            label={t("exportDialog.link_button")}
+            icon={LinkIcon}
+            onClick={async () => {
+              await props.onExportToBackend();
+              props.handleClose();
+            }}
+          />
+        </section>
       )}
     </>
   );
