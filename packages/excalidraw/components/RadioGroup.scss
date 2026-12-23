@@ -34,6 +34,11 @@
       width: 32px;
       height: 24px;
 
+      @include isMobile {
+        width: 2.75rem;
+        height: 2.25rem;
+      }
+
       color: var(--RadioGroup-choice-color-off);
       background: var(--RadioGroup-choice-background-off);
 

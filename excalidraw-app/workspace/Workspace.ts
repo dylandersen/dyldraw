@@ -848,7 +848,8 @@ export class Workspace {
     };
     this.boards.set(boardId, next);
     this.persistBoards([next]);
-    if (opts.quiet) {
+    // the other devices don't know about a new board until it's been sent
+    if (opts.quiet && next.inCloud) {
       this.pushBoardsLater();
     } else {
       this.pushBoardsSoon();
@@ -986,10 +987,11 @@ export class Workspace {
     });
   }
 
-  async trashBoard(boardId: string) {
+  /** @returns whether it can be restored */
+  async trashBoard(boardId: string): Promise<boolean> {
     const board = this.boards.get(boardId);
     if (!board) {
-      return;
+      return false;
     }
     if (boardId === this.currentId) {
       const next = this.mostRecentBoard(boardId) ?? this.addBoard();
@@ -998,9 +1000,10 @@ export class Workspace {
     if (!board.count && board.autoNamed) {
       // nothing in it, so there's nothing to restore either
       await this.deleteBoardForever(boardId);
-    } else {
-      this.patchBoard(boardId, { trashedAt: Date.now(), pinned: false });
+      return false;
     }
+    this.patchBoard(boardId, { trashedAt: Date.now(), pinned: false });
+    return true;
   }
 
   restoreBoard(boardId: string) {
@@ -1437,6 +1440,8 @@ export class Workspace {
         if (all && !this.boardsKnown) {
           this.boardsKnown = true;
           void this.onBoardsKnown();
+        } else if (this.boardsKnown) {
+          void this.leaveBlankPage(true);
         }
       },
       (error) => {
@@ -1560,7 +1565,6 @@ export class Workspace {
       return;
     }
 
-    const { current } = this;
     const wanted = this.wantedBoardId && this.boards.get(this.wantedBoardId);
     if (this.wantedBoardId && !wanted) {
       this.api?.setToast({
@@ -1572,26 +1576,62 @@ export class Workspace {
     this.wantedBoardId = null;
     if (wanted) {
       await this.openBoard(wanted.id, { replaceUrl: true });
-    } else if (
-      current &&
-      this.isUntouched(current) &&
-      !this.askedFor.has(current.id)
-    ) {
-      // signing in on a new device should show your work, not a blank page
-      const recent = this.mostRecentBoard(current.id);
-      if (recent && !this.api?.getSceneElements().length) {
-        await this.openBoard(recent.id, { replaceUrl: true });
-      }
+    } else {
+      await this.leaveBlankPage();
     }
+    await this.removeUntouched();
+
+    this.pushBoardsSoon();
+    void this.purge();
+    whenIdle(() => void this.syncOthers(), 5000);
+  }
+
+  /**
+   * Signing in on a new device should show your work, and so should the first
+   * thing you draw on another one. Not if the blank page is there on purpose,
+   * or if someone is just starting on it.
+   */
+  private async leaveBlankPage(isLive = false) {
+    const { api, current } = this;
+    if (
+      !api ||
+      !current ||
+      this.inRoom ||
+      !this.isUntouched(current) ||
+      this.askedFor.has(current.id)
+    ) {
+      return;
+    }
+    const { newElement, multiElement, editingTextElement } = api.getAppState();
+    if (
+      newElement ||
+      multiElement ||
+      editingTextElement ||
+      api.getSceneElements().length
+    ) {
+      return;
+    }
+    const recent = this.mostRecentBoard(current.id);
+    if (!recent || (isLive && !recent.count)) {
+      return;
+    }
+    await this.openBoard(recent.id, { replaceUrl: true });
+    if (isLive) {
+      await this.removeUntouched();
+      api.setToast({
+        message: "This is what you're drawing on your other device.",
+        duration: 5000,
+      });
+    }
+  }
+
+  /** blank pages nobody did anything with */
+  private async removeUntouched() {
     for (const board of [...this.boards.values()]) {
       if (board.id !== this.currentId && this.isUntouched(board)) {
         await this.removeLocal(board.id);
       }
     }
-
-    this.pushBoardsSoon();
-    void this.purge();
-    whenIdle(() => void this.syncOthers(), 5000);
   }
 
   private isUntouched(board: LocalBoard) {

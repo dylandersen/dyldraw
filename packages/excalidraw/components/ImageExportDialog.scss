@@ -14,7 +14,7 @@
 
     user-select: none;
 
-    & h3 {
+    & h2 {
       font-family: var(--ui-font);
       font-style: normal;
       font-weight: 700;
@@ -28,7 +28,7 @@
       }
     }
 
-    & > h3 {
+    & > h2 {
       display: none;
 
       @include isMobile {

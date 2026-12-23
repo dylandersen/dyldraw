@@ -5,10 +5,12 @@
     display: flex;
     flex: 1;
     align-items: center;
-    padding: 0px;
     gap: 4px;
     border-radius: var(--space-factor);
     overflow-x: auto;
+    // room for the tap areas, which would be cut off
+    padding-block: 0.25rem;
+    margin-block: -0.25rem;
     scrollbar-width: none;
     -ms-overflow-style: none;
     justify-content: space-between;
@@ -19,6 +21,9 @@
   }
 
   .mobile-toolbar .ToolIcon {
+    // behind the icon, which is what gives in when pressed
+    @include tap-area(0.25rem, 0.25rem, "before");
+
     min-width: 2rem;
     min-height: 2rem;
     // same as the icon in it, or its color shows in the corners
@@ -29,6 +34,7 @@
     flex-shrink: 0;
 
     .ToolIcon__icon {
+      position: relative;
       width: 2.25rem;
       height: 2.25rem;
 
@@ -62,17 +68,5 @@
     background: var(--default-border-color);
     margin: 0 2px;
     flex-shrink: 0;
-  }
-
-  .mobile-toolbar-undo {
-    display: flex;
-    align-items: center;
-  }
-
-  .mobile-toolbar-undo .ToolIcon {
-    min-width: 32px;
-    min-height: 32px;
-    width: 32px;
-    height: 32px;
   }
 }

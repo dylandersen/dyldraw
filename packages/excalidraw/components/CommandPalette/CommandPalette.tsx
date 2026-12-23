@@ -890,11 +890,16 @@ function CommandPaletteInner({
     libraryCommands,
   ]);
 
+  const hasResults =
+    Object.keys(commandsByCategory).length > 0 ||
+    (!!lastUsed && !commandSearch);
+
   return (
     <Dialog
       onCloseRequest={() => closeCommandPalette()}
       closeOnClickOutside
       title={false}
+      ariaLabel={t("commandPalette.title")}
       size={720}
       autofocus
       className="command-palette-dialog"
@@ -907,6 +912,16 @@ function CommandPaletteInner({
         }}
         selectOnRender
         ref={inputRef}
+        inputProps={{
+          role: "combobox",
+          "aria-label": t("commandPalette.title"),
+          "aria-expanded": hasResults,
+          "aria-controls": LIST_ID,
+          "aria-activedescendant":
+            hasResults && currentCommand
+              ? getCommandId(currentCommand)
+              : undefined,
+        }}
       />
 
       {app.editorInterface.formFactor !== "phone" && (
@@ -923,10 +938,21 @@ function CommandPaletteInner({
         </div>
       )}
 
-      <div className="commands">
+      <div
+        className="commands"
+        id={LIST_ID}
+        {...(hasResults && {
+          role: "listbox",
+          "aria-label": t("commandPalette.title"),
+        })}
+      >
         {lastUsed && !commandSearch && (
-          <div className="command-category">
-            <div className="command-category-title">
+          <div
+            className="command-category"
+            role="group"
+            aria-label={t("commandPalette.recents")}
+          >
+            <div className="command-category-title" aria-hidden>
               {t("commandPalette.recents")}
               <div
                 className="icon"
@@ -952,8 +978,15 @@ function CommandPaletteInner({
         {Object.keys(commandsByCategory).length > 0 ? (
           Object.keys(commandsByCategory).map((category, idx) => {
             return (
-              <div className="command-category" key={category}>
-                <div className="command-category-title">{category}</div>
+              <div
+                className="command-category"
+                key={category}
+                role="group"
+                aria-label={category}
+              >
+                <div className="command-category-title" aria-hidden>
+                  {category}
+                </div>
                 {commandsByCategory[category].map((command) => (
                   <CommandItem
                     key={command.label}
@@ -970,7 +1003,7 @@ function CommandPaletteInner({
             );
           })
         ) : allCommands ? (
-          <div className="no-match">
+          <div className="no-match" role="status">
             <div className="icon">{searchIcon}</div>{" "}
             {t("commandPalette.search.noMatch")}
           </div>
@@ -979,6 +1012,12 @@ function CommandPaletteInner({
     </Dialog>
   );
 }
+const LIST_ID = "command-palette-list";
+
+/** the focus stays in the input, so that has to point to the active one */
+const getCommandId = (command: CommandPaletteItem) =>
+  `command-${encodeURIComponent(command.label)}`;
+
 const LibraryItemIcon = ({
   id,
   elements,
@@ -1022,6 +1061,10 @@ const CommandItem = ({
         "item-disabled": disabled,
         "command-item-large": size === "large",
       })}
+      id={getCommandId(command)}
+      role="option"
+      aria-selected={isSelected}
+      aria-disabled={disabled || undefined}
       ref={(ref) => {
         if (isSelected && !disabled) {
           ref?.scrollIntoView?.({

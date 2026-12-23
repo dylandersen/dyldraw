@@ -12,7 +12,7 @@ import { eyeIcon, eyeClosedIcon } from "./icons";
 
 import "./TextField.scss";
 
-import type { KeyboardEvent } from "react";
+import type { InputHTMLAttributes, KeyboardEvent } from "react";
 
 type TextFieldProps = {
   onChange?: (value: string) => void;
@@ -29,6 +29,7 @@ type TextFieldProps = {
   placeholder?: string;
   isRedacted?: boolean;
   type?: "text" | "search";
+  inputProps?: InputHTMLAttributes<HTMLInputElement>;
 } & ({ value: string } | { defaultValue: string });
 
 export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
@@ -45,6 +46,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
       icon,
       className,
       type,
+      inputProps,
       ...rest
     },
     ref,
@@ -82,6 +84,7 @@ export const TextField = forwardRef<HTMLInputElement, TextFieldProps>(
           })}
         >
           <input
+            {...inputProps}
             className={clsx({
               "is-redacted":
                 "value" in rest &&

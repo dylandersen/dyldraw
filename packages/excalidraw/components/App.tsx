@@ -392,7 +392,12 @@ import {
 
 import { Fonts } from "../fonts";
 import { getCanvasPattern } from "../scene/canvasPattern";
-import { prefersReducedMotion, setInputMode } from "../inputMode";
+import {
+  isWaitingToBePressed,
+  prefersReducedMotion,
+  setInputMode,
+  rememberFocusOrigin,
+} from "../inputMode";
 import { editorJotaiStore, type WritableAtom } from "../editor-jotai";
 import { ImageSceneDataError } from "../errors";
 import {
@@ -647,6 +652,8 @@ class App extends React.Component<AppProps, AppState> {
 
   hitLinkElement?: NonDeletedExcalidrawElement;
   lastPointerDownEvent: React.PointerEvent<HTMLElement> | null = null;
+  /** after Escape, Tab leaves the canvas instead of converting the shape */
+  private isTabLeavingCanvas = false;
   lastPointerUpEvent: React.PointerEvent<HTMLElement> | PointerEvent | null =
     null;
   lastPointerMoveEvent: PointerEvent | null = null;
@@ -2189,14 +2196,17 @@ class App extends React.Component<AppProps, AppState> {
                             </ElementCanvasButtons>
                           )}
 
-                        {this.state.toast !== null && (
-                          <Toast
-                            message={this.state.toast.message}
-                            onClose={this.handleToastClose}
-                            duration={this.state.toast.duration}
-                            closable={this.state.toast.closable}
-                          />
-                        )}
+                        {/* there from the start, or it isn't read out */}
+                        <div role="status">
+                          {this.state.toast !== null && (
+                            <Toast
+                              message={this.state.toast.message}
+                              onClose={this.handleToastClose}
+                              duration={this.state.toast.duration}
+                              closable={this.state.toast.closable}
+                            />
+                          )}
+                        </div>
 
                         {this.state.contextMenu && (
                           <ContextMenu
@@ -3157,6 +3167,7 @@ class App extends React.Component<AppProps, AppState> {
         capture: true,
         passive: true,
       }),
+      addEventListener(window, EVENT.FOCUS_IN, rememberFocusOrigin),
       addEventListener(window, EVENT.POINTER_DOWN, setInputMode, {
         capture: true,
         passive: true,
@@ -4625,6 +4636,15 @@ class App extends React.Component<AppProps, AppState> {
         });
       }
 
+      if (
+        (event.key === KEYS.ENTER || event.key === KEYS.SPACE) &&
+        !event[KEYS.CTRL_OR_CMD] &&
+        !isWritableElement(event.target) &&
+        isWaitingToBePressed(event.target)
+      ) {
+        return;
+      }
+
       if (!isInputLike(event.target)) {
         if (
           (event.key === KEYS.ESCAPE || event.key === KEYS.ENTER) &&
@@ -4648,20 +4668,33 @@ class App extends React.Component<AppProps, AppState> {
           return;
         }
 
+        if (event.key === KEYS.ESCAPE) {
+          this.isTabLeavingCanvas = true;
+        } else if (event.key !== KEYS.TAB && event.key !== "Shift") {
+          this.isTabLeavingCanvas = false;
+        }
+
         // Shape switching
         if (event.key === KEYS.ESCAPE) {
           this.updateEditorAtom(convertElementTypePopupAtom, null);
         } else if (
           event.key === KEYS.TAB &&
+          !this.isTabLeavingCanvas &&
           (document.activeElement === this.excalidrawContainerRef?.current ||
             document.activeElement?.classList.contains(
               CLASSES.CONVERT_ELEMENT_TYPE_POPUP,
             ))
         ) {
-          event.preventDefault();
-
           const conversionType =
             getConversionTypeFromElements(selectedElements);
+
+          // with nothing to convert, Tab leads from the canvas to the toolbar
+          if (
+            conversionType ||
+            editorJotaiStore.get(convertElementTypePopupAtom)?.type === "panel"
+          ) {
+            event.preventDefault();
+          }
 
           if (
             editorJotaiStore.get(convertElementTypePopupAtom)?.type === "panel"
@@ -7168,6 +7201,7 @@ class App extends React.Component<AppProps, AppState> {
   private handleCanvasPointerDown = (
     event: React.PointerEvent<HTMLElement>,
   ) => {
+    this.isTabLeavingCanvas = false;
     const scenePointer = viewportCoordsToSceneCoords(event, this.state);
     const { x: scenePointerX, y: scenePointerY } = scenePointer;
     this.lastPointerMoveCoords = {

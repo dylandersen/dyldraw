@@ -68,6 +68,9 @@
 
     button {
       @include outlineButtonStyles;
+      @include tap-area(0.375rem, 0.125rem);
+
+      position: relative;
       --button-bg: transparent;
       border: 0 !important;
 
@@ -128,6 +131,9 @@
   }
 
   .sidebar-tab-trigger {
+    @include tap-area(0.375rem, 0.25rem);
+
+    position: relative;
     --button-width: auto;
     --button-bg: transparent;
     --button-hover-bg: transparent;

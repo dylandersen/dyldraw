@@ -9,7 +9,7 @@
     box-sizing: border-box;
     overflow-y: auto;
 
-    h4 {
+    h2 {
       margin: 0.75rem 0 0.25rem;
       font: 700 1rem/1.3 var(--title-font);
     }
@@ -134,7 +134,11 @@
     flex-direction: column;
     gap: 0.875rem;
 
-    button {
+    li {
+      position: relative;
+    }
+
+    .slides-panel__slide {
       @include pressable(0.98);
 
       display: flex;
@@ -149,6 +153,42 @@
       font: 400 0.875rem var(--ui-font);
       text-align: start;
       cursor: pointer;
+    }
+  }
+
+  .slides-panel__slide span {
+    padding-inline-end: 2.5rem;
+    line-height: 2rem;
+  }
+
+  .slides-panel__present {
+    @include pressable(0.94);
+    @include tap-area;
+
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: none;
+    color: var(--color-on-surface);
+    cursor: pointer;
+
+    svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-high);
+      }
     }
   }
 

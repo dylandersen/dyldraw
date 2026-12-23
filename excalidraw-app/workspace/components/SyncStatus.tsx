@@ -1,6 +1,7 @@
-import DropdownMenu from "@excalidraw/excalidraw/components/dropdownMenu/DropdownMenu";
+import { Island } from "@excalidraw/excalidraw/components/Island";
 import clsx from "clsx";
-import { useEffect, useState } from "react";
+import { Popover } from "radix-ui";
+import { useEffect, useRef, useState } from "react";
 
 import { useAtomValue } from "../../app-jotai";
 import {
@@ -103,8 +104,33 @@ const describe = (
   }
 };
 
+/** Worth interrupting someone for, unlike every upload. */
+const TROUBLE: { [state in SyncState | "blocked"]?: string } = {
+  blocked: "This browser doesn't let Dyldraw save anything.",
+  offline: "You're offline. Keep drawing, changes will sync later.",
+  error: "The cloud didn't answer. Dyldraw keeps trying.",
+};
+
+/** What a screen reader says when something goes wrong, and when it's over. */
+const useSpokenStatus = (state: SyncState | "blocked") => {
+  const [spoken, setSpoken] = useState("");
+  const hadTroubleRef = useRef(false);
+  useEffect(() => {
+    const trouble = TROUBLE[state];
+    if (trouble) {
+      hadTroubleRef.current = true;
+      setSpoken(trouble);
+    } else if (state === "synced" && hadTroubleRef.current) {
+      hadTroubleRef.current = false;
+      setSpoken("Synced again. Everything is saved.");
+    }
+  }, [state]);
+  return spoken;
+};
+
 export const SyncStatus = () => {
   const [open, setOpen] = useState(false);
+  const isLeavingWithKeyboardRef = useRef(false);
   const status = useAtomValue(syncStatusAtom);
   const account = useAtomValue(accountAtom);
   const devices = useAtomValue(devicesAtom);
@@ -117,11 +143,15 @@ export const SyncStatus = () => {
     ? "connecting"
     : calm;
   const { icon, label, text } = describe(state, status);
+  const spoken = useSpokenStatus(state);
 
   return (
-    <DropdownMenu open={open}>
-      <DropdownMenu.Trigger
-        onToggle={() => setOpen(!open)}
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <span role="status" className="sync-status__spoken">
+        {spoken}
+      </span>
+      <Popover.Trigger
+        type="button"
         className={clsx("sync-status", `sync-status--${state}`)}
         title={label}
         aria-label={`Sync status: ${label}`}
@@ -130,13 +160,30 @@ export const SyncStatus = () => {
       >
         <span className="sync-status__icon">{icon}</span>
         <span className="sync-status__label">{label}</span>
-      </DropdownMenu.Trigger>
-      <DropdownMenu.Content
-        onClickOutside={() => setOpen(false)}
+      </Popover.Trigger>
+      <Popover.Content
         align="start"
-        className="sync-panel"
+        sideOffset={8}
+        collisionPadding={8}
+        className="dropdown-menu sync-panel"
+        aria-label="Sync status"
+        onEscapeKeyDown={(event) => {
+          // the canvas would clear the selection
+          event.stopPropagation();
+          isLeavingWithKeyboardRef.current = true;
+        }}
+        onCloseAutoFocus={(event) => {
+          // Escape leads back to the button. A click goes where it goes.
+          if (!isLeavingWithKeyboardRef.current) {
+            event.preventDefault();
+          }
+          isLeavingWithKeyboardRef.current = false;
+        }}
       >
-        <div className="sync-panel__content">
+        <Island
+          className="dropdown-menu-container sync-panel__content"
+          padding={2}
+        >
           <p>{text}</p>
           {state === "local" && (
             <button
@@ -155,7 +202,7 @@ export const SyncStatus = () => {
           )}
           {devices.length > 1 && (
             <>
-              <h4>Open right now on</h4>
+              <h2>Open right now on</h2>
               <ul className="sync-panel__devices">
                 {devices.map((device) => (
                   <li key={device.id} className={clsx({ idle: device.idle })}>
@@ -175,8 +222,8 @@ export const SyncStatus = () => {
               </ul>
             </>
           )}
-        </div>
-      </DropdownMenu.Content>
-    </DropdownMenu>
+        </Island>
+      </Popover.Content>
+    </Popover.Root>
   );
 };

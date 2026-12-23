@@ -15,7 +15,10 @@ export const Modal: React.FC<{
   children: React.ReactNode;
   maxWidth?: number;
   onCloseRequest(): void;
-  labelledBy: string;
+  /** id of the element with the dialog's name */
+  labelledBy?: string;
+  /** the name, if it isn't written anywhere */
+  label?: string;
   theme?: AppState["theme"];
   closeOnClickOutside?: boolean;
 }> = (props) => {
@@ -72,6 +75,7 @@ export const Modal: React.FC<{
       aria-modal="true"
       onKeyDown={handleKeydown}
       aria-labelledby={props.labelledBy}
+      aria-label={props.labelledBy ? undefined : props.label}
     >
       <div
         className="Modal__background"

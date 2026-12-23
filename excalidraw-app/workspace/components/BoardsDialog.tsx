@@ -10,7 +10,13 @@ import {
 import { DEFAULT_CANVAS_BACKGROUND } from "@excalidraw/excalidraw/scene/canvasPattern";
 import { KEYS } from "@excalidraw/common";
 import clsx from "clsx";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { useAtom, useAtomValue } from "../../app-jotai";
 import { downloadBoard } from "../../features/files";
@@ -80,10 +86,12 @@ const BoardCard = React.memo(
     board,
     isCurrent,
     onOpen,
+    onTrash,
   }: {
     board: LocalBoard;
     isCurrent: boolean;
     onOpen: (id: string) => void;
+    onTrash: (board: LocalBoard) => void;
   }) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const [draft, setDraft] = useState<string | null>(null);
@@ -193,7 +201,7 @@ const BoardCard = React.memo(
               <DropdownMenu.Separator />
               <DropdownMenu.Item
                 icon={TrashIcon}
-                onSelect={() => void workspace.trashBoard(board.id)}
+                onSelect={() => onTrash(board)}
               >
                 Move to trash
               </DropdownMenu.Item>
@@ -273,6 +281,41 @@ const useTextIndex = () => {
   return index;
 };
 
+/** Says what happened, and stays until the next thing does. */
+const TrashNotice = ({
+  board,
+  onDone,
+}: {
+  board: Pick<LocalBoard, "id" | "name"> | null;
+  onDone: () => void;
+}) => {
+  const undoRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // the card that had the focus is gone
+    undoRef.current?.focus({ preventScroll: true });
+  }, [board]);
+  return (
+    // there from the start, or it isn't read out
+    <div role="status" className="boards-dialog__notice">
+      {board && (
+        <p>
+          <span>"{board.name}" is in the trash.</span>
+          <button
+            ref={undoRef}
+            type="button"
+            onClick={() => {
+              workspace.restoreBoard(board.id);
+              onDone();
+            }}
+          >
+            Undo
+          </button>
+        </p>
+      )}
+    </div>
+  );
+};
+
 const BoardsDialog = () => {
   const [view, setView] = useAtom(boardsDialogAtom);
   const boards = useAtomValue(activeBoardsAtom);
@@ -283,6 +326,8 @@ const BoardsDialog = () => {
     () => (localStorage.getItem(SORTING_KEY) as Sorting) || "edited",
   );
   const texts = useTextIndex();
+  const [justTrashed, setJustTrashed] = useState<LocalBoard | null>(null);
+  const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => workspace.updatePreviewNow(), []);
 
@@ -290,6 +335,14 @@ const BoardsDialog = () => {
   const open = (id: string) => {
     close();
     void workspace.openBoard(id);
+  };
+  const trash = useCallback(async (board: LocalBoard) => {
+    setJustTrashed((await workspace.trashBoard(board.id)) ? board : null);
+  }, []);
+  const show = (next: BoardsView) => {
+    setView(next);
+    setQuery("");
+    setJustTrashed(null);
   };
   const create = (template?: Template) => {
     close();
@@ -341,26 +394,48 @@ const BoardsDialog = () => {
       size={1080}
       onCloseRequest={close}
       title={false}
+      ariaLabel="Your boards"
       className="boards-dialog"
       closeOnClickOutside
     >
-      <header className="boards-dialog__header">
-        <nav className="boards-dialog__tabs" role="tablist">
+      <div className="boards-dialog__header">
+        <div
+          ref={tabsRef}
+          className="boards-dialog__tabs"
+          role="tablist"
+          aria-label="Boards, templates and trash"
+          onKeyDown={(event) => {
+            const step =
+              event.key === KEYS.ARROW_RIGHT
+                ? 1
+                : event.key === KEYS.ARROW_LEFT
+                ? -1
+                : 0;
+            if (!step) {
+              return;
+            }
+            event.preventDefault();
+            const index = tabs.findIndex(([id]) => id === view);
+            const next = (index + step + tabs.length) % tabs.length;
+            show(tabs[next][0]);
+            tabsRef.current?.querySelectorAll("button")[next].focus();
+          }}
+        >
           {tabs.map(([id, label]) => (
             <button
               key={id}
               type="button"
               role="tab"
+              id={`boards-tab-${id}`}
               aria-selected={view === id}
-              onClick={() => {
-                setView(id);
-                setQuery("");
-              }}
+              aria-controls="boards-panel"
+              tabIndex={view === id ? 0 : -1}
+              onClick={() => show(id)}
             >
               {label}
             </button>
           ))}
-        </nav>
+        </div>
         {view !== "trash" && (
           <label className="boards-dialog__search">
             {searchIcon}
@@ -422,66 +497,83 @@ const BoardsDialog = () => {
             Empty trash
           </button>
         )}
-      </header>
+      </div>
 
-      {view === "templates" ? (
-        <ul className="boards-dialog__grid">
-          {templates.map((template) => (
-            <TemplateCard
-              key={template.id}
-              template={template}
-              onUse={create}
-            />
-          ))}
-        </ul>
-      ) : view === "trash" ? (
-        trashed.length ? (
+      <div
+        role="tabpanel"
+        id="boards-panel"
+        aria-labelledby={`boards-tab-${view}`}
+      >
+        {view === "templates" ? (
           <ul className="boards-dialog__grid">
-            {trashed.map((board) => (
-              <TrashCard key={board.id} board={board} />
-            ))}
-          </ul>
-        ) : (
-          <p className="boards-dialog__empty">
-            The trash is empty. Boards you delete wait here, in case you change
-            your mind.
-          </p>
-        )
-      ) : (
-        <>
-          <ul className="boards-dialog__grid">
-            {!needle && (
-              <li className="board-card board-card--new">
-                <button
-                  type="button"
-                  className="board-card__open"
-                  onClick={() => create()}
-                  data-testid="new-board"
-                >
-                  <span className="board-card__preview">{PlusIcon}</span>
-                </button>
-                <div className="board-card__info">
-                  <strong>New board</strong>
-                  <small>Start with a blank canvas</small>
-                </div>
-              </li>
-            )}
-            {found.map((board) => (
-              <BoardCard
-                key={board.id}
-                board={board}
-                isCurrent={board.id === currentId}
-                onOpen={open}
+            {templates.map((template) => (
+              <TemplateCard
+                key={template.id}
+                template={template}
+                onUse={create}
               />
             ))}
           </ul>
-          {needle && !found.length && (
+        ) : view === "trash" ? (
+          trashed.length ? (
+            <ul className="boards-dialog__grid">
+              {trashed.map((board) => (
+                <TrashCard key={board.id} board={board} />
+              ))}
+            </ul>
+          ) : (
             <p className="boards-dialog__empty">
-              No board mentions "{query.trim()}".
+              The trash is empty. Boards you delete wait here, in case you
+              change your mind.
             </p>
-          )}
-        </>
-      )}
+          )
+        ) : (
+          <>
+            <ul className="boards-dialog__grid">
+              {!needle && (
+                <li className="board-card board-card--new">
+                  <button
+                    type="button"
+                    className="board-card__open"
+                    onClick={() => create()}
+                    aria-label="New board"
+                    data-testid="new-board"
+                  >
+                    <span className="board-card__preview">{PlusIcon}</span>
+                  </button>
+                  <div className="board-card__info">
+                    <strong>New board</strong>
+                    <small>Start with a blank canvas</small>
+                  </div>
+                </li>
+              )}
+              {found.map((board) => (
+                <BoardCard
+                  key={board.id}
+                  board={board}
+                  isCurrent={board.id === currentId}
+                  onOpen={open}
+                  onTrash={trash}
+                />
+              ))}
+            </ul>
+            {needle && !found.length && (
+              <p className="boards-dialog__empty">
+                No board mentions "{query.trim()}".
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      <TrashNotice
+        board={justTrashed}
+        onDone={() => {
+          setJustTrashed(null);
+          tabsRef.current
+            ?.querySelector<HTMLElement>('[aria-selected="true"]')
+            ?.focus();
+        }}
+      />
     </Dialog>
   );
 };

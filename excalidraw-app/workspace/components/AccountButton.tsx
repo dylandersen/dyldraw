@@ -68,6 +68,7 @@ export const AccountButton = () => {
         className="account-button"
         title={account.name}
         aria-label="Account"
+        aria-haspopup="dialog"
         data-state-sync={state}
       >
         <Avatar account={account} />
@@ -77,6 +78,7 @@ export const AccountButton = () => {
         onSelect={() => setOpen(false)}
         align="end"
         className="account-menu"
+        role="dialog"
       >
         <div className="account-menu__who">
           <strong>{account.name}</strong>
@@ -104,15 +106,17 @@ export const AccountButton = () => {
           />
         </label>
         <DropdownMenu.Separator />
-        <DropdownMenu.Item icon={boardsIcon} onSelect={() => showBoards()}>
-          All boards
-        </DropdownMenu.Item>
-        <DropdownMenu.Item
-          icon={logoutIcon}
-          onSelect={() => void signOutSafely()}
-        >
-          Sign out
-        </DropdownMenu.Item>
+        <div role="menu" aria-label="Account" className="app-menu__items">
+          <DropdownMenu.Item icon={boardsIcon} onSelect={() => showBoards()}>
+            All boards
+          </DropdownMenu.Item>
+          <DropdownMenu.Item
+            icon={logoutIcon}
+            onSelect={() => void signOutSafely()}
+          >
+            Sign out
+          </DropdownMenu.Item>
+        </div>
       </DropdownMenu.Content>
     </DropdownMenu>
   );

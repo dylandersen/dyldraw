@@ -59,6 +59,7 @@ export enum EVENT {
   RESIZE = "resize",
   UNLOAD = "unload",
   FOCUS = "focus",
+  FOCUS_IN = "focusin",
   BLUR = "blur",
   DRAG_OVER = "dragover",
   DROP = "drop",

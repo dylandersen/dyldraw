@@ -300,8 +300,6 @@ export const ColorPicker = ({
   return (
     <div>
       <div
-        role="dialog"
-        aria-modal="true"
         className={clsx("color-picker-container", {
           "color-picker-container--no-top-picks": isCompactMode,
         })}

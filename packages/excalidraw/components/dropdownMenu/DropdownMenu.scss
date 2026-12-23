@@ -56,6 +56,10 @@
           box-shadow: none;
         }
       }
+
+      .dropdown-menu-container .dropdown-menu-item {
+        height: 2.75rem;
+      }
     }
 
     .dropdown-menu-container {
@@ -175,6 +179,12 @@
         --icon-fill-color: var(--color-primary-darker);
       }
 
+      // where the arrow keys are
+      &[data-highlighted] {
+        background-color: var(--button-hover-bg);
+        outline: none;
+      }
+
       @media (hover: hover) {
         &:hover {
           background-color: var(--button-hover-bg);
@@ -273,6 +283,9 @@
     }
 
     &--mobile {
+      @include tap-area;
+
+      position: relative;
       border: none;
       margin: 0;
       padding: 0;

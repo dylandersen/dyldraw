@@ -71,113 +71,120 @@ export const AppMainMenu: React.FC<{
   const [isMapOpen, setIsMapOpen] = useAtom(minimapAtom);
 
   return (
-    <MainMenu>
-      <MainMenu.Item
-        icon={boardsIcon}
-        shortcut={getShortcutKey("CtrlOrCmd+O")}
-        onSelect={() => showBoards()}
-      >
-        All boards
-      </MainMenu.Item>
-      <MainMenu.Item
-        icon={PlusIcon}
-        shortcut={getShortcutKey("Alt+N")}
-        onSelect={() => void workspace.createBoard()}
-      >
-        New board
-      </MainMenu.Item>
-      <MainMenu.Item
-        icon={templateIcon}
-        onSelect={() => showBoards("templates")}
-      >
-        New from a template
-      </MainMenu.Item>
-      <MainMenu.Separator />
-      {props.isCollabEnabled && (
-        <MainMenu.DefaultItems.LiveCollaborationTrigger
-          isCollaborating={props.isCollaborating}
-          onSelect={() => props.onCollabDialogOpen()}
+    <MainMenu role="dialog">
+      <div role="menu" aria-label="Menu" className="app-menu__items">
+        <MainMenu.Item
+          icon={boardsIcon}
+          shortcut={getShortcutKey("CtrlOrCmd+O")}
+          onSelect={() => showBoards()}
+        >
+          All boards
+        </MainMenu.Item>
+        <MainMenu.Item
+          icon={PlusIcon}
+          shortcut={getShortcutKey("Alt+N")}
+          onSelect={() => void workspace.createBoard()}
+        >
+          New board
+        </MainMenu.Item>
+        <MainMenu.Item
+          icon={templateIcon}
+          onSelect={() => showBoards("templates")}
+        >
+          New from a template
+        </MainMenu.Item>
+        <MainMenu.Separator />
+        {props.isCollabEnabled && (
+          <MainMenu.DefaultItems.LiveCollaborationTrigger
+            isCollaborating={props.isCollaborating}
+            onSelect={() => props.onCollabDialogOpen()}
+          />
+        )}
+        <MainMenu.Item
+          icon={presentationIcon}
+          shortcut={getShortcutKey("Alt+P")}
+          onSelect={() => excalidrawAPI && startPresentation(excalidrawAPI)}
+        >
+          Present
+        </MainMenu.Item>
+        <MainMenu.Item
+          icon={historyIcon}
+          onSelect={() =>
+            excalidrawAPI && openSidebarTab(excalidrawAPI, "history")
+          }
+        >
+          Version history
+        </MainMenu.Item>
+        <MainMenu.DefaultItems.SaveAsImage />
+        <MainMenu.Item
+          icon={downloadIcon}
+          onSelect={() => workspace.current && downloadBoard(workspace.current)}
+        >
+          Download a copy
+        </MainMenu.Item>
+        <MainMenu.Separator />
+        <MainMenu.DefaultItems.CommandPalette className="highlighted" />
+        <MainMenu.DefaultItems.SearchMenu />
+        <MainMenu.DefaultItems.Preferences
+          additionalItems={
+            <DropdownMenuItemCheckbox
+              checked={isMapOpen}
+              shortcut={getShortcutKey("Alt+M")}
+              onSelect={(event) => {
+                setIsMapOpen(!isMapOpen);
+                event.preventDefault();
+              }}
+            >
+              Map
+            </DropdownMenuItemCheckbox>
+          }
         />
-      )}
-      <MainMenu.Item
-        icon={presentationIcon}
-        shortcut={getShortcutKey("Alt+P")}
-        onSelect={() => excalidrawAPI && startPresentation(excalidrawAPI)}
-      >
-        Present
-      </MainMenu.Item>
-      <MainMenu.Item
-        icon={historyIcon}
-        onSelect={() =>
-          excalidrawAPI && openSidebarTab(excalidrawAPI, "history")
-        }
-      >
-        Version history
-      </MainMenu.Item>
-      <MainMenu.DefaultItems.SaveAsImage />
-      <MainMenu.Item
-        icon={downloadIcon}
-        onSelect={() => workspace.current && downloadBoard(workspace.current)}
-      >
-        Download a copy
-      </MainMenu.Item>
-      <MainMenu.Separator />
-      <MainMenu.DefaultItems.CommandPalette className="highlighted" />
-      <MainMenu.DefaultItems.SearchMenu />
-      <MainMenu.DefaultItems.Preferences
-        additionalItems={
-          <DropdownMenuItemCheckbox
-            checked={isMapOpen}
-            shortcut={getShortcutKey("Alt+M")}
-            onSelect={(event) => {
-              setIsMapOpen(!isMapOpen);
-              event.preventDefault();
+        <MainMenu.DefaultItems.Help />
+        <MainMenu.DefaultItems.ClearCanvas />
+        {isDevEnv() && (
+          <MainMenu.Item
+            icon={eyeIcon}
+            onSelect={() => {
+              if (window.visualDebug) {
+                delete window.visualDebug;
+                saveDebugState({ enabled: false });
+              } else {
+                window.visualDebug = { data: [] };
+                saveDebugState({ enabled: true });
+              }
+              props?.refresh();
             }}
           >
-            Map
-          </DropdownMenuItemCheckbox>
-        }
-      />
-      <MainMenu.DefaultItems.Help />
-      <MainMenu.DefaultItems.ClearCanvas />
-      {isDevEnv() && (
-        <MainMenu.Item
-          icon={eyeIcon}
-          onSelect={() => {
-            if (window.visualDebug) {
-              delete window.visualDebug;
-              saveDebugState({ enabled: false });
-            } else {
-              window.visualDebug = { data: [] };
-              saveDebugState({ enabled: true });
-            }
-            props?.refresh();
-          }}
-        >
-          Visual Debug
-        </MainMenu.Item>
-      )}
+            Visual Debug
+          </MainMenu.Item>
+        )}
+        <MainMenu.Separator />
+        {account ? (
+          <MainMenu.Item
+            icon={logoutIcon}
+            onSelect={() => void signOutSafely()}
+          >
+            Sign out
+          </MainMenu.Item>
+        ) : (
+          <MainMenu.Item icon={loginIcon} onSelect={showSignIn}>
+            Sign in to sync
+          </MainMenu.Item>
+        )}
+      </div>
       <MainMenu.Separator />
-      {account ? (
-        <MainMenu.Item icon={logoutIcon} onSelect={() => void signOutSafely()}>
-          Sign out
-        </MainMenu.Item>
-      ) : (
-        <MainMenu.Item icon={loginIcon} onSelect={showSignIn}>
-          Sign in to sync
-        </MainMenu.Item>
-      )}
-      <MainMenu.Separator />
-      <MainMenu.DefaultItems.ToggleTheme
-        allowSystemTheme
-        theme={props.theme}
-        onSelect={props.setTheme}
-      />
-      <MainMenu.ItemCustom>
-        <LanguageList style={{ width: "100%" }} />
-      </MainMenu.ItemCustom>
-      <MainMenu.DefaultItems.ChangeCanvasBackground />
-      <PatternPicker />
+      <div role="group" aria-label="Settings" className="app-menu__settings">
+        <MainMenu.DefaultItems.ToggleTheme
+          allowSystemTheme
+          theme={props.theme}
+          onSelect={props.setTheme}
+        />
+        <MainMenu.ItemCustom>
+          <LanguageList style={{ width: "100%" }} />
+        </MainMenu.ItemCustom>
+        <MainMenu.DefaultItems.ChangeCanvasBackground />
+        <PatternPicker />
+      </div>
     </MainMenu>
   );
 });

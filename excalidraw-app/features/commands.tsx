@@ -233,9 +233,11 @@ export const useCommands = ({
       board(
         "Move board to trash",
         ["delete", "remove"],
-        () => {
-          const { id } = current() ?? {};
-          return id && workspace.trashBoard(id);
+        async () => {
+          const { id, name } = current() ?? {};
+          if (id && (await workspace.trashBoard(id))) {
+            say(`"${name}" is in the trash. You can restore it from there.`);
+          }
         },
         { icon: TrashIcon },
       ),

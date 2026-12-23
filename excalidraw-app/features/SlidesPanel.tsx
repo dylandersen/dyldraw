@@ -1,4 +1,5 @@
 import { exportToCanvas } from "@excalidraw/excalidraw";
+import { presentationIcon } from "@excalidraw/excalidraw/components/icons";
 import { useEffect, useRef, useState } from "react";
 
 import type {
@@ -134,6 +135,7 @@ const SlidesPanel = ({ api }: { api: ExcalidrawImperativeAPI }) => {
               <li key={slide.id}>
                 <button
                   type="button"
+                  className="slides-panel__slide"
                   onClick={() =>
                     api.scrollToContent(slide, {
                       fitToViewport: true,
@@ -143,7 +145,7 @@ const SlidesPanel = ({ api }: { api: ExcalidrawImperativeAPI }) => {
                     })
                   }
                   onDoubleClick={() => startPresentation(api, slide.id)}
-                  title="Click to go there, double-click to present from here"
+                  title="Go to this slide"
                 >
                   <SlidePreview
                     api={api}
@@ -153,6 +155,15 @@ const SlidesPanel = ({ api }: { api: ExcalidrawImperativeAPI }) => {
                   <span>
                     {index + 1}. {getSlideTitle(slide)}
                   </span>
+                </button>
+                <button
+                  type="button"
+                  className="slides-panel__present"
+                  onClick={() => startPresentation(api, slide.id)}
+                  title="Present from here"
+                  aria-label={`Present from slide ${index + 1}`}
+                >
+                  {presentationIcon}
                 </button>
               </li>
             ))}

@@ -137,8 +137,26 @@
     }
   }
 
+  .sync-status__spoken {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
   .board-header--mobile {
+    button:not(.dd-button) {
+      @include tap-area(0.5rem, 0.0625rem);
+
+      position: relative;
+      padding: 0 0.625rem;
+    }
+
+    // it cuts off its text, and with that the tap area
     .board-header__name {
+      height: 100% !important;
       max-width: 7.5rem !important;
     }
 
@@ -171,8 +189,14 @@
     max-width: calc(100vw - 2rem);
   }
 
-  .sync-panel__content {
-    padding: 0.5rem 0.625rem 0.625rem;
+  .dropdown-menu.sync-panel {
+    transform-origin: var(--radix-popover-content-transform-origin);
+    outline: none;
+  }
+
+  .sync-panel__content.sync-panel__content {
+    display: block;
+    padding: 1rem 1.125rem 1.125rem;
     box-sizing: border-box;
     font-size: 0.875rem;
     line-height: 1.45;
@@ -185,7 +209,7 @@
       }
     }
 
-    h4 {
+    h2 {
       margin: 0.5rem 0 0.25rem;
       font-size: 0.875rem;
     }

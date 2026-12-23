@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 
 import { KEYS, queryFocusableElements } from "@excalidraw/common";
 
@@ -7,11 +7,7 @@ import { useSetAtom } from "../editor-jotai";
 import { useCallbackRefState } from "../hooks/useCallbackRefState";
 import { t } from "../i18n";
 
-import {
-  useExcalidrawContainer,
-  useEditorInterface,
-  useExcalidrawSetAppState,
-} from "./App";
+import { useEditorInterface, useExcalidrawSetAppState } from "./App";
 import { Island } from "./Island";
 import { isLibraryMenuOpenAtom } from "./LibraryMenu";
 import { Modal } from "./Modal";
@@ -27,6 +23,8 @@ export interface DialogProps {
   size?: DialogSize;
   onCloseRequest(): void;
   title: React.ReactNode | false;
+  /** what the dialog is called if it has no `title` */
+  ariaLabel?: string;
   autofocus?: boolean;
   closeOnClickOutside?: boolean;
 }
@@ -50,7 +48,7 @@ function getDialogSize(size: DialogSize): number {
 export const Dialog = (props: DialogProps) => {
   const [islandNode, setIslandNode] = useCallbackRefState<HTMLDivElement>();
   const [lastActiveElement] = useState(document.activeElement);
-  const { id } = useExcalidrawContainer();
+  const titleId = useId();
   const isFullscreen = useEditorInterface().formFactor === "phone";
 
   useEffect(() => {
@@ -108,14 +106,15 @@ export const Dialog = (props: DialogProps) => {
       className={clsx("Dialog", props.className, {
         "Dialog--fullscreen": isFullscreen,
       })}
-      labelledBy="dialog-title"
+      labelledBy={props.title ? titleId : undefined}
+      label={props.ariaLabel}
       maxWidth={getDialogSize(props.size)}
       onCloseRequest={onClose}
       closeOnClickOutside={props.closeOnClickOutside}
     >
       <Island ref={setIslandNode}>
         {props.title && (
-          <h2 id={`${id}-dialog-title`} className="Dialog__title">
+          <h2 id={titleId} className="Dialog__title">
             <span className="Dialog__titleContent">{props.title}</span>
           </h2>
         )}

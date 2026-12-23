@@ -170,7 +170,7 @@ const ImageExportModal = ({
 
   return (
     <div className="ImageExportModal">
-      <h3>{t("imageExportDialog.header")}</h3>
+      <h2>{t("imageExportDialog.header")}</h2>
       <div className="ImageExportModal__preview">
         <div className="ImageExportModal__preview__canvas" ref={previewRef}>
           {renderError && <ErrorCanvasPreview />}
@@ -181,6 +181,7 @@ const ImageExportModal = ({
               type="text"
               className="TextInput"
               value={projectName}
+              aria-label={t("labels.fileTitle")}
               style={{ width: "30ch" }}
               onChange={(event) => {
                 setProjectName(event.target.value);
@@ -195,7 +196,7 @@ const ImageExportModal = ({
         </div>
       </div>
       <div className="ImageExportModal__settings">
-        <h3>{t("imageExportDialog.header")}</h3>
+        <h2>{t("imageExportDialog.header")}</h2>
         {hasSelection && (
           <ExportSetting
             label={t("imageExportDialog.label.onlySelected")}
@@ -391,7 +392,12 @@ export const ImageExportDialog = ({
   });
 
   return (
-    <Dialog onCloseRequest={onCloseRequest} size="wide" title={false}>
+    <Dialog
+      onCloseRequest={onCloseRequest}
+      size="wide"
+      title={false}
+      ariaLabel={t("imageExportDialog.header")}
+    >
       <ImageExportModal
         elementsSnapshot={elementsSnapshot}
         appStateSnapshot={appStateSnapshot}

@@ -48,9 +48,14 @@ export const ShareableLinkDialog = ({
   };
   const { onCopy, copyStatus } = useCopyStatus();
   return (
-    <Dialog onCloseRequest={onCloseRequest} title={false} size="small">
+    <Dialog
+      onCloseRequest={onCloseRequest}
+      title={false}
+      ariaLabel={t("exportDialog.link_title")}
+      size="small"
+    >
       <div className="ShareableLinkDialog">
-        <h3>{t("exportDialog.link_title")}</h3>
+        <h2>{t("exportDialog.link_title")}</h2>
         <div className="ShareableLinkDialog__linkRow">
           <TextField
             ref={ref}

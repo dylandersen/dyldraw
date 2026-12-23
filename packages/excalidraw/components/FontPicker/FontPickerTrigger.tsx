@@ -32,7 +32,14 @@ export const FontPickerTrigger = ({
     : {};
 
   return (
-    <Popover.Trigger asChild>
+    <Popover.Trigger
+      asChild
+      // these belong on the button
+      type={undefined}
+      aria-haspopup={undefined}
+      aria-expanded={undefined}
+      aria-controls={undefined}
+    >
       <div data-openpopup="fontFamily" className="properties-trigger">
         <ButtonIcon
           standalone
@@ -41,6 +48,7 @@ export const FontPickerTrigger = ({
           className="properties-trigger"
           testId={"font-family-show-fonts"}
           active={isOpened}
+          aria-expanded={isOpened}
           onClick={() => {
             setAppState((appState) => ({
               openPopup:

@@ -30,6 +30,11 @@
     position: absolute;
     opacity: 0;
     pointer-events: none;
+
+    // the control itself can't be seen
+    &:focus-visible + * {
+      box-shadow: 0 0 0 2px var(--focus-highlight-color);
+    }
   }
 
   .ToolIcon__icon {
@@ -160,7 +165,7 @@
     position: absolute;
     bottom: 2px;
     right: 3px;
-    font-size: 0.625rem;
+    font-size: 0.6875rem;
     color: var(--keybinding-color);
     font-family: var(--ui-font);
     user-select: none;

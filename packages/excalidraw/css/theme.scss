@@ -34,7 +34,7 @@
   --button-special-active-bg-color: #e8f0f8;
   --dialog-border-color: #d5e0eb;
   --dropdown-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="292.4" height="292.4" viewBox="0 0 292 292"><path d="M287 197L159 69c-4-3-8-5-13-5s-9 2-13 5L5 197c-3 4-5 8-5 13s2 9 5 13c4 4 8 5 13 5h256c5 0 9-1 13-5s5-8 5-13-1-9-5-13z"/></svg>');
-  --focus-highlight-color: #7cbfe3;
+  --focus-highlight-color: var(--color-fur);
   --icon-fill-color: var(--color-on-surface);
   --icon-green-fill-color: #{$color-green-9};
   --default-bg-color: #f3f6fa;
@@ -214,7 +214,7 @@
     --button-special-active-bg-color: #243748;
     --dialog-border-color: #324658;
     --dropdown-icon: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="292.4" height="292.4" viewBox="0 0 292 292"><path fill="%23ced4da" d="M287 197L159 69c-4-3-8-5-13-5s-9 2-13 5L5 197c-3 4-5 8-5 13s2 9 5 13c4 4 8 5 13 5h256c5 0 9-1 13-5s5-8 5-13-1-9-5-13z"/></svg>');
-    --focus-highlight-color: #9fc0e6;
+    --focus-highlight-color: var(--color-fur);
     --icon-green-fill-color: #{$color-green-4};
     --default-bg-color: #0b1118;
     --input-bg-color: #121b26;

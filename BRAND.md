@@ -129,7 +129,14 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 ## Accessibility
 
 - Text at least 4.5:1, outlines and icons at least 3:1, in both themes. Measured pairs: titles 15.7, running text 7.2, hints 4.7, links 5.5, main button 11.2, icons on yellow 9.2.
-- Everything works from the keyboard, with a visible focus outline (2px `--color-fur`).
+- Everything works from the keyboard, with a visible focus outline (2px `--color-fur`, or `--focus-highlight-color` in the editor). Tab leads from the canvas to the toolbar. With a shape selected it switches the type, and Escape before it is the way out. In a menu, arrow keys walk through the items and Tab goes to whatever else is in there. Escape goes back to the button that opened it.
+- Every button and field has a name. A dialog without a `title` gets an `ariaLabel`.
+- Only something with nothing but items in it is a menu. A panel with text and buttons is a `Popover`, like the sync status.
+- What changes by itself is read out, but only if it matters: messages, and sync problems when they start and end. Uploads aren't.
+- Fingers get about 44px, even if what's drawn is smaller: `@include tap-area` adds the rest without moving anything. Buttons and inputs of our own are 44px tall on touch screens.
+- What a hover, a double click or a drag does can also be done with a tap and from the keyboard.
+- Moving something to the trash says so and offers Undo. Only what can't be undone asks first.
+- Pinching the page is off, because it belongs to the canvas: someone zoomed in on the page couldn't get back out over it.
 - Color never carries a message alone. Sync status has an icon and words.
 - Pictures that explain have a text description. The mascot is decoration and has an empty one.
 
@@ -140,7 +147,7 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 - [ ] Do the words say what happens, in sentence case and American English?
 - [ ] Is every word at least 11 px on a 375px wide phone?
 - [ ] Did you look at it in dark, at 390px and at 320px?
-- [ ] Does it work from the keyboard, and with reduced motion?
+- [ ] Does it work from the keyboard alone, with a finger, and with reduced motion?
 - [ ] Can you still start drawing right away, anywhere on the canvas?
 - [ ] Are the colors variables, not hex values?
 

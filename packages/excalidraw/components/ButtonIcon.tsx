@@ -16,6 +16,7 @@ interface ButtonIconProps {
   standalone?: boolean;
   onClick: (event: React.MouseEvent<HTMLButtonElement, MouseEvent>) => void;
   style?: React.CSSProperties;
+  "aria-expanded"?: boolean;
 }
 
 export const ButtonIcon = forwardRef<HTMLButtonElement, ButtonIconProps>(
@@ -31,6 +32,7 @@ export const ButtonIcon = forwardRef<HTMLButtonElement, ButtonIconProps>(
         data-testid={testId}
         className={clsx(className, { standalone, active })}
         onClick={onClick}
+        aria-expanded={props["aria-expanded"]}
         style={props.style}
       >
         {icon}

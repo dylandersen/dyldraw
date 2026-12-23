@@ -20,8 +20,14 @@ const MainMenu = Object.assign(
     ({
       children,
       onSelect,
+      role,
     }: {
       children?: React.ReactNode;
+      /**
+       * Pass "dialog" if there's more than menu items in it, and wrap the
+       * items in an element with the role "menu".
+       */
+      role?: "menu" | "dialog";
       /**
        * Called when any menu item is selected (clicked on).
        */
@@ -45,6 +51,9 @@ const MainMenu = Object.assign(
               }}
               data-testid="main-menu-trigger"
               className="main-menu-trigger"
+              title={t("buttons.menu")}
+              aria-label={t("buttons.menu")}
+              {...(role && { "aria-haspopup": role })}
             >
               {HamburgerMenuIcon}
             </DropdownMenu.Trigger>
@@ -54,6 +63,7 @@ const MainMenu = Object.assign(
                 setAppState({ openMenu: null });
               })}
               className="main-menu"
+              role={role}
               align="start"
             >
               {children}

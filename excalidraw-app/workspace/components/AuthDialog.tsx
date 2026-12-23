@@ -43,11 +43,15 @@ const COPY: Record<Mode, { title: string; action: string }> = {
   reset: { title: "Reset your password", action: "Email me a link" },
 };
 
+const MESSAGE_ID = "auth-message";
+const PASSWORD_HINT_ID = "auth-password-hint";
+
 const AuthDialog = () => {
   const setOpen = useSetAtom(authDialogAtom);
   const [mode, setMode] = useState<Mode>("sign-in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isPasswordShown, setIsPasswordShown] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -100,6 +104,7 @@ const AuthDialog = () => {
     <Dialog
       size={420}
       title={false}
+      ariaLabel={COPY[mode].title}
       onCloseRequest={() => setOpen(false)}
       className="auth-dialog"
     >
@@ -145,15 +150,27 @@ const AuthDialog = () => {
             autoComplete="email"
             required
             value={email}
+            aria-describedby={error ? MESSAGE_ID : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
         </label>
         {mode !== "reset" && (
-          <label>
-            Password
+          <div className="auth-dialog__password">
+            <label htmlFor="auth-password">Password</label>
             <input
+              id="auth-password"
               className="dd-input"
-              type="password"
+              type={isPasswordShown ? "text" : "password"}
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              aria-describedby={
+                error
+                  ? MESSAGE_ID
+                  : mode === "sign-up"
+                  ? PASSWORD_HINT_ID
+                  : undefined
+              }
               name="password"
               autoComplete={
                 mode === "sign-up" ? "new-password" : "current-password"
@@ -163,10 +180,21 @@ const AuthDialog = () => {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
             />
-          </label>
+            <button
+              type="button"
+              aria-label={isPasswordShown ? "Hide password" : "Show password"}
+              onClick={() => setIsPasswordShown(!isPasswordShown)}
+            >
+              {isPasswordShown ? "Hide" : "Show"}
+            </button>
+            {mode === "sign-up" && (
+              <small id={PASSWORD_HINT_ID}>At least 6 characters</small>
+            )}
+          </div>
         )}
         {(error || notice) && (
           <p
+            id={MESSAGE_ID}
             role={error ? "alert" : "status"}
             className={clsx("auth-dialog__message", { error })}
           >
@@ -181,7 +209,7 @@ const AuthDialog = () => {
           {isBusy ? "One moment…" : COPY[mode].action}
         </button>
       </form>
-      <footer>
+      <div className="auth-dialog__switch">
         {mode === "sign-in" ? (
           <>
             <button type="button" onClick={() => switchTo("sign-up")}>
@@ -196,7 +224,7 @@ const AuthDialog = () => {
             I have an account already
           </button>
         )}
-      </footer>
+      </div>
     </Dialog>
   );
 };

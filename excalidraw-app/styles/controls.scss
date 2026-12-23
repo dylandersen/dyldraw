@@ -23,6 +23,10 @@
     white-space: nowrap;
     cursor: pointer;
 
+    @media (pointer: coarse) {
+      min-height: 2.75rem;
+    }
+
     svg {
       width: 1.125rem;
       height: 1.125rem;
@@ -73,6 +77,10 @@
     color: var(--color-on-surface);
     font: 400 0.9375rem var(--ui-font);
 
+    @media (pointer: coarse) {
+      height: 2.75rem;
+    }
+
     &::placeholder {
       color: var(--color-gray-60);
     }
@@ -90,6 +98,7 @@
   .boards-dialog select,
   .history-panel button,
   .slides-panel button,
+  .auth-dialog button,
   .starters button,
   .pattern-picker button {
     &:focus-visible {
@@ -165,6 +174,41 @@
       font-size: 1rem;
     }
 
+    .auth-dialog__password {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.375rem;
+
+      .dd-input {
+        padding-inline-end: 4.25rem;
+      }
+
+      button {
+        position: absolute;
+        right: 1px;
+        // under the label
+        top: calc(0.875rem * 1.2 + 0.375rem + 1px);
+        height: calc(2.75rem - 2px);
+        padding: 0 0.875rem;
+        border: 0;
+        border-radius: var(--border-radius-lg);
+        background: none;
+        color: var(--color-link);
+        font: 600 0.875rem var(--ui-font);
+        cursor: pointer;
+      }
+
+      small {
+        color: var(--color-gray-60);
+        font-size: 0.8125rem;
+      }
+    }
+
+    label {
+      line-height: 1.2;
+    }
+
     .auth-dialog__message {
       margin: 0;
       font-size: 0.875rem;
@@ -175,13 +219,16 @@
       }
     }
 
-    footer {
+    .auth-dialog__switch {
       display: flex;
       justify-content: center;
       gap: 1.25rem;
       margin-top: 1.25rem;
 
       button {
+        @include tap-area(0.5rem);
+
+        position: relative;
         padding: 0.25rem 0;
         border: 0;
         background: none;
@@ -199,7 +246,8 @@
 
   &.theme--dark .auth-dialog {
     .auth-dialog__intro,
-    .auth-dialog__divider {
+    .auth-dialog__divider,
+    .auth-dialog__password small {
       color: var(--color-gray-40);
     }
   }
@@ -229,6 +277,14 @@
     }
   }
 
+  // The menu's items are a menu, and the settings below them aren't
+  // ---------------------------------------------------------------------------
+
+  .app-menu__items,
+  .app-menu__settings {
+    display: contents;
+  }
+
   // Paper
   // ---------------------------------------------------------------------------
 
@@ -241,6 +297,9 @@
 
   .pattern-picker__option {
     @include pressable(0.95);
+    @include tap-area(0.25rem, 0.125rem);
+
+    position: relative;
 
     --line: var(--color-gray-30);
     height: 2.25rem;

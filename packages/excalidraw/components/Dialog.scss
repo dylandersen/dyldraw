@@ -16,7 +16,9 @@
   }
 
   .Dialog__close {
-    color: var(--color-gray-40);
+    @include tap-area(0.625rem);
+
+    color: var(--color-gray-60);
     margin: 0;
     position: absolute;
     top: 0.75rem;
@@ -27,9 +29,10 @@
     cursor: pointer;
 
     &:hover {
-      color: var(--color-gray-60);
+      color: var(--color-on-surface);
     }
-    &:active {
+
+    @at-root .excalidraw.theme--dark#{&} {
       color: var(--color-gray-40);
     }
 

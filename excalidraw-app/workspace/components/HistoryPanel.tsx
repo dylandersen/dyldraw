@@ -112,7 +112,7 @@ const HistoryPanel = () => {
           const isSelected = selected === version.at;
           return (
             <li key={version.at}>
-              {heading && <h4>{heading}</h4>}
+              {heading && <h2>{heading}</h2>}
               <button
                 type="button"
                 className={clsx("history-panel__version", {

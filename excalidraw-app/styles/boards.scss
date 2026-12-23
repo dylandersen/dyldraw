@@ -5,7 +5,16 @@
     }
 
     .Island {
+      display: flex;
+      flex-direction: column;
+      min-height: 100%;
       padding: 1.25rem 1.5rem 1.5rem;
+    }
+
+    .Dialog__content {
+      display: flex;
+      flex: 1 0 auto;
+      flex-direction: column;
     }
 
     .Dialog__close {
@@ -33,12 +42,93 @@
     background: var(--island-bg-color);
   }
 
+  // the button to close it is in the same corner
+  .Dialog--fullscreen .boards-dialog__header {
+    padding-inline-end: 4rem;
+  }
+
+  // What just happened
+  .boards-dialog__notice {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: center;
+    margin-top: auto;
+    pointer-events: none;
+
+    p {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      max-width: 100%;
+      margin: 1rem 0 0;
+      padding: 0.25rem 0.25rem 0.25rem 1rem;
+      box-sizing: border-box;
+      border-radius: 10px;
+      background: #17263a;
+      box-shadow: 0 6px 20px rgb(13 26 43 / 24%);
+      color: #fff;
+      font-size: 0.9375rem;
+      pointer-events: auto;
+
+      transition: opacity 200ms $ease-out, transform 200ms $ease-out;
+
+      @starting-style {
+        opacity: 0;
+        transform: translateY(50%);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        transition-property: opacity;
+      }
+    }
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button {
+      @include pressable;
+
+      min-height: 2.25rem;
+      padding: 0 0.75rem;
+      border: 0;
+      border-radius: var(--border-radius-md);
+      background: none;
+      color: #fff;
+      font: 700 0.9375rem/1 var(--ui-font);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
+
+      @media (hover: hover) {
+        &:hover {
+          background: rgb(255 255 255 / 12%);
+        }
+      }
+
+      &:focus-visible {
+        outline-color: #fff !important;
+      }
+
+      @media (pointer: coarse) {
+        min-height: 2.75rem;
+      }
+    }
+  }
+
   .boards-dialog__tabs {
     display: flex;
     gap: 1.125rem;
     margin-inline-end: auto;
 
     button {
+      @include tap-area(0.375rem, 0.375rem);
+
+      position: relative;
       padding: 0.25rem 0;
       border: 0;
       border-bottom: 3px solid transparent;
@@ -72,6 +162,10 @@
     border-radius: var(--border-radius-lg);
     background: var(--color-surface-high);
 
+    @media (pointer: coarse) {
+      height: 2.75rem;
+    }
+
     &:focus-within {
       outline: 2px solid var(--color-fur);
     }
@@ -86,6 +180,7 @@
       width: 100%;
       border: 0;
       outline: 0 !important;
+      box-shadow: none !important;
       background: none;
       color: var(--color-on-surface);
       font: 400 0.9375rem var(--ui-font);
@@ -104,6 +199,10 @@
     background: var(--island-bg-color);
     color: var(--color-on-surface);
     font: 400 0.875rem var(--ui-font);
+
+    @media (pointer: coarse) {
+      height: 2.75rem;
+    }
   }
 
   &.theme--dark {
@@ -195,8 +294,9 @@
   }
 
   .board-card__empty {
-    color: #868e96;
-    font-size: 0.875rem;
+    // on paper, which is light in dark mode too until its colors are turned
+    color: #5f6b78;
+    font: 400 0.875rem var(--ui-font);
   }
 
   .board-card__info {
@@ -259,6 +359,9 @@
     bottom: calc(0.75rem + var(--outline-room));
 
     .dropdown-menu-button {
+      @include tap-area(0.5rem);
+
+      position: relative;
       width: 1.75rem;
       height: 1.75rem;
       padding: 0;

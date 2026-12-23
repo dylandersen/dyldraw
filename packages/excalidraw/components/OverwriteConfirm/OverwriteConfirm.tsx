@@ -41,9 +41,14 @@ const OverwriteConfirmDialog = Object.assign(
 
       return (
         <OverwriteConfirmDialogTunnel.In>
-          <Dialog onCloseRequest={handleClose} title={false} size={916}>
+          <Dialog
+            onCloseRequest={handleClose}
+            title={false}
+            ariaLabel={overwriteConfirmState.title}
+            size={916}
+          >
             <div className="OverwriteConfirm">
-              <h3>{overwriteConfirmState.title}</h3>
+              <h2>{overwriteConfirmState.title}</h2>
               <div
                 className={`OverwriteConfirm__Description OverwriteConfirm__Description--color-${overwriteConfirmState.color}`}
               >
