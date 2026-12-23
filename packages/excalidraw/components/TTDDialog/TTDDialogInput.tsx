@@ -48,6 +48,9 @@ export const TTDDialogInput = ({
       onChange={onChange}
       value={input}
       placeholder={placeholder}
+      autoCapitalize="off"
+      autoCorrect="off"
+      spellCheck={false}
       ref={ref}
     />
   );

@@ -914,6 +914,10 @@ function CommandPaletteInner({
         ref={inputRef}
         inputProps={{
           role: "combobox",
+          autoCapitalize: "off",
+          autoCorrect: "off",
+          spellCheck: false,
+          enterKeyHint: "go",
           "aria-label": t("commandPalette.title"),
           "aria-expanded": hasResults,
           "aria-controls": LIST_ID,

@@ -59,10 +59,19 @@ export const Dialog = (props: DialogProps) => {
     const focusableElements = queryFocusableElements(islandNode);
 
     setTimeout(() => {
-      if (focusableElements.length > 0 && props.autofocus !== false) {
-        // If there's an element other than close, focus it.
-        (focusableElements[1] || focusableElements[0]).focus();
+      if (
+        props.autofocus === false ||
+        // it has its own idea of where to start
+        islandNode.contains(document.activeElement)
+      ) {
+        return;
       }
+      // If there's an element other than close, focus it.
+      const [first, ...others] = focusableElements;
+      const start = first?.classList.contains("Dialog__close")
+        ? others[0] || first
+        : first;
+      start?.focus();
     });
 
     const handleKeyDown = (event: KeyboardEvent) => {

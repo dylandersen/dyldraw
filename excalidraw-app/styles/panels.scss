@@ -8,6 +8,7 @@
     padding: 0.75rem;
     box-sizing: border-box;
     overflow-y: auto;
+    overscroll-behavior: contain;
 
     h2 {
       margin: 0.75rem 0 0.25rem;
@@ -197,8 +198,8 @@
 
   .minimap {
     position: absolute;
-    right: 1rem;
-    bottom: 4.25rem;
+    right: max(1rem, var(--sar, 0px));
+    bottom: calc(4.25rem + var(--sab, 0px));
     z-index: var(--zIndex-layerUI, 3);
     overflow: hidden;
     border-radius: var(--border-radius-lg);
@@ -227,6 +228,6 @@
   }
 
   &.excalidraw--mobile .minimap {
-    bottom: 8.5rem;
+    bottom: calc(8.5rem + var(--sab, 0px));
   }
 }

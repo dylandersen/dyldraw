@@ -126,6 +126,20 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 - A name is edited where it stands, at the same size.
 - A name that's cut off has its full text in a tooltip.
 
+## On a phone
+
+It should feel installed, not like a page in a browser.
+
+- Nothing stays lit after a tap. Write `:hover` as usual: the build puts it behind `(hover: hover) and (pointer: fine)`. Something that only shows on hover needs that query written out, so it's always there for fingers.
+- The browser's gray flash on tap is off, so everything that can be tapped shows the press itself, with `pressable` or a lower opacity.
+- A tap leaves no focus outline. The first key brings it back.
+- Text in fields is at least 16px on touch screens, or iOS zooms the page in and leaves it there. That goes for text on the canvas too: smaller text gets a larger field that's scaled down.
+- A field says what the return key does (`enterKeyHint`) and which keyboard it needs. Return goes on to the next empty field, and names aren't corrected.
+- Heights use `dvh`, never `vh`. What sits at an edge adds `--sat`, `--sar`, `--sab` or `--sal`.
+- What scrolls inside something else has `overscroll-behavior: contain`, so the page behind it stays put.
+- The bars around the page have the color of the canvas, in either theme, and the color of a dialog while one fills the screen (`pageColor.ts`).
+- The words on a button can't be selected. Anything someone may want to copy can.
+
 ## Motion
 
 - Use the mixins in `variables.module.scss`: `appear` for what opens (160 ms, from 97%), `pressable` for what's pressed (140 ms, to 97%).
@@ -160,6 +174,7 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 - [ ] Is every word at least 11 px on a 375px wide phone?
 - [ ] Did you look at it in dark, at 390px and at 320px?
 - [ ] Does it work from the keyboard alone, with a finger, and with reduced motion?
+- [ ] Did you try it in Safari on an iPhone, with the keyboard up and sideways?
 - [ ] Can you still start drawing right away, anywhere on the canvas?
 - [ ] Are the colors variables, not hex values?
 
@@ -176,6 +191,8 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 | The two devices | `excalidraw-app/workspace/components/TwoDevices.tsx` |
 | Templates and their sketches | `excalidraw-app/features/templates.ts` |
 | Boards | `excalidraw-app/styles/boards.scss` |
+| Color of the page and the browser's bars | `excalidraw-app/pageColor.ts` |
+| Hover only for a mouse | `scripts/hoverOnlyWithMouse.js` |
 | Share dialog | `excalidraw-app/share/` |
 | Editor wording | `packages/excalidraw/locales/en.json` |
 | Mascot | `public/mascot.webp`, `public/mascot-*.webp`, `public/logo.webp` |

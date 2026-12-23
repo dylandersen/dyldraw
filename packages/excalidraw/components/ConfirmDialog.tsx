@@ -58,6 +58,7 @@ const ConfirmDialog = (props: Props) => {
           }}
         />
         <DialogActionButton
+          autoFocus
           label={confirmText}
           onClick={() => {
             setAppState({ openMenu: null });

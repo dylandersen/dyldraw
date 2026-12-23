@@ -49,6 +49,8 @@ const BoardName = ({ id, name }: { id: string; name: string }) => {
         aria-label="Board name"
         size={1}
         maxLength={120}
+        autoComplete="off"
+        enterKeyHint="done"
         spellCheck={false}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => finish(true)}

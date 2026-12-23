@@ -46,6 +46,7 @@ export const ProjectName = (props: Props) => {
       <input
         type="text"
         className="TextInput"
+        enterKeyHint="done"
         onBlur={handleBlur}
         onKeyDown={handleKeyDown}
         id={`${id}-filename`}

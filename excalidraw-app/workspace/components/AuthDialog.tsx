@@ -1,4 +1,5 @@
 import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
+import { KEYS } from "@excalidraw/common";
 import { useEffect, useRef, useState } from "react";
 
 import { useSetAtom } from "../../app-jotai";
@@ -74,6 +75,7 @@ const AuthDialog = () => {
   } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLParagraphElement>(null);
   const isFirstModeRef = useRef(true);
 
@@ -202,11 +204,18 @@ const AuthDialog = () => {
             type="email"
             name="email"
             autoComplete="email"
+            enterKeyHint={mode === "reset" ? "send" : "next"}
             required
             value={email}
             aria-invalid={error?.field === "email" || undefined}
             aria-describedby={error?.field === "email" ? MESSAGE_ID : undefined}
             onChange={(event) => setEmail(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === KEYS.ENTER && mode !== "reset" && !password) {
+                event.preventDefault();
+                passwordRef.current?.focus();
+              }
+            }}
           />
         </label>
         {mode !== "reset" && (
@@ -214,7 +223,9 @@ const AuthDialog = () => {
             <label htmlFor="auth-password">Password</label>
             <input
               id="auth-password"
+              ref={passwordRef}
               className="dd-input"
+              enterKeyHint="go"
               type={isPasswordShown ? "text" : "password"}
               autoCapitalize="off"
               autoCorrect="off"

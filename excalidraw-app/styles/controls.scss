@@ -114,7 +114,7 @@
   .starters button,
   .pattern-picker button {
     &:focus-visible {
-      outline: 2px solid var(--color-fur);
+      outline: 2px solid var(--focus-highlight-color);
       outline-offset: 1px;
     }
   }
@@ -129,7 +129,7 @@
   // In the middle when it opens. After that it only grows and shrinks at the
   // bottom, so the title and the fields stay where they are.
   .auth-dialog:not(.Dialog--fullscreen) {
-    --above: max(0px, calc((100vh - 5rem - 43rem) / 2));
+    --above: max(0px, calc((100dvh - 5rem - 43rem) / 2));
 
     justify-content: flex-start;
 
@@ -195,7 +195,6 @@
 
     .dd-input {
       height: 2.75rem;
-      // anything smaller makes iOS zoom in
       font-size: 1rem;
     }
 
@@ -222,6 +221,10 @@
         color: var(--color-link);
         font: 600 0.875rem var(--ui-font);
         cursor: pointer;
+
+        &:active {
+          opacity: 0.6;
+        }
       }
 
       small {
@@ -271,6 +274,10 @@
             text-decoration: underline;
             text-underline-offset: 3px;
           }
+        }
+
+        &:active {
+          opacity: 0.6;
         }
       }
     }
@@ -373,5 +380,15 @@
 
   &.theme--dark .pattern-picker__option {
     --line: var(--color-gray-60);
+  }
+}
+
+// Safari colors its bar at the bottom after the page, and not after a dialog
+// that fills the screen. These are `--island-bg-color`.
+:root:has(.Dialog--fullscreen) {
+  background-color: #ffffff !important;
+
+  &.dark {
+    background-color: #121b26 !important;
   }
 }

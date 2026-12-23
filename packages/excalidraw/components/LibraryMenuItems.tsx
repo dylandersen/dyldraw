@@ -397,6 +397,11 @@ export default function LibraryMenuItems({
             placeholder={t("library.search.inputPlaceholder")}
             value={searchInputValue}
             onChange={(value) => setSearchInputValue(value)}
+            inputProps={{
+              autoCapitalize: "off",
+              autoCorrect: "off",
+              enterKeyHint: "search",
+            }}
           />
         )}
         <LibraryDropdownMenu

@@ -142,6 +142,8 @@ const BoardCard = React.memo(
               value={draft}
               aria-label="Board name"
               maxLength={120}
+              autoComplete="off"
+              enterKeyHint="done"
               onFocus={(event) => selectName(event.target)}
               onChange={(event) => setDraft(event.target.value)}
               onBlur={() => finish(true)}
@@ -470,6 +472,9 @@ const BoardsDialog = () => {
                 view === "boards" ? "Search names and text" : "Search templates"
               }
               aria-label="Search"
+              // it opens the first one
+              enterKeyHint="go"
+              autoCorrect="off"
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key === KEYS.ENTER) {

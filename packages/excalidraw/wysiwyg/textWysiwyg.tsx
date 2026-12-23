@@ -68,28 +68,36 @@ import {
 import type { ParsedDataTranferList } from "../clipboard";
 
 import type App from "../components/App";
-import type { AppState } from "../types";
 
 const getTransform = (
   width: number,
   height: number,
   angle: number,
-  appState: AppState,
+  zoom: number,
   maxWidth: number,
   maxHeight: number,
 ) => {
-  const { zoom } = appState;
   const degree = (180 * angle) / Math.PI;
-  let translateX = (width * (zoom.value - 1)) / 2;
-  let translateY = (height * (zoom.value - 1)) / 2;
-  if (width > maxWidth && zoom.value !== 1) {
-    translateX = (maxWidth * (zoom.value - 1)) / 2;
+  let translateX = (width * (zoom - 1)) / 2;
+  let translateY = (height * (zoom - 1)) / 2;
+  if (width > maxWidth && zoom !== 1) {
+    translateX = (maxWidth * (zoom - 1)) / 2;
   }
-  if (height > maxHeight && zoom.value !== 1) {
-    translateY = (maxHeight * (zoom.value - 1)) / 2;
+  if (height > maxHeight && zoom !== 1) {
+    translateY = (maxHeight * (zoom - 1)) / 2;
   }
-  return `translate(${translateX}px, ${translateY}px) scale(${zoom.value}) rotate(${degree}deg)`;
+  return `translate(${translateX}px, ${translateY}px) scale(${zoom}) rotate(${degree}deg)`;
 };
+
+/**
+ * iOS zooms the page in on a field whose text is under 16px, and doesn't zoom
+ * out after. So smaller text gets a field that's this much larger, and is
+ * scaled down again.
+ */
+const getEnlargement = (fontSize: number) =>
+  fontSize < 16 && window.matchMedia?.("(pointer: coarse)")?.matches
+    ? 16 / fontSize
+    : 1;
 
 type SubmitHandler = () => void;
 
@@ -134,13 +142,14 @@ export const textWysiwyg = ({
     ) {
       return true;
     }
-    if (`${updatedTextElement.fontSize}px` !== editable.style.fontSize) {
+    if (updatedTextElement.fontSize !== lastFontSize) {
       return true;
     }
     return false;
   };
 
   let LAST_THEME = app.state.theme;
+  let lastFontSize: number | null = null;
 
   const updateWysiwygStyle = () => {
     LAST_THEME = app.state.theme;
@@ -253,11 +262,18 @@ export const textWysiwyg = ({
       // add 5% buffer otherwise it causes wysiwyg to jump
       height *= 1.05;
 
-      const font = getFontString(updatedTextElement);
+      const enlargement = getEnlargement(updatedTextElement.fontSize);
+      const font = getFontString({
+        fontSize: updatedTextElement.fontSize * enlargement,
+        fontFamily: updatedTextElement.fontFamily,
+      });
+      lastFontSize = updatedTextElement.fontSize;
+      width *= enlargement;
+      height *= enlargement;
 
       // Make sure text editor height doesn't go beyond viewport
       const editorMaxHeight =
-        (appState.height - viewportY) / appState.zoom.value;
+        ((appState.height - viewportY) / appState.zoom.value) * enlargement;
       Object.assign(editable.style, {
         font,
         // must be defined *after* font ¯\_(ツ)_/¯
@@ -270,8 +286,8 @@ export const textWysiwyg = ({
           width,
           height,
           getTextElementAngle(updatedTextElement, container),
-          appState,
-          maxWidth,
+          appState.zoom.value / enlargement,
+          maxWidth * enlargement,
           editorMaxHeight,
         ),
         textAlign,
@@ -414,7 +430,9 @@ export const textWysiwyg = ({
           getBoundTextMaxWidth(container, boundTextElement),
         );
         const width = getTextWidth(wrappedText, font);
-        editable.style.width = `${width}px`;
+        editable.style.width = `${
+          width * getEnlargement(app.state.currentItemFontSize)
+        }px`;
       }
     };
 

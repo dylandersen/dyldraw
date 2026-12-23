@@ -73,6 +73,7 @@ $verticalBreakpoint: 861px;
 
     .commands {
       overflow-y: auto;
+      overscroll-behavior: contain;
       box-sizing: border-box;
       margin-top: 12px;
       color: var(--popup-text-color);

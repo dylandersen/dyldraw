@@ -127,6 +127,13 @@ const ElementLinkDialog = ({
             }
             setNextLink(value);
           }}
+          inputProps={{
+            inputMode: "url",
+            autoCapitalize: "off",
+            autoCorrect: "off",
+            spellCheck: false,
+            enterKeyHint: "done",
+          }}
           onKeyDown={(event) => {
             if (event.key === KEYS.ENTER) {
               handleConfirm();

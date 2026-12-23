@@ -88,6 +88,7 @@ import { getFormFactor } from "./features/formFactor";
 import { useAppShortcuts } from "./features/shortcuts";
 import { presentationAtom } from "./features/slides";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
+import { matchPageToCanvas } from "./pageColor";
 import { useHandleAppTheme } from "./useHandleAppTheme";
 import { AccountButton } from "./workspace/components/AccountButton";
 import { BoardHeader } from "./workspace/components/BoardHeader";
@@ -257,6 +258,7 @@ const ExcalidrawWrapper = () => {
     }
     workspace.onEditorChange(appState);
     LocalData.saveSettings(appState);
+    matchPageToCanvas(appState, isPresenting);
 
     // Render the debug scene if the debug canvas is available
     if (debugCanvasRef.current && excalidrawAPI) {

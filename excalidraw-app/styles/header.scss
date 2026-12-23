@@ -104,6 +104,14 @@
     white-space: nowrap;
   }
 
+  // as large as the field to rename it, see styles.scss
+  @media (pointer: coarse) {
+    .board-header button.board-header__name,
+    .board-header .board-header__field {
+      font-size: 1rem;
+    }
+  }
+
   .board-header__field {
     display: grid;
     min-width: 3rem;

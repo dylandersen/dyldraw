@@ -1,5 +1,6 @@
 import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
-import { useState } from "react";
+import { KEYS } from "@excalidraw/common";
+import { useRef, useState } from "react";
 
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
@@ -12,6 +13,7 @@ const ReplaceDialog = ({ api }: { api: ExcalidrawImperativeAPI }) => {
   const setOpen = useSetAtom(replaceDialogAtom);
   const [query, setQuery] = useState("");
   const [replacement, setReplacement] = useState("");
+  const replacementRef = useRef<HTMLInputElement>(null);
   const count = countText(api, query);
 
   return (
@@ -39,13 +41,27 @@ const ReplaceDialog = ({ api }: { api: ExcalidrawImperativeAPI }) => {
             className="dd-input"
             autoFocus
             value={query}
+            autoCapitalize="off"
+            autoCorrect="off"
+            enterKeyHint="next"
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              // replacing everything with nothing is hardly what's meant
+              if (event.key === KEYS.ENTER && !replacement) {
+                event.preventDefault();
+                replacementRef.current?.focus();
+              }
+            }}
           />
         </label>
         <label>
           Replace with
           <input
+            ref={replacementRef}
             className="dd-input"
+            autoCapitalize="off"
+            autoCorrect="off"
+            enterKeyHint="done"
             value={replacement}
             onChange={(event) => setReplacement(event.target.value)}
           />

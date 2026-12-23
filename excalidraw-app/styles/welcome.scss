@@ -130,6 +130,10 @@
       text-decoration-thickness: 1px;
       pointer-events: var(--ui-pointerEvents);
       cursor: pointer;
+
+      &:active {
+        opacity: 0.6;
+      }
     }
   }
 
@@ -209,6 +213,20 @@
   @media (max-height: 40em), (max-width: 47.5em) and (max-height: 50em) {
     .starters {
       display: none;
+    }
+  }
+
+  // a tall phone has room for the starters, but only just: undo and the colors
+  // are above the toolbar
+  @media (max-width: 47.5em) and (min-height: 50.0625em) and (max-height: 56em) {
+    .welcome-screen-center {
+      top: 3.5rem;
+      bottom: calc(4.875rem + var(--sab, 0px));
+      gap: 0.5rem;
+    }
+
+    .two-devices {
+      width: 19rem;
     }
   }
 

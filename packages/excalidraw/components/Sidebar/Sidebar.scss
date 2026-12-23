@@ -10,7 +10,6 @@
     right: 0;
     z-index: var(--zIndex-ui-library);
     margin: 0;
-    padding: 0;
     box-sizing: border-box;
 
     background-color: var(--sidebar-bg-color);
@@ -20,13 +19,20 @@
 
     overflow: hidden;
     border-radius: 0;
-    width: calc(var(--right-sidebar-width) - var(--space-factor) * 2);
+    width: calc(
+      var(--right-sidebar-width) - var(--space-factor) * 2 + var(--sar, 0px)
+    );
+    padding: var(--sat, 0) var(--sar, 0) var(--sab, 0) 0;
 
     border-left: 1px solid var(--sidebar-border-color);
 
     :root[dir="rtl"] & {
       left: 0;
       right: auto;
+      width: calc(
+        var(--right-sidebar-width) - var(--space-factor) * 2 + var(--sal, 0px)
+      );
+      padding: var(--sat, 0) 0 var(--sab, 0) var(--sal, 0);
     }
 
     &--docked {

@@ -118,17 +118,12 @@ export const SHAPES = [
 
 export const getToolbarTools = (app: AppClassProperties) => {
   return app.state.preferredSelectionTool.type === "lasso"
-    ? ([
-        {
-          value: "lasso",
-          icon: SelectionIcon,
-          key: KEYS.V,
-          numericKey: KEYS["1"],
-          fillable: true,
-          toolbar: true,
-        },
-        ...SHAPES.slice(1),
-      ] as const)
+    ? SHAPES.map((shape) =>
+        // takes the place of the selection, the hand before it stays
+        shape.value === "selection"
+          ? ({ ...shape, value: "lasso" } as const)
+          : shape,
+      )
     : SHAPES;
 };
 

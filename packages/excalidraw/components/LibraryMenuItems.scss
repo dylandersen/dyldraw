@@ -51,6 +51,7 @@
     flex-shrink: 1;
     flex-basis: 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
     flex-direction: column;
     height: 100%;
     justify-content: flex-start;
@@ -78,6 +79,7 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
+      overscroll-behavior: contain;
     }
 
     &__header {

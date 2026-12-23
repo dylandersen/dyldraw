@@ -16,6 +16,7 @@
     align-items: center;
     justify-content: center;
     overflow: auto;
+    overscroll-behavior: contain;
     padding: calc(var(--space-factor) * 10);
 
     display: flex;
@@ -59,6 +60,7 @@
 
     position: relative;
     overflow-y: auto;
+    overscroll-behavior: contain;
 
     // for modals, reset blurry bg
     background: var(--island-bg-color);
@@ -103,6 +105,8 @@
       right: 0;
       bottom: 0;
       max-width: 100%;
+      // clear of the notch and of the line to swipe up on
+      padding: var(--sat, 0) var(--sar, 0) var(--sab, 0) var(--sal, 0);
       border: 0;
       border-radius: 0;
     }

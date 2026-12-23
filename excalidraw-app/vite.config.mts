@@ -9,6 +9,7 @@ import checker from "vite-plugin-checker";
 import { createHtmlPlugin } from "vite-plugin-html";
 import Sitemap from "vite-plugin-sitemap";
 
+import { hoverOnlyWithMouse } from "../scripts/hoverOnlyWithMouse";
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
 export default defineConfig(({ mode }) => {
   // To load .env variables
@@ -24,6 +25,7 @@ export default defineConfig(({ mode }) => {
     //more located in parallel with the vite.config.ts file but in parent dir
     envDir: "../",
     envPrefix: ["VITE_", "NEXT_PUBLIC_"],
+    css: { postcss: { plugins: [hoverOnlyWithMouse()] } },
     resolve: {
       alias: [
         {
@@ -251,7 +253,7 @@ export default defineConfig(({ mode }) => {
           id: "dyldraw",
           shortcuts: [{ name: "New board", url: "/?new" }],
           display: "standalone",
-          theme_color: "#121212",
+          theme_color: "#ffffff",
           background_color: "#ffffff",
           file_handlers: [
             {

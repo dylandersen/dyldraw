@@ -4,6 +4,7 @@
     border: none;
     font-size: 0.875rem;
     overflow-y: auto;
+    overscroll-behavior: contain;
 
     & > .empty,
     & > .hint {

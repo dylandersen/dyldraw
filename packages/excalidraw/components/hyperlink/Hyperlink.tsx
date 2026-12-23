@@ -264,6 +264,11 @@ export const Hyperlink = ({
           placeholder={t("labels.link.hint")}
           ref={inputRef}
           value={inputVal}
+          inputMode="url"
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="done"
           onChange={(event) => setInputVal(event.target.value)}
           autoFocus
           onKeyDown={(event) => {

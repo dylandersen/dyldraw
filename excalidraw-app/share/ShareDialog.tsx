@@ -100,6 +100,7 @@ const ActiveRoomDialog = ({
         defaultValue={collabAPI.getUsername()}
         placeholder="Your name"
         label="Your name"
+        inputProps={{ enterKeyHint: "done" }}
         onChange={collabAPI.setUsername}
         onKeyDown={(event) => event.key === KEYS.ENTER && handleClose()}
       />

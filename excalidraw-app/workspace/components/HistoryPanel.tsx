@@ -86,6 +86,8 @@ const HistoryPanel = () => {
           placeholder="Name this version"
           aria-label="Name this version"
           maxLength={80}
+          autoComplete="off"
+          enterKeyHint="done"
           onChange={(event) => setLabel(event.target.value)}
           onKeyDown={(event) => {
             event.stopPropagation();

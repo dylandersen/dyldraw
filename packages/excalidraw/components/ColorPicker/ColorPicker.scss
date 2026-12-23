@@ -82,6 +82,10 @@
       }
     }
 
+    @include pressable(0.92);
+    // the color itself changes at once
+    transition-property: transform;
+
     .color-picker__button-outline {
       display: flex;
       align-items: center;

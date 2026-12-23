@@ -90,6 +90,8 @@ export const AccountButton = () => {
             className="dd-input"
             value={deviceName}
             maxLength={40}
+            autoComplete="off"
+            enterKeyHint="done"
             placeholder={getDeviceLabel()}
             onChange={(event) => setName(event.target.value)}
             onBlur={() => {

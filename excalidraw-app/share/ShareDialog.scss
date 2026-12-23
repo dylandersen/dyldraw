@@ -7,7 +7,7 @@
     gap: 1.5rem;
 
     @include isMobile {
-      height: calc(100vh - 5rem);
+      height: calc(100dvh - 5rem - var(--sat, 0px) - var(--sab, 0px));
     }
 
     h3 {

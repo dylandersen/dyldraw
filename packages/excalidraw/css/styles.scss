@@ -57,6 +57,32 @@ body.excalidraw-cursor-resize * {
     font-size: 0.8333rem;
   }
 
+  // holding one down isn't meant to select or copy what it says
+  button,
+  label,
+  [role="button"],
+  [role="tab"],
+  [role^="menuitem"] {
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  // Safari shows the focus on what a dialog gives it to, even after a tap. It's
+  // for the keyboard, and comes back with the first key.
+  :root[data-input="pointer"] & button {
+    --focus-highlight-color: transparent;
+  }
+
+  // iOS zooms in on a field with smaller text, and doesn't zoom out after.
+  // Text on the canvas is as large as it was drawn.
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea:not(.excalidraw-wysiwyg) {
+      font-size: max(16px, 1rem) !important;
+    }
+  }
+
   button,
   label {
     @include buttonNoHighlight;
@@ -276,7 +302,8 @@ body.excalidraw-cursor-resize * {
     // account for margins
     width: calc(100% - 28px);
     max-width: 450px;
-    bottom: 0;
+    // together with its margin, clear of the line to swipe up on
+    bottom: max(0px, calc(var(--sab, 0px) - 0.5rem));
     left: 50%;
     transform: translateX(-50%);
     --bar-padding: calc(4 * var(--space-factor));
@@ -414,14 +441,14 @@ body.excalidraw-cursor-resize * {
 
   .App-menu_bottom {
     position: absolute;
-    bottom: 1rem;
+    bottom: max(1rem, var(--sab, 0px));
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
     cursor: default;
     pointer-events: none !important;
     box-sizing: border-box;
-    padding: 0 1rem;
+    padding: 0 max(1rem, var(--sar, 0px)) 0 max(1rem, var(--sal, 0px));
 
     &--transition-left {
       section {
@@ -454,6 +481,7 @@ body.excalidraw-cursor-resize * {
 
   .App-menu__left {
     overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 0.75rem;
     width: 12.5rem;
     box-sizing: border-box;
@@ -570,7 +598,7 @@ body.excalidraw-cursor-resize * {
       display: none;
     }
     .scroll-back-to-content {
-      bottom: calc(100px + var(--sab, 0));
+      bottom: 100px;
       z-index: -1;
     }
   }
@@ -777,7 +805,7 @@ body.excalidraw-cursor-resize * {
 }
 
 .ErrorSplash.excalidraw {
-  min-height: 100vh;
+  min-height: 100dvh;
   padding: 20px 0;
   overflow: auto;
   display: flex;

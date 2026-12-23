@@ -16,6 +16,7 @@
   }
 
   .Dialog__close {
+    @include pressable(0.94);
     @include tap-area(0.625rem);
 
     color: var(--color-gray-60);

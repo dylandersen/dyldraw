@@ -7,19 +7,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
-    <script>
-      // Keeps iOS from zooming in on small text fields. Unlike elsewhere, it
-      // doesn't stop anyone from zooming in there.
-      if (
-        /iPad|iPhone|iPod/.test(navigator.platform) ||
-        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
-      ) {
-        document.querySelector('meta[name="viewport"]').content +=
-          ", maximum-scale=1";
-      }
-    </script>
     <meta name="referrer" content="origin" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <!-- until the board is there, see pageColor.ts -->
     <meta
       name="theme-color"
       content="#ffffff"
@@ -33,7 +23,7 @@
     <meta name="application-name" content="Dyldraw" />
     <meta name="apple-mobile-web-app-title" content="Dyldraw" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="msapplication-TileColor" content="#121212" />
     <meta
       name="msapplication-TileImage"
@@ -135,11 +125,13 @@
     <script>
       try {
         function setTheme(theme) {
-          if (theme === "dark") {
-            document.documentElement.classList.add("dark");
-          } else {
-            document.documentElement.classList.remove("dark");
-          }
+          const isDark = theme === "dark";
+          document.documentElement.classList.toggle("dark", isDark);
+          document
+            .querySelectorAll('meta[name="theme-color"]')
+            .forEach((meta) => {
+              meta.content = isDark ? "#121212" : "#ffffff";
+            });
         }
 
         function getTheme() {
@@ -231,6 +223,13 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
+        /* pulling down on a menu or a dialog isn't meant to reload the page */
+        overscroll-behavior: none;
+      }
+
+      html {
+        /* what can be tapped shows it in its own way */
+        -webkit-tap-highlight-color: transparent;
       }
 
       .visually-hidden {
@@ -253,7 +252,7 @@
         user-select: none;
       }
 
-      @media screen and (min-width: 1200px) {
+      @media (hover: hover) and (pointer: fine) {
         #root {
           -webkit-touch-callout: default;
           -webkit-user-select: auto;

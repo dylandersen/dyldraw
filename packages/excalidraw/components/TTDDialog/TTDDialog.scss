@@ -22,11 +22,11 @@ $fullScreenModalBreakpoint: 600px;
 
     .Modal__content {
       max-height: 100%;
-      min-height: 95vh;
+      min-height: 95dvh;
       height: 100%;
 
       @media screen and (min-width: $verticalBreakpoint) {
-        max-height: min(950px, calc(100vh - 4rem));
+        max-height: min(950px, calc(100dvh - 4rem));
         height: 100%;
         min-height: unset;
       }
@@ -128,9 +128,10 @@ $fullScreenModalBreakpoint: 600px;
       padding-inline: 0.5rem !important;
       padding-top: 0.5rem;
       padding-bottom: 0.5rem;
-      max-height: min(400px, 70vh);
+      max-height: min(400px, 70dvh);
       height: fit-content;
       overflow-y: auto;
+      overscroll-behavior: contain;
       box-shadow: var(--shadow-island);
       border-radius: var(--border-radius-lg);
       background-color: var(--island-bg-color-alt);
@@ -624,7 +625,11 @@ $fullScreenModalBreakpoint: 600px;
       align-items: center;
       justify-content: center;
       background: transparent;
-      visibility: hidden;
+
+      // nothing brings it back on a touch screen
+      @media (hover: hover) and (pointer: fine) {
+        visibility: hidden;
+      }
 
       &:hover {
         color: var(--color-danger);

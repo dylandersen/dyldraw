@@ -21,6 +21,10 @@ export const QuickSearch = React.forwardRef<HTMLInputElement, QuickSearchProps>(
           className="QuickSearch__input"
           type="text"
           placeholder={placeholder}
+          autoCapitalize="off"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="search"
           onChange={(e) => onChange(e.target.value.trim().toLowerCase())}
         />
       </div>

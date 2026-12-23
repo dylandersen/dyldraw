@@ -355,6 +355,11 @@ export const SearchMenu = () => {
           value={inputValue}
           ref={searchInputRef}
           placeholder={t("search.placeholder")}
+          inputProps={{
+            autoCapitalize: "off",
+            autoCorrect: "off",
+            enterKeyHint: "search",
+          }}
           icon={searchIcon}
           onChange={(value) => {
             setInputValue(value);

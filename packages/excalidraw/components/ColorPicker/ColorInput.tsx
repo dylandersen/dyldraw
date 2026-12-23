@@ -74,6 +74,9 @@ export const ColorInput = ({
         ref={activeSection === "hex" ? inputRef : undefined}
         style={{ border: 0, padding: 0 }}
         spellCheck={false}
+        autoCapitalize="off"
+        autoCorrect="off"
+        enterKeyHint="done"
         className="color-picker-input"
         aria-label={label}
         onChange={(event) => {
@@ -90,6 +93,12 @@ export const ColorInput = ({
             return;
           } else if (event.key === KEYS.ESCAPE) {
             eyeDropperTriggerRef.current?.focus();
+          } else if (
+            event.key === KEYS.ENTER &&
+            editorInterface.isTouchScreen
+          ) {
+            // puts the keyboard away
+            event.currentTarget.blur();
           }
           event.stopPropagation();
         }}

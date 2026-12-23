@@ -153,7 +153,8 @@ describe("RoomSocket", () => {
     await settle(5);
     expect(room.messages.size).toBe(3);
     const [[received]] = b.take("client-broadcast");
-    expect(new Uint8Array(received)).toEqual(data);
+    // all at once: number by number takes seconds on a busy computer
+    expect(Buffer.from(received).equals(Buffer.from(data))).toBe(true);
   });
 
   it("sends cursors at a limited rate, and not to an empty room", async () => {
