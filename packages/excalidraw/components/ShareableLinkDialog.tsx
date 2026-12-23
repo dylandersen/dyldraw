@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 
 import { copyTextToSystemClipboard } from "../clipboard";
 import { useCopyStatus } from "../hooks/useCopiedIndicator";
@@ -24,29 +24,19 @@ export const ShareableLinkDialog = ({
   setErrorMessage,
 }: ShareableLinkDialogProps) => {
   const { t } = useI18n();
-  const [, setJustCopied] = useState(false);
-  const timerRef = useRef<number>(0);
   const ref = useRef<HTMLInputElement>(null);
+  const { onCopy, copyStatus } = useCopyStatus();
 
-  const copyRoomLink = async () => {
+  const copyLink = async () => {
     try {
       await copyTextToSystemClipboard(link);
+      onCopy();
     } catch (e) {
-      setErrorMessage(t("errors.copyToSystemClipboardFailed"));
+      setErrorMessage(t("errors.copyLinkFailed"));
+      // ready to be copied by hand
+      ref.current?.select();
     }
-    setJustCopied(true);
-
-    if (timerRef.current) {
-      window.clearTimeout(timerRef.current);
-    }
-
-    timerRef.current = window.setTimeout(() => {
-      setJustCopied(false);
-    }, 3000);
-
-    ref.current?.select();
   };
-  const { onCopy, copyStatus } = useCopyStatus();
   return (
     <Dialog
       onCloseRequest={onCloseRequest}
@@ -70,11 +60,11 @@ export const ShareableLinkDialog = ({
             label={t("buttons.copyLink")}
             icon={copyIcon}
             status={copyStatus}
-            onClick={() => {
-              onCopy();
-              copyRoomLink();
-            }}
+            onClick={() => void copyLink()}
           />
+          <span role="status" className="visually-hidden">
+            {copyStatus && t("toast.copyToClipboard")}
+          </span>
         </div>
         <div className="ShareableLinkDialog__description">
           🔒 {t("alerts.uploadedSecurly")}

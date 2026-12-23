@@ -1080,6 +1080,13 @@ export function addEventListener<K extends keyof FontFaceSetEventMap>(
   listener: (this: FontFaceSet, ev: FontFaceSetEventMap[K]) => any,
   options?: boolean | AddEventListenerOptions,
 ): UnsubscribeCallback;
+// VisualViewport (what's visible of the page while it's magnified)
+export function addEventListener(
+  target: VisualViewport | null,
+  type: "resize" | "scroll",
+  listener: (ev: Event) => any,
+  options?: boolean | AddEventListenerOptions,
+): UnsubscribeCallback;
 // HTMLElement / mix
 export function addEventListener<K extends keyof HTMLElementEventMap>(
   target:
@@ -1103,6 +1110,7 @@ export function addEventListener(
     | Document
     | (Window & typeof globalThis)
     | FontFaceSet
+    | VisualViewport
     | HTMLElement
     | undefined
     | null

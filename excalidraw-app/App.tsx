@@ -84,6 +84,7 @@ import { replaceDialogAtom } from "./features/ReplaceDialogState";
 import { excalidrawAPIAtom } from "./features/api";
 import { useCommands } from "./features/commands";
 import { openSceneAsBoard } from "./features/files";
+import { getFormFactor } from "./features/formFactor";
 import { useAppShortcuts } from "./features/shortcuts";
 import { presentationAtom } from "./features/slides";
 import { ShareDialog, shareDialogStateAtom } from "./share/ShareDialog";
@@ -313,6 +314,7 @@ const ExcalidrawWrapper = () => {
   const uiOptions = useMemo(
     () => ({
       ...UI_OPTIONS,
+      getFormFactor,
       canvasActions: {
         ...UI_OPTIONS.canvasActions,
         export: { onExportToBackend },

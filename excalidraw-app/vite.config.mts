@@ -154,6 +154,8 @@ export default defineConfig(({ mode }) => {
       ViteEjsPlugin(),
       VitePWA({
         registerType: "autoUpdate",
+        // the pictures on the screens that also show up without a connection
+        includeAssets: ["logo.webp", "mascot*.webp"],
         devOptions: {
           /* set this flag to true to enable in Development mode */
           enabled: envVars.VITE_APP_ENABLE_PWA === "true",

@@ -29,7 +29,8 @@
   // ---------------------------------------------------------------------------
 
   .welcome-screen-decor-hint {
-    @media (max-height: 780px) {
+    // it would run into what's below it
+    @media (max-height: 52em) {
       display: none !important;
     }
 

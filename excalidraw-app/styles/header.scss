@@ -1,5 +1,15 @@
+// Where there's little room, the status is only an icon. If nothing is being
+// saved, that comes before the name.
+@mixin quietSyncStatus {
+  .sync-status:not(.sync-status--blocked) .sync-status__label,
+  &:has(.sync-status--blocked) .board-header__name {
+    display: none;
+  }
+}
+
 .excalidraw {
   .excalidraw-ui-top-right {
+    flex: none;
     align-items: center;
 
     .collab-button {
@@ -26,7 +36,8 @@
     padding: 0 0.25rem;
     margin-inline-start: 0.5rem;
     box-sizing: border-box;
-    border-radius: var(--border-radius-lg);
+    // its buttons' corners and the gap around them
+    border-radius: calc(var(--border-radius-md) + 0.25rem);
     background: var(--island-bg-color);
     box-shadow: 0 0 0 1px var(--color-border-outline-variant);
     pointer-events: var(--ui-pointerEvents);
@@ -64,12 +75,28 @@
     }
   }
 
+  // the name gives way if there's too little room, and nothing else
+  .App-menu_top__left,
+  .App-menu_top__canvas-actions,
+  .excalidraw-ui-top-left {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .App-menu_top__canvas-actions > *:not(.board-header),
+  .excalidraw-ui-top-left > *:not(.board-header),
+  .board-header__boards,
+  .board-header .sync-status {
+    flex: none;
+  }
+
   .board-header__boards {
     padding: 0 0.375rem;
   }
 
   .board-header .board-header__name {
     display: block;
+    min-width: 0;
     max-width: 14rem;
     padding: 0 0.375rem;
     overflow: hidden;
@@ -77,19 +104,37 @@
     white-space: nowrap;
   }
 
+  .board-header__field {
+    display: grid;
+    min-width: 3rem;
+    max-width: 14rem;
+    font: 600 0.875rem/1 var(--ui-font);
+
+    &::after {
+      content: attr(data-text);
+      visibility: hidden;
+      height: 0;
+      padding: 0 0.375rem;
+      overflow: hidden;
+      white-space: pre;
+    }
+  }
+
   .board-header .board-header__input {
-    width: 14rem;
+    grid-area: 1 / 1;
+    width: 100%;
+    min-width: 0;
     padding: 0 0.375rem;
     background: var(--color-surface-high);
     outline: 2px solid var(--color-fur);
   }
 
-  .board-header .sync-status {
+  .board-header button.sync-status {
     --button-bg: none;
     width: auto;
     gap: 0.375rem;
     padding: 0 0.375rem;
-    color: var(--color-gray-60);
+    color: var(--color-gray-70);
     font-weight: 400;
     white-space: nowrap;
 
@@ -100,7 +145,7 @@
     &--offline,
     &--error,
     &--blocked {
-      color: #a35200;
+      color: var(--color-attention);
       font-weight: 600;
     }
 
@@ -115,14 +160,10 @@
     }
   }
 
-  &.theme--dark .board-header .sync-status {
+  &.theme--dark
+    .board-header
+    button.sync-status:not(.sync-status--offline, .sync-status--error, .sync-status--blocked) {
     color: var(--color-gray-40);
-
-    &--offline,
-    &--error,
-    &--blocked {
-      color: var(--color-accent);
-    }
   }
 
   @keyframes sync-pulse {
@@ -160,23 +201,26 @@
       max-width: 7.5rem !important;
     }
 
+    .board-header__field {
+      max-width: 9rem;
+      font-size: 1rem;
+    }
+
     .board-header__input {
-      width: 9rem !important;
       font-size: 1rem !important;
     }
 
-    .sync-status__label {
-      display: none;
-    }
+    @include quietSyncStatus;
   }
 
-  @media (max-width: 1180px) {
-    .board-header .board-header__name {
+  .App-menu_top[data-room="some"] {
+    .board-header .board-header__name,
+    .board-header__field {
       max-width: 8rem;
     }
 
-    .board-header .sync-status__label {
-      display: none;
+    .board-header {
+      @include quietSyncStatus;
     }
   }
 
@@ -231,10 +275,6 @@
       align-items: center;
       gap: 0.5rem;
       padding: 0.25rem 0;
-
-      &.idle {
-        opacity: 0.6;
-      }
     }
 
     svg {
@@ -249,7 +289,7 @@
     }
 
     small {
-      color: var(--color-gray-60);
+      color: var(--color-gray-70);
       font-size: 0.8125rem;
     }
   }

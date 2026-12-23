@@ -24,6 +24,7 @@ import { TunnelsContext, useInitializeTunnels } from "../context/tunnels";
 import { UIAppStateContext } from "../context/ui-appState";
 import { useAtom, useAtomValue } from "../editor-jotai";
 
+import { useRoom } from "../hooks/useRoom";
 import { t } from "../i18n";
 import { calculateScrollCenter } from "../scene";
 
@@ -104,6 +105,12 @@ const TTDDialog = lazy(() =>
   import("./TTDDialog/TTDDialog").then(({ TTDDialog }) => ({
     default: TTDDialog,
   })),
+);
+
+const TopMenu = ({ children }: { children: React.ReactNode }) => (
+  <div ref={useRoom<HTMLDivElement>()} className="App-menu App-menu_top">
+    {children}
+  </div>
 );
 
 const DefaultMainMenu: React.FC<{
@@ -306,7 +313,7 @@ const LayerUI = ({
 
     return (
       <FixedSideContainer side="top">
-        <div className="App-menu App-menu_top">
+        <TopMenu>
           <Stack.Col
             gap={spacing.menuTopGap}
             className={clsx("App-menu_top__left")}
@@ -436,7 +443,7 @@ const LayerUI = ({
               />
             )}
           </div>
-        </div>
+        </TopMenu>
       </FixedSideContainer>
     );
   };

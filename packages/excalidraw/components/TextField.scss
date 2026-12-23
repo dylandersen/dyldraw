@@ -6,14 +6,14 @@
   --ExcTextField--background: var(--color-surface-low);
   --ExcTextField--readonly--background: var(--color-surface-high);
   --ExcTextField--readonly--color: var(--color-on-surface);
-  --ExcTextField--border: var(--color-gray-20);
+  --ExcTextField--border: var(--input-border-color);
   --ExcTextField--readonly--border: var(--color-border-outline-variant);
   --ExcTextField--border-hover: var(--color-brand-hover);
   --ExcTextField--border-active: var(--color-brand-active);
-  --ExcTextField--placeholder: var(--color-border-outline-variant);
+  --ExcTextField--placeholder: var(--color-gray-70);
 
   &.theme--dark {
-    --ExcTextField--border: var(--color-border-outline-variant);
+    --ExcTextField--placeholder: var(--color-gray-40);
   }
 
   .ExcTextField {

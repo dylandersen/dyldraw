@@ -4,6 +4,16 @@
       height: min(48rem, 100%);
     }
 
+    // what has the focus isn't under the tabs, or under what just happened
+    &.Dialog--fullscreen,
+    .Modal__content {
+      scroll-padding-top: 9.5rem;
+
+      &:has(.boards-dialog__notice p) {
+        scroll-padding-bottom: 5rem;
+      }
+    }
+
     .Island {
       display: flex;
       flex-direction: column;
@@ -66,9 +76,9 @@
       padding: 0.25rem 0.25rem 0.25rem 1rem;
       box-sizing: border-box;
       border-radius: 10px;
-      background: #17263a;
+      background: var(--notice-bg-color);
       box-shadow: 0 6px 20px rgb(13 26 43 / 24%);
-      color: #fff;
+      color: var(--notice-text-color);
       font-size: 0.9375rem;
       pointer-events: auto;
 
@@ -98,7 +108,7 @@
       border: 0;
       border-radius: var(--border-radius-md);
       background: none;
-      color: #fff;
+      color: var(--notice-text-color);
       font: 700 0.9375rem/1 var(--ui-font);
       text-decoration: underline;
       text-underline-offset: 3px;
@@ -111,7 +121,7 @@
       }
 
       &:focus-visible {
-        outline-color: #fff !important;
+        outline-color: var(--notice-text-color) !important;
       }
 
       @media (pointer: coarse) {
@@ -136,6 +146,7 @@
       color: var(--color-gray-60);
       font: 700 1.375rem/1.2 var(--title-font);
       letter-spacing: -0.015em;
+      white-space: nowrap;
       cursor: pointer;
 
       @media (hover: hover) {
@@ -184,9 +195,10 @@
       background: none;
       color: var(--color-on-surface);
       font: 400 0.9375rem var(--ui-font);
+      text-overflow: ellipsis;
 
       &::placeholder {
-        color: var(--color-gray-60);
+        color: var(--color-gray-70);
       }
     }
   }
@@ -194,7 +206,7 @@
   .boards-dialog__sorting {
     height: var(--lg-button-size);
     padding: 0 0.5rem;
-    border: 1px solid var(--color-border-outline-variant);
+    border: 1px solid var(--input-border-color);
     border-radius: var(--border-radius-lg);
     background: var(--island-bg-color);
     color: var(--color-on-surface);
@@ -223,10 +235,45 @@
 
   .boards-dialog__empty {
     max-width: 24rem;
-    margin: 4rem auto;
+    margin: 2.5rem auto;
     text-align: center;
     line-height: 1.5;
     color: var(--color-gray-60);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    p {
+      margin: 0 0 1rem;
+    }
+
+    .mascot-pose {
+      margin-bottom: 0.75rem;
+    }
+
+    // with a phone's keyboard up, the words matter more
+    @media (max-height: 30em) {
+      margin-top: 1rem;
+
+      .mascot-pose {
+        display: none;
+      }
+    }
+  }
+
+  .boards-dialog__missing {
+    margin: 0;
+    color: var(--color-attention);
+    font-size: 0.875rem;
+    line-height: 1.4;
+
+    &:not(:empty) {
+      margin-bottom: 1rem;
+    }
+  }
+
+  // for the parts that the browser draws, like the cross that clears the search
+  &.theme--dark .boards-dialog__search input {
+    color-scheme: dark;
   }
 
   &.theme--dark .boards-dialog__empty {
@@ -249,6 +296,11 @@
     padding: var(--outline-room);
     content-visibility: auto;
     contain-intrinsic-size: auto 13rem;
+
+    // it would also be what the menu is placed from, instead of the window
+    &:has(.dropdown-menu) {
+      content-visibility: visible;
+    }
   }
 
   .board-card__open {
@@ -320,6 +372,20 @@
       color: var(--color-gray-60);
       font-size: 0.8125rem;
     }
+
+    // over the name, with the text in the same place
+    .dd-input {
+      width: calc(100% - 1.75rem);
+      height: 1.5rem;
+      margin: calc((1.3 * 0.9375rem - 1.5rem) / 2) -0.25rem;
+      padding: 0 calc(0.25rem - 1px);
+      border-radius: var(--border-radius-md);
+      font-weight: 600;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
   }
 
   &.theme--dark .board-card__info small {
@@ -373,17 +439,16 @@
         transition: opacity 120ms ease, transform 140ms $ease-out;
       }
 
-      &:focus-visible {
-        opacity: 1;
-      }
-
-      &:hover {
-        background: var(--color-surface-high);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-surface-high);
+        }
       }
     }
   }
 
   .board-card:hover .dropdown-menu-button,
+  .board-card:has(:focus-visible) .dropdown-menu-button,
   .board-card--menu-open .dropdown-menu-button {
     opacity: 1;
   }
@@ -437,7 +502,13 @@
       }
 
       .boards-dialog__tabs {
+        gap: 0.75rem;
         width: calc(100% - 3rem);
+
+        button {
+          // all three and a count fit next to the button to close it
+          font-size: min(1.375rem, 5.2vw);
+        }
       }
 
       .boards-dialog__search {

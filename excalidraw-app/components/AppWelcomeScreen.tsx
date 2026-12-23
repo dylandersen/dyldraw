@@ -55,7 +55,7 @@ export const AppWelcomeScreen = React.memo(() => {
             shortcut={getShortcutKey("CtrlOrCmd+O")}
             onSelect={() => showBoards()}
           >
-            Your boards
+            All boards
           </WelcomeScreen.Center.MenuItem>
         </WelcomeScreen.Center.Menu>
       </WelcomeScreen.Center>

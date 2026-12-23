@@ -48,6 +48,9 @@ Always use the variable, never the hex. Both themes come for free that way.
 | `--color-fur` | `#2784b8` | `#6cc3ec` | Focus outlines and the account circle. Too light for text on white |
 | `--color-stripe` | `#7f51c6` | `#b592ee` | Rare second accent |
 | `--color-danger-readable` | `#c93a35` | `#ffa8a5` | Text and border of a button that ends or deletes something |
+| `--color-attention` | `#a35200` | `#ffb27a` | Something isn't syncing or couldn't load. Always with words |
+| `--input-border-color` | `#8290a4` | `#677588` | The edge of a field, which has to be seen to be found |
+| `--notice-bg-color` / `--notice-text-color` | `#17263a` / `#fff` | the same | Messages that float over everything |
 | `--island-bg-color` | `#ffffff` | `#121b26` | Bars, menus, dialogs |
 | `--color-surface-low` | `#e3ebf4` | `#101822` | Soft buttons |
 | `--color-surface-high` | `#edf3f8` | `#1b2633` | Hover |
@@ -76,7 +79,8 @@ Always use the variable, never the hex. Both themes come for free that way.
 
 - Controls sit at the edges and float over the canvas. The middle belongs to the drawing.
 - 16px from the edge of the window, 12px on phones. Gaps step 4, 8, 12, 16, 24.
-- Corners: 8px for controls, 6px for small ones, 10px for cards, 12px for dialogs.
+- Corners: 8px for controls, 6px for small ones, 10px for cards, 12px for dialogs. Where one sits close inside another, the outer corner is the inner one plus the gap, so the toolbar is rounder than its buttons.
+- The toolbar stays where it is, whatever the board is called. When there isn't room for everything next to it, the sync status goes down to its icon first, and then the toolbar gets a row of its own. That goes by the room there is (`data-room`, from `useRoom`), not by the window: a docked sidebar and larger text take some too.
 - A border does the separating. Shadows are only for what floats over other content.
 - One main button in view at a time. While "Sign in" is shown, "Share" is outlined. In a dialog, one filled button and the rest outlined.
 - A dialog that offers choices puts what each one does on the left and its button on the right, with a line in between. On phones the button goes below.
@@ -86,6 +90,7 @@ Always use the variable, never the hex. Both themes come for free that way.
 The monster and its **yellow glasses**. The glasses are the accent color, and the reason it means "what I'm looking at".
 
 - `mascot.webp` is the full figure, for people who already know the app: the empty canvas once signed in, the sign-in dialog. 84 to 132px tall.
+- `mascot-trash.webp`, `mascot-search.webp` and `mascot-broken.webp` are for screens that would otherwise be empty: the empty trash, a search without results, the page after a crash. 132px, above the words, and only where there's nothing else to look at (`MascotPose`). What it does fits what happened, and it's never the only one saying it.
 - `logo.webp` is the face, up to 32px.
 - The sketched monster (`TwoDevices.tsx`) is what somebody would really draw here. It's made of the app's own strokes and is only for pictures that explain something.
 - Don't recolor the glasses, and don't put another monster next to the first.
@@ -114,7 +119,12 @@ The example is always the same: **someone draws glasses on the monster on their 
 | `.ShareDialog__option` | `share/ShareDialog.scss` | Title, one or two sentences, one button |
 | Board card | `styles/boards.scss` | The current board has the yellow ring |
 
-Every control has a hover (only where there's a real pointer), a pressed, a focus and a disabled state.
+Every control has a hover (only where there's a real pointer), a pressed, a focus and a disabled state. What's selected has an outline as well as the yellow.
+
+- What was pressed stays under the pointer and keeps the focus. Messages go below the button, and a label that changes doesn't move its neighbors.
+- "Copied" is only said once it's true. If the browser refuses, the link is selected and the message says how to copy it.
+- A name is edited where it stands, at the same size.
+- A name that's cut off has its full text in a tooltip.
 
 ## Motion
 
@@ -124,7 +134,8 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 - What's opened with a shortcut is just there.
 - Popovers grow from their button, dialogs from the middle.
 - Nothing moves on its own while somebody draws.
-- With reduced motion, fades stay and movement goes.
+- With reduced motion, fades stay and movement goes. What's pressed dims instead of shrinking.
+- Switching between light and dark is instant. Each part fading at its own speed looks broken.
 
 ## Accessibility
 
@@ -136,7 +147,8 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 - Fingers get about 44px, even if what's drawn is smaller: `@include tap-area` adds the rest without moving anything. Buttons and inputs of our own are 44px tall on touch screens.
 - What a hover, a double click or a drag does can also be done with a tap and from the keyboard.
 - Moving something to the trash says so and offers Undo. Only what can't be undone asks first.
-- Pinching the page is off, because it belongs to the canvas: someone zoomed in on the page couldn't get back out over it.
+- The page can always be magnified. Two fingers on the canvas zoom the drawing, and anywhere else they zoom the page. While the page is magnified they do that on the canvas too, so there's a way back out.
+- Sizes that decide what fits are in `em` or `rem`, so they hold with larger text.
 - Color never carries a message alone. Sync status has an icon and words.
 - Pictures that explain have a text description. The mascot is decoration and has an empty one.
 
@@ -166,7 +178,7 @@ Every control has a hover (only where there's a real pointer), a pressed, a focu
 | Boards | `excalidraw-app/styles/boards.scss` |
 | Share dialog | `excalidraw-app/share/` |
 | Editor wording | `packages/excalidraw/locales/en.json` |
-| Mascot | `public/mascot.webp`, `public/logo.webp` |
+| Mascot | `public/mascot.webp`, `public/mascot-*.webp`, `public/logo.webp` |
 
 ## References
 

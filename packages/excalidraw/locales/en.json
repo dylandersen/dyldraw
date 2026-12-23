@@ -56,7 +56,7 @@
     "arrowtype_elbowed": "Elbow arrow",
     "fontSize": "Font size",
     "fontFamily": "Font family",
-    "addWatermark": "Add \"Made with Dyldraw\"",
+    "addWatermark": "Add “Made with Dyldraw”",
     "handDrawn": "Hand-drawn",
     "normal": "Normal",
     "code": "Code",
@@ -86,7 +86,7 @@
     "layers": "Layers",
     "actions": "Actions",
     "language": "Language",
-    "liveCollaboration": "Draw together...",
+    "liveCollaboration": "Draw together…",
     "duplicateSelection": "Duplicate",
     "untitled": "Untitled",
     "name": "Name",
@@ -181,30 +181,30 @@
     "notFound": "Linked object wasn't found on canvas."
   },
   "library": {
-    "noItems": "No items added yet...",
+    "noItems": "No items added yet",
     "hint_emptyLibrary": "Select an item on canvas to add it here, or install a library from the public repository, below.",
     "hint_emptyPrivateLibrary": "Select an item on canvas to add it here.",
     "search": {
       "inputPlaceholder": "Search library",
       "heading": "Library matches",
-      "noResults": "No matching items found...",
+      "noResults": "No matching items found",
       "clearSearch": "Clear search"
     }
   },
   "search": {
     "title": "Find on canvas",
-    "noMatch": "No matches found...",
+    "noMatch": "No matches found",
     "singleResult": "result",
     "multipleResults": "results",
-    "placeholder": "Find text on canvas...",
+    "placeholder": "Find text on canvas…",
     "frames": "Frames",
     "texts": "Texts"
   },
   "buttons": {
     "clearReset": "Reset the canvas",
     "exportJSON": "Export to file",
-    "exportImage": "Export image...",
-    "export": "Save to...",
+    "exportImage": "Export image…",
+    "export": "Save to…",
     "copyToClipboard": "Copy to clipboard",
     "copyLink": "Copy link",
     "save": "Save to current file",
@@ -267,7 +267,7 @@
   },
   "errors": {
     "unsupportedFileType": "Unsupported file type.",
-    "imageInsertError": "Couldn't insert image. Try again later...",
+    "imageInsertError": "Couldn't insert image. Try again later…",
     "fileTooBig": "File is too big. Maximum allowed size is {{maxSize}}.",
     "svgImageInsertError": "Couldn't insert SVG image. The SVG markup looks invalid.",
     "failedToFetchImage": "Failed to fetch image.",
@@ -290,7 +290,8 @@
     },
     "asyncPasteFailedOnRead": "Couldn't paste (couldn't read from system clipboard).",
     "asyncPasteFailedOnParse": "Couldn't paste.",
-    "copyToSystemClipboardFailed": "Couldn't copy to clipboard."
+    "copyToSystemClipboardFailed": "Couldn't copy to clipboard.",
+    "copyLinkFailed": "This browser didn't allow copying. Select the link and copy it yourself."
   },
   "toolBar": {
     "selection": "Selection",
@@ -363,7 +364,7 @@
     "createFlowchart": "{{shortcut}} to create a flowchart",
     "deepBoxSelect": "Hold {{shortcut}} to deep select, and to prevent dragging",
     "eraserRevert": "Hold {{shortcut}} to revert the elements marked for deletion",
-    "firefox_clipboard_write": "This feature can likely be enabled by setting the \"dom.events.asyncClipboard.clipboardItem\" flag to \"true\". To change the browser flags in Firefox, visit the \"about:config\" page.",
+    "firefox_clipboard_write": "This feature can likely be enabled by setting the “dom.events.asyncClipboard.clipboardItem” flag to “true”. To change the browser flags in Firefox, visit the “about:config” page.",
     "disableSnapping": "Hold {{shortcut}} to disable snapping",
     "enterCropEditor": "Double click the image or press {{shortcut}} to crop the image",
     "leaveCropEditor": "Click outside the image or press {{shortcut_1}} or {{shortcut_2}} to finish cropping"
@@ -406,7 +407,7 @@
     "link_button": "Get a link",
     "excalidrawplus_description": "Save the scene to your Dyldraw+ workspace.",
     "excalidrawplus_button": "Export",
-    "excalidrawplus_exportError": "Couldn't export to Dyldraw+ at this moment..."
+    "excalidrawplus_exportError": "Couldn't export to Dyldraw+ at this moment…"
   },
   "helpDialog": {
     "boards": "Boards and slides",
@@ -570,10 +571,10 @@
       "center_heading_line2": "Browser storage can be cleared unexpectedly.",
       "center_heading_line3": "Save your work to a file regularly to avoid losing it.",
       "center_heading_plus": "Did you want to go to the Dyldraw+ instead?",
-      "menuHint": "Export, preferences, languages, ..."
+      "menuHint": "Export, preferences, languages, …"
     },
     "defaults": {
-      "menuHint": "Export, preferences, and more...",
+      "menuHint": "Export, preferences, and more…",
       "center_heading": "Diagrams. Made. Simple.",
       "toolbarHint": "Pick a tool and start drawing",
       "helpHint": "Shortcuts & help"
@@ -625,15 +626,15 @@
     "syntax": "Mermaid Syntax",
     "preview": "Preview",
     "label": "Mermaid",
-    "inputPlaceholder": "Write Mermaid diagram defintion here..."
+    "inputPlaceholder": "Write Mermaid diagram definition here…"
   },
   "ttd": {
     "error": "Error!"
   },
   "chat": {
-    "inputPlaceholder": "Start typing your diagram idea here... ({{shortcut}} for new line)",
-    "inputPlaceholderWithMessages": "Continue refining your diagram...",
-    "generating": "Generating...",
+    "inputPlaceholder": "Start typing your diagram idea here… ({{shortcut}} for new line)",
+    "inputPlaceholderWithMessages": "Continue refining your diagram…",
+    "generating": "Generating…",
     "rateLimitRemaining": "{{count}} requests left today",
     "role": {
       "user": "You",
@@ -709,9 +710,9 @@
     "recents": "Recently used",
     "search": {
       "placeholder": "Search menus, commands, and discover hidden gems",
-      "noMatch": "No matching commands..."
+      "noMatch": "No matching commands"
     },
-    "itemNotAvailable": "Command is not available...",
+    "itemNotAvailable": "Command is not available…",
     "shortcutHint": "For Command palette, use {{shortcut}}"
   },
   "keys": {

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 const TIMEOUT = 2000;
 
@@ -14,6 +14,8 @@ export const useCopyStatus = () => {
       setCopyStatus(null);
     }, TIMEOUT);
   };
+
+  useEffect(() => () => clearTimeout(timeoutRef.current), []);
 
   const resetCopyStatus = useCallback(() => {
     setCopyStatus(null);

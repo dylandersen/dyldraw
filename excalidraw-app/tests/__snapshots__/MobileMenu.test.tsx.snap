@@ -138,7 +138,7 @@ exports[`Test MobileMenu > should initialize with welcome screen and hide once u
       <div
         class="welcome-screen-menu-item__text"
       >
-        Your boards
+        All boards
       </div>
       <div
         class="welcome-screen-menu-item__shortcut"

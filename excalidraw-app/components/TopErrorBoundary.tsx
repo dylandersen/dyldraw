@@ -1,6 +1,8 @@
 import clsx from "clsx";
 import React from "react";
 
+import { MascotPose } from "./DyldrawLogo";
+
 const ISSUES_URL = "https://github.com/dylandersen/dylDraw/issues/new";
 
 interface TopErrorBoundaryState {
@@ -56,7 +58,7 @@ export class TopErrorBoundary extends React.Component<
           "theme--dark": document.documentElement.classList.contains("dark"),
         })}
       >
-        <img src="/mascot.webp" alt="" width={112} height={112} />
+        <MascotPose pose="broken" />
         <h1>That broke something</h1>
         <p>
           Your drawing is safe. Every change was saved as you made it, so

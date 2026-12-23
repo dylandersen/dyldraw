@@ -23,6 +23,11 @@
   // the same blue, dark enough to read as text
   --color-link: #1f6f9d;
   --color-stripe: #7f51c6;
+  // something needs attention, like drawings that aren't being saved
+  --color-attention: #a35200;
+  // messages that float over the drawing, in both themes
+  --notice-bg-color: #17263a;
+  --notice-text-color: #ffffff;
 
   --button-destructive-bg-color: #{$color-red-1};
   --button-destructive-color: #{$color-red-9};
@@ -39,7 +44,7 @@
   --icon-green-fill-color: #{$color-green-9};
   --default-bg-color: #f3f6fa;
   --input-bg-color: #ffffff;
-  --input-border-color: #cbd8e6;
+  --input-border-color: #8290a4;
   --input-hover-bg-color: #f8fbfe;
   --input-label-color: #5b7087;
   --island-bg-color: #ffffff;
@@ -197,6 +202,7 @@
     --studio-ink-soft: #6f89a6;
 
     --color-accent: #ffc52e;
+    --color-attention: #ffb27a;
     --color-accent-hover: #ffd25c;
     --color-accent-soft: #4b3f1c;
     --color-accent-ink: #1a2230;
@@ -218,7 +224,7 @@
     --icon-green-fill-color: #{$color-green-4};
     --default-bg-color: #0b1118;
     --input-bg-color: #121b26;
-    --input-border-color: #304252;
+    --input-border-color: #677588;
     --input-hover-bg-color: #162130;
     --input-label-color: #a8b8cb;
     --island-bg-color: #121b26;

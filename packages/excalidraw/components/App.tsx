@@ -398,6 +398,7 @@ import {
   setInputMode,
   rememberFocusOrigin,
 } from "../inputMode";
+import { isPagePinch, isPageZoomed, notePageZoom } from "../pageZoom";
 import { editorJotaiStore, type WritableAtom } from "../editor-jotai";
 import { ImageSceneDataError } from "../errors";
 import {
@@ -2363,6 +2364,7 @@ class App extends React.Component<AppProps, AppState> {
     opts: { exportingFrame: ExcalidrawFrameLikeElement | null },
   ) => {
     trackEvent("export", type, "ui");
+    let isDone = true;
     const fileHandle = await exportCanvas(
       type,
       elements,
@@ -2378,6 +2380,7 @@ class App extends React.Component<AppProps, AppState> {
       .catch(muteFSAbortError)
       .catch((error) => {
         console.error(error);
+        isDone = false;
         this.setState({ errorMessage: error.message });
       });
 
@@ -2388,6 +2391,7 @@ class App extends React.Component<AppProps, AppState> {
     ) {
       this.setState({ fileHandle });
     }
+    return isDone;
   };
 
   private magicGenerations = new Map<
@@ -3168,6 +3172,7 @@ class App extends React.Component<AppProps, AppState> {
         passive: true,
       }),
       addEventListener(window, EVENT.FOCUS_IN, rememberFocusOrigin),
+      addEventListener(window.visualViewport, EVENT.RESIZE, notePageZoom),
       addEventListener(window, EVENT.POINTER_DOWN, setInputMode, {
         capture: true,
         passive: true,
@@ -3286,6 +3291,17 @@ class App extends React.Component<AppProps, AppState> {
 
     if (!this.state.showWelcomeScreen && !elements.length) {
       this.setState({ showWelcomeScreen: true });
+    }
+
+    if (prevState.theme !== this.state.theme) {
+      // the new colors are in the DOM, but not on the screen yet
+      const { documentElement } = document;
+      documentElement.setAttribute("data-theme-switching", "");
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() =>
+          documentElement.removeAttribute("data-theme-switching"),
+        ),
+      );
     }
 
     const hasFollowedPersonLeft =
@@ -5521,6 +5537,9 @@ class App extends React.Component<AppProps, AppState> {
 
   // fires only on Safari
   private onGestureStart = withBatchedUpdates((event: GestureEvent) => {
+    if (isPagePinch(event)) {
+      return;
+    }
     event.preventDefault();
 
     // we only want to deselect on touch screens because user may have selected
@@ -5536,6 +5555,9 @@ class App extends React.Component<AppProps, AppState> {
 
   // fires only on Safari
   private onGestureChange = withBatchedUpdates((event: GestureEvent) => {
+    if (isPagePinch(event)) {
+      return;
+    }
     event.preventDefault();
 
     // onGestureChange only has zoom factor but not the center.
@@ -5568,6 +5590,10 @@ class App extends React.Component<AppProps, AppState> {
 
   // fires only on Safari
   private onGestureEnd = withBatchedUpdates((event: GestureEvent) => {
+    if (isPagePinch(event)) {
+      gesture.initialScale = null;
+      return;
+    }
     event.preventDefault();
     // reselect elements only on touch screens (see onGestureStart)
     if (this.isTouchScreenMultiTouchGesture()) {
@@ -7851,7 +7877,7 @@ class App extends React.Component<AppProps, AppState> {
       y: event.clientY,
     });
 
-    if (gesture.pointers.size === 2) {
+    if (gesture.pointers.size === 2 && !isPageZoomed()) {
       gesture.lastCenter = getCenter(gesture.pointers);
       gesture.initialScale = this.state.zoom.value;
       gesture.initialDistance = getDistance(

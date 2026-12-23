@@ -210,14 +210,14 @@ exports[`<Excalidraw/> > Test UIOptions prop > Test canvasActions > should rende
         </div>
       </button>
       <button
-        aria-label="Save to..."
+        aria-label="Save to…"
         class="radix-menu-item dropdown-menu-item dropdown-menu-item-base"
         data-orientation="vertical"
         data-radix-collection-item=""
         data-testid="json-export-button"
         role="menuitem"
         tabindex="-1"
-        title="Save to..."
+        title="Save to…"
       >
         <div
           class="dropdown-menu-item__icon"
@@ -245,19 +245,19 @@ exports[`<Excalidraw/> > Test UIOptions prop > Test canvasActions > should rende
           <span
             style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"
           >
-            Save to...
+            Save to…
           </span>
         </div>
       </button>
       <button
-        aria-label="Export image..."
+        aria-label="Export image…"
         class="radix-menu-item dropdown-menu-item dropdown-menu-item-base"
         data-orientation="vertical"
         data-radix-collection-item=""
         data-testid="image-export-button"
         role="menuitem"
         tabindex="-1"
-        title="Export image..."
+        title="Export image…"
       >
         <div
           class="dropdown-menu-item__icon"
@@ -309,7 +309,7 @@ exports[`<Excalidraw/> > Test UIOptions prop > Test canvasActions > should rende
           <span
             style="text-overflow: ellipsis; overflow: hidden; white-space: nowrap;"
           >
-            Export image...
+            Export image…
           </span>
         </div>
         <div

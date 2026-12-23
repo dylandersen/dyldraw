@@ -10,7 +10,7 @@ import {
   storageErrorAtom,
   syncStatusAtom,
 } from "../state";
-import { formatAgo, showSignIn } from "../ui";
+import { CLOUD_PATIENCE, formatAgo, showSignIn } from "../ui";
 
 import {
   alertIcon,
@@ -38,6 +38,22 @@ const useCalmState = (state: SyncState): SyncState => {
     return () => clearTimeout(timer);
   }, [state, isBusy]);
   return calm;
+};
+
+/** Whether it goes on for so long that something must be wrong. */
+const useIsStuck = (isWaiting: boolean) => {
+  const [isStuck, setIsStuck] = useState(false);
+  useEffect(() => {
+    if (!isWaiting) {
+      return;
+    }
+    const timer = setTimeout(() => setIsStuck(true), CLOUD_PATIENCE);
+    return () => {
+      clearTimeout(timer);
+      setIsStuck(false);
+    };
+  }, [isWaiting]);
+  return isStuck;
 };
 
 const plural = (count: number, noun: string) =>
@@ -136,9 +152,12 @@ export const SyncStatus = () => {
   const devices = useAtomValue(devicesAtom);
   const isBlocked = useAtomValue(storageErrorAtom);
   const calm = useCalmState(status.state);
+  const isStuck = useIsStuck(status.state === "connecting");
   // an account that's still being looked up isn't "signed out"
   const state = isBlocked
     ? "blocked"
+    : isStuck
+    ? "error"
     : calm === "local" && account !== null
     ? "connecting"
     : calm;

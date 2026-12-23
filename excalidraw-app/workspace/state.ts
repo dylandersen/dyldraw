@@ -27,6 +27,10 @@ export const syncStatusAtom = atom<SyncStatus>({
   lastSyncedAt: null,
   error: null,
 });
+/** whether the boards from your other devices are here yet */
+export const boardListAtom = atom<"loading" | "known" | "unreachable">(
+  "loading",
+);
 export const devicesAtom = atom<readonly Device[]>([]);
 /** the browser refuses to store anything on this device */
 export const storageErrorAtom = atom(false);

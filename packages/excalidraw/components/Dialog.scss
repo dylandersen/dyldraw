@@ -28,8 +28,10 @@
     line-height: 0;
     cursor: pointer;
 
-    &:hover {
-      color: var(--color-on-surface);
+    @media (hover: hover) {
+      &:hover {
+        color: var(--color-on-surface);
+      }
     }
 
     @at-root .excalidraw.theme--dark#{&} {

@@ -1,6 +1,5 @@
 import { Dialog } from "@excalidraw/excalidraw/components/Dialog";
-import clsx from "clsx";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useSetAtom } from "../../app-jotai";
 import { DyldrawLogoIcon } from "../../components/DyldrawLogo";
@@ -35,6 +34,22 @@ const getErrorMessage = (error: any): string | null => {
   return "Signing in didn't work. Try again in a moment.";
 };
 
+type Field = "email" | "password";
+
+const getErrorField = (error: any): Field | null => {
+  switch (error?.code as string | undefined) {
+    case "auth/invalid-email":
+    case "auth/email-already-in-use":
+      return "email";
+    case "auth/invalid-credential":
+    case "auth/wrong-password":
+    case "auth/user-not-found":
+    case "auth/weak-password":
+      return "password";
+  }
+  return null;
+};
+
 type Mode = "sign-in" | "sign-up" | "reset";
 
 const COPY: Record<Mode, { title: string; action: string }> = {
@@ -53,12 +68,49 @@ const AuthDialog = () => {
   const [password, setPassword] = useState("");
   const [isPasswordShown, setIsPasswordShown] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<{
+    message: string;
+    field: Field | null;
+  } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  const isFirstModeRef = useRef(true);
+
+  const focusField = (name: Field) => {
+    // on a phone, the keyboard would cover what there is to read
+    if (!window.matchMedia?.("(pointer: coarse)").matches) {
+      const field = formRef.current?.querySelector<HTMLInputElement>(
+        `[name="${name}"]`,
+      );
+      field?.focus();
+      field?.select();
+    }
+  };
+
+  useEffect(() => {
+    if (error) {
+      messageRef.current?.scrollIntoView?.({ block: "nearest" });
+      if (error.field) {
+        focusField(error.field);
+      }
+    }
+  }, [error]);
+
+  useEffect(() => {
+    // what was pressed to get here is gone
+    if (!isFirstModeRef.current) {
+      focusField("email");
+    }
+    isFirstModeRef.current = false;
+  }, [mode]);
 
   const run = async (
     action: (cloud: Awaited<ReturnType<typeof loadCloud>>) => Promise<unknown>,
   ) => {
+    if (isBusy) {
+      return false;
+    }
     setIsBusy(true);
     setError(null);
     setNotice(null);
@@ -68,7 +120,8 @@ const AuthDialog = () => {
       return true;
     } catch (error: any) {
       console.warn(error);
-      setError(getErrorMessage(error));
+      const message = getErrorMessage(error);
+      setError(message ? { message, field: getErrorField(error) } : null);
       return false;
     } finally {
       setIsBusy(false);
@@ -122,7 +175,7 @@ const AuthDialog = () => {
           <button
             type="button"
             className="dd-button dd-button--large"
-            disabled={isBusy}
+            aria-disabled={isBusy}
             onClick={async () => {
               if (await run((cloud) => cloud.signInWithGoogle())) {
                 setOpen(false);
@@ -136,6 +189,7 @@ const AuthDialog = () => {
         </>
       )}
       <form
+        ref={formRef}
         onSubmit={(event) => {
           event.preventDefault();
           void submit();
@@ -150,7 +204,8 @@ const AuthDialog = () => {
             autoComplete="email"
             required
             value={email}
-            aria-describedby={error ? MESSAGE_ID : undefined}
+            aria-invalid={error?.field === "email" || undefined}
+            aria-describedby={error?.field === "email" ? MESSAGE_ID : undefined}
             onChange={(event) => setEmail(event.target.value)}
           />
         </label>
@@ -164,8 +219,9 @@ const AuthDialog = () => {
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}
+              aria-invalid={error?.field === "password" || undefined}
               aria-describedby={
-                error
+                error?.field === "password"
                   ? MESSAGE_ID
                   : mode === "sign-up"
                   ? PASSWORD_HINT_ID
@@ -192,23 +248,27 @@ const AuthDialog = () => {
             )}
           </div>
         )}
-        {(error || notice) && (
-          <p
-            id={MESSAGE_ID}
-            role={error ? "alert" : "status"}
-            className={clsx("auth-dialog__message", { error })}
-          >
-            {error ?? notice}
-          </p>
-        )}
         <button
           type="submit"
           className="dd-button dd-button--primary dd-button--large"
-          disabled={isBusy}
+          aria-disabled={isBusy}
         >
           {isBusy ? "One moment…" : COPY[mode].action}
         </button>
       </form>
+      {/* Below the button, so that it stays where it was pressed. There from
+          the start, or it isn't read out. */}
+      <p
+        ref={messageRef}
+        id={MESSAGE_ID}
+        role="alert"
+        className="auth-dialog__message error"
+      >
+        {error?.message}
+      </p>
+      <p role="status" className="auth-dialog__message">
+        {notice}
+      </p>
       <div className="auth-dialog__switch">
         {mode === "sign-in" ? (
           <>

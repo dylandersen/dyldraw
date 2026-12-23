@@ -91,6 +91,48 @@ export const Dialog = (props: DialogProps) => {
     return () => islandNode.removeEventListener("keydown", handleKeyDown);
   }, [islandNode, props.autofocus]);
 
+  // When the control that has the focus goes away (say, a deleted row), what's
+  // in its place now gets it. Otherwise Tab would start behind the dialog.
+  useEffect(() => {
+    if (!islandNode) {
+      return;
+    }
+    let index = -1;
+    const remember = () => {
+      const { activeElement } = document;
+      const current = queryFocusableElements(islandNode).findIndex(
+        (element) => element === activeElement,
+      );
+      if (current !== -1) {
+        index = current;
+      }
+    };
+    let frame = 0;
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (index === -1 || document.activeElement !== document.body) {
+          return;
+        }
+        const elements = queryFocusableElements(islandNode);
+        elements[Math.min(index, elements.length - 1)]?.focus({
+          preventScroll: true,
+        });
+      });
+    });
+    islandNode.addEventListener("focusin", remember);
+    observer.observe(islandNode, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["disabled"],
+    });
+    return () => {
+      islandNode.removeEventListener("focusin", remember);
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [islandNode]);
+
   const setAppState = useExcalidrawSetAppState();
   const setIsLibraryMenuOpen = useSetAtom(isLibraryMenuOpenAtom);
 

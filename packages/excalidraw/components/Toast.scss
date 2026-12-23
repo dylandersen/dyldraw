@@ -2,11 +2,12 @@
 
 .excalidraw {
   .Toast {
-    $closeButtonSize: 1.2rem;
+    $closeButtonSize: 1.25rem;
+    --icon-fill-color: var(--notice-text-color);
     $closeButtonPadding: 0.4rem;
 
     transition: opacity 300ms $ease-out, transform 300ms $ease-out;
-    background-color: #17263a;
+    background-color: var(--notice-bg-color);
     border-radius: 10px;
     bottom: 1.25rem;
     box-shadow: 0 6px 20px rgb(13 26 43 / 24%);
@@ -23,7 +24,7 @@
 
     .Toast__message {
       margin: 0;
-      color: #fff;
+      color: var(--notice-text-color);
       font-size: 0.9375rem;
       line-height: 1.4;
       white-space: pre-wrap;
@@ -35,7 +36,9 @@
     }
 
     .close {
-      color: #fff;
+      @include tap-area(0.25rem);
+
+      color: var(--notice-text-color);
       position: absolute;
       top: 0;
       right: 0;
@@ -59,6 +62,11 @@
       opacity: 0;
       transform: translate(-50%, 50%);
       transition-duration: 150ms;
+    }
+
+    // clear of the tools, some messages stay
+    @at-root .excalidraw--mobile#{&} {
+      bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
     }
 
     @media (prefers-reduced-motion: reduce) {

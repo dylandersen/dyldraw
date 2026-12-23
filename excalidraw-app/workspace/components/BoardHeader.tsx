@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useAtomValue } from "../../app-jotai";
 import { currentBoardAtom } from "../state";
-import { showBoards } from "../ui";
+import { selectName, showBoards } from "../ui";
 import { workspace } from "../Workspace";
 
 import { SyncStatus } from "./SyncStatus";
@@ -20,8 +20,9 @@ const BoardName = ({ id, name }: { id: string; name: string }) => {
   const isEditing = draft !== null;
 
   useEffect(() => {
-    if (isEditing) {
-      inputRef.current?.select();
+    if (isEditing && inputRef.current) {
+      inputRef.current.focus();
+      selectName(inputRef.current);
     }
   }, [isEditing]);
 
@@ -39,30 +40,34 @@ const BoardName = ({ id, name }: { id: string; name: string }) => {
   };
 
   return isEditing ? (
-    <input
-      ref={inputRef}
-      className="board-header__input"
-      value={draft}
-      aria-label="Board name"
-      maxLength={120}
-      spellCheck={false}
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={() => finish(true)}
-      onKeyDown={(event) => {
-        event.stopPropagation();
-        if (event.key === KEYS.ENTER) {
-          finish(true);
-        } else if (event.key === KEYS.ESCAPE) {
-          finish(false);
-        }
-      }}
-    />
+    // as wide as the text in it, so nothing around it moves
+    <span className="board-header__field" data-text={draft}>
+      <input
+        ref={inputRef}
+        className="board-header__input"
+        value={draft}
+        aria-label="Board name"
+        size={1}
+        maxLength={120}
+        spellCheck={false}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={() => finish(true)}
+        onKeyDown={(event) => {
+          event.stopPropagation();
+          if (event.key === KEYS.ENTER) {
+            finish(true);
+          } else if (event.key === KEYS.ESCAPE) {
+            finish(false);
+          }
+        }}
+      />
+    </span>
   ) : (
     <button
       type="button"
       className="board-header__name"
       onClick={() => setDraft(name)}
-      title="Rename board"
+      title={`Rename “${name}”`}
       data-testid="board-name"
     >
       {name}

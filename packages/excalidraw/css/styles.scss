@@ -94,6 +94,13 @@ body.excalidraw-cursor-resize * {
     }
   }
 
+  // no zooming in by tapping a button twice
+  touch-action: manipulation;
+
+  :root[data-page-zoomed] & canvas {
+    touch-action: pinch-zoom;
+  }
+
   canvas {
     touch-action: none;
 
@@ -293,6 +300,8 @@ body.excalidraw-cursor-resize * {
   .App-toolbar {
     display: flex;
     justify-content: center;
+    // its buttons' corners and the gap around them
+    border-radius: calc(var(--border-radius-lg) + 4px);
 
     .eraser {
       &.ToolIcon:hover {
@@ -351,7 +360,8 @@ body.excalidraw-cursor-resize * {
   }
 
   .App-menu_top {
-    grid-template-columns: 1fr 2fr 1fr;
+    // the tools stay in the middle, whatever changes next to them
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-gap: 1rem;
     align-items: flex-start;
     cursor: default;
@@ -361,9 +371,21 @@ body.excalidraw-cursor-resize * {
       pointer-events: var(--ui-pointerEvents);
     }
 
-    @media (min-width: 1536px) {
-      grid-template-columns: 1fr 1fr 1fr;
-      grid-gap: 3rem;
+    // Say, on a tablet held upright: next to each other, the last button would
+    // be off the screen. What hangs below the first row still starts there.
+    &[data-room="little"] {
+      grid-template-columns: minmax(0, 1fr) auto;
+      row-gap: 0.5rem;
+
+      > .App-menu_top__left {
+        height: var(--lg-button-size);
+      }
+
+      > .shapes-section {
+        grid-row: 2;
+        grid-column: 1 / -1;
+        justify-self: center;
+      }
     }
   }
 
@@ -593,6 +615,14 @@ body.excalidraw-cursor-resize * {
       display: flex;
       justify-content: space-between;
     }
+  }
+
+  // Every surface at once, not each at its own pace
+  :root[data-theme-switching] &,
+  :root[data-theme-switching] & *,
+  :root[data-theme-switching] & *::before,
+  :root[data-theme-switching] & *::after {
+    transition: none !important;
   }
 
   input.is-redacted {

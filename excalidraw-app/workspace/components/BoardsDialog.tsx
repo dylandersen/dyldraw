@@ -19,17 +19,21 @@ import React, {
 } from "react";
 
 import { useAtom, useAtomValue } from "../../app-jotai";
+import { MascotPose } from "../../components/DyldrawLogo";
 import { downloadBoard } from "../../features/files";
 import { TEMPLATES, buildTemplate } from "../../features/templates";
 import { localStore } from "../localStore";
 import { requestPreview } from "../previews";
 import {
+  accountAtom,
   activeBoardsAtom,
+  boardListAtom,
   currentBoardIdAtom,
   previewsAtom,
+  syncStatusAtom,
   trashedBoardsAtom,
 } from "../state";
-import { boardsDialogAtom, formatAgo } from "../ui";
+import { boardsDialogAtom, formatAgo, selectName } from "../ui";
 import { workspace } from "../Workspace";
 
 import { dotsIcon, pencilIcon, pinIcon, restoreIcon } from "./icons";
@@ -138,7 +142,7 @@ const BoardCard = React.memo(
               value={draft}
               aria-label="Board name"
               maxLength={120}
-              onFocus={(event) => event.target.select()}
+              onFocus={(event) => selectName(event.target)}
               onChange={(event) => setDraft(event.target.value)}
               onBlur={() => finish(true)}
               onKeyDown={(event) => {
@@ -213,6 +217,17 @@ const BoardCard = React.memo(
   },
 );
 
+/** Nothing fits what was searched for. */
+const NoMatch = ({ text, onClear }: { text: string; onClear: () => void }) => (
+  <div className="boards-dialog__empty">
+    <MascotPose pose="search" />
+    <p>{text}</p>
+    <button type="button" className="dd-button" onClick={onClear}>
+      Clear search
+    </button>
+  </div>
+);
+
 const TrashCard = ({ board }: { board: LocalBoard }) => (
   <li className="board-card board-card--trashed">
     <Preview board={board} />
@@ -234,7 +249,7 @@ const TrashCard = ({ board }: { board: LocalBoard }) => (
         onClick={() => {
           if (
             window.confirm(
-              `Delete "${board.name}" forever? This removes it from all your devices and can't be undone.`,
+              `Delete “${board.name}” forever? This removes it from all your devices and can't be undone.`,
             )
           ) {
             void workspace.deleteBoardForever(board.id);
@@ -299,7 +314,7 @@ const TrashNotice = ({
     <div role="status" className="boards-dialog__notice">
       {board && (
         <p>
-          <span>"{board.name}" is in the trash.</span>
+          <span>“{board.name}” is in the trash.</span>
           <button
             ref={undoRef}
             type="button"
@@ -328,6 +343,14 @@ const BoardsDialog = () => {
   const texts = useTextIndex();
   const [justTrashed, setJustTrashed] = useState<LocalBoard | null>(null);
   const tabsRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const clearSearch = () => {
+    setQuery("");
+    searchRef.current?.focus();
+  };
+  const isSignedIn = !!useAtomValue(accountAtom);
+  const isOffline = useAtomValue(syncStatusAtom).state === "offline";
+  const boardList = useAtomValue(boardListAtom);
 
   useEffect(() => workspace.updatePreviewNow(), []);
 
@@ -394,7 +417,7 @@ const BoardsDialog = () => {
       size={1080}
       onCloseRequest={close}
       title={false}
-      ariaLabel="Your boards"
+      ariaLabel="All boards"
       className="boards-dialog"
       closeOnClickOutside
     >
@@ -440,7 +463,7 @@ const BoardsDialog = () => {
           <label className="boards-dialog__search">
             {searchIcon}
             <input
-              autoFocus
+              ref={searchRef}
               type="search"
               value={query}
               placeholder={
@@ -505,15 +528,22 @@ const BoardsDialog = () => {
         aria-labelledby={`boards-tab-${view}`}
       >
         {view === "templates" ? (
-          <ul className="boards-dialog__grid">
-            {templates.map((template) => (
-              <TemplateCard
-                key={template.id}
-                template={template}
-                onUse={create}
-              />
-            ))}
-          </ul>
+          templates.length ? (
+            <ul className="boards-dialog__grid">
+              {templates.map((template) => (
+                <TemplateCard
+                  key={template.id}
+                  template={template}
+                  onUse={create}
+                />
+              ))}
+            </ul>
+          ) : (
+            <NoMatch
+              text={`No template matches “${query.trim()}”.`}
+              onClear={clearSearch}
+            />
+          )
         ) : view === "trash" ? (
           trashed.length ? (
             <ul className="boards-dialog__grid">
@@ -522,13 +552,24 @@ const BoardsDialog = () => {
               ))}
             </ul>
           ) : (
-            <p className="boards-dialog__empty">
-              The trash is empty. Boards you delete wait here, in case you
-              change your mind.
-            </p>
+            <div className="boards-dialog__empty">
+              <MascotPose pose="trash" />
+              <p>
+                The trash is empty. Boards you delete wait here, in case you
+                change your mind.
+              </p>
+            </div>
           )
         ) : (
           <>
+            <p role="status" className="boards-dialog__missing">
+              {isSignedIn &&
+                boardList !== "known" &&
+                (isOffline
+                  ? "You're offline. Boards from your other devices show up when you're back."
+                  : boardList === "unreachable" &&
+                    "Boards from your other devices couldn't load yet. Dyldraw keeps trying.")}
+            </p>
             <ul className="boards-dialog__grid">
               {!needle && (
                 <li className="board-card board-card--new">
@@ -558,9 +599,10 @@ const BoardsDialog = () => {
               ))}
             </ul>
             {needle && !found.length && (
-              <p className="boards-dialog__empty">
-                No board mentions "{query.trim()}".
-              </p>
+              <NoMatch
+                text={`No board mentions “${query.trim()}”.`}
+                onClear={clearSearch}
+              />
             )}
           </>
         )}

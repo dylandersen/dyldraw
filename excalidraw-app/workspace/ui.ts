@@ -11,6 +11,17 @@ export const showBoards = (view: BoardsView = "boards") =>
   store.set(boardsDialogAtom, view);
 export const showSignIn = () => store.set(authDialogAtom, true);
 
+/** how long the cloud can take to answer before that's worth mentioning */
+export const CLOUD_PATIENCE = 10_000;
+
+/** ready to be typed over, but showing where it starts */
+export const selectName = (input: HTMLInputElement) => {
+  input.select();
+  requestAnimationFrame(() => {
+    input.scrollLeft = 0;
+  });
+};
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 

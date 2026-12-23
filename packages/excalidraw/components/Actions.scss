@@ -209,7 +209,8 @@
   background: transparent;
   border-radius: var(--border-radius-lg);
   box-shadow: none;
-  overflow: none;
+  // the areas for fingers reach a little further than the strip
+  overflow: visible;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

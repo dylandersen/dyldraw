@@ -96,7 +96,8 @@ export const FilledButton = forwardRef<HTMLButtonElement, FilledButtonProps>(
         type="button"
         aria-label={label}
         ref={ref}
-        disabled={disabled || _status === "loading" || _status === "success"}
+        // stays usable after a success, or it would lose the focus
+        disabled={disabled || _status === "loading"}
       >
         <div className="ExcButton__contents">
           {_status === "loading" ? (

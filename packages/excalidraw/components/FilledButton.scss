@@ -41,9 +41,12 @@
       animation: successStatusAnimation 200ms $ease-out;
     }
 
+    &.ExcButton--status-loading {
+      pointer-events: none;
+    }
+
     &.ExcButton--status-loading,
     &.ExcButton--status-success {
-      pointer-events: none;
       background-color: var(--color-success);
 
       .ExcButton__contents {

@@ -47,11 +47,13 @@ import {
   accountAtom,
   boardsAtom,
   currentBoardIdAtom,
+  boardListAtom,
   storageErrorAtom,
   store,
   syncStatusAtom,
 } from "./state";
 import { SHARED_BOARD_FIELDS } from "./types";
+import { CLOUD_PATIENCE } from "./ui";
 import { createVersion, listVersions, readVersion } from "./versions";
 
 import type { SceneAdapter } from "./BoardSyncEngine";
@@ -157,9 +159,11 @@ export class Workspace {
 
   private channel: BroadcastChannel | null = null;
   private authSubscribed = false;
+  private hasWarned = false;
   private stopBoards: (() => void) | null = null;
   private boardsKnown = false;
   private retryBoards: number | null = null;
+  private boardListTimer: number | null = null;
 
   private lastVersionAt = new Map<string, number>();
   private lastCount = 0;
@@ -189,7 +193,7 @@ export class Workspace {
           this.boards = new Map(boards.map((board) => [board.id, board]));
         } catch (error) {
           console.error(error);
-          store.set(storageErrorAtom, true);
+          this.onStorageError();
         }
         this.publish();
         this.listen();
@@ -295,7 +299,7 @@ export class Workspace {
       scene = await localStore.loadScene(board.id);
     } catch (error) {
       console.error(error);
-      store.set(storageErrorAtom, true);
+      this.onStorageError();
       scene = {
         elements: [],
         acked: new Map(),
@@ -366,6 +370,7 @@ export class Workspace {
     }
     this.api = api;
     this.images = new ImageSync(api);
+    this.warnAboutStorage();
     if (this.cloud) {
       void this.images.connect(this.cloud.api, this.cloud.uid);
       this.connectLibrary();
@@ -374,6 +379,24 @@ export class Workspace {
 
   getAPI() {
     return this.api;
+  }
+
+  /** The browser refuses to keep anything, and that has to be hard to miss. */
+  private onStorageError() {
+    store.set(storageErrorAtom, true);
+    this.warnAboutStorage();
+  }
+
+  private warnAboutStorage() {
+    if (this.api && !this.hasWarned && store.get(storageErrorAtom)) {
+      this.hasWarned = true;
+      this.api.setToast({
+        message:
+          "Your drawing isn't being saved. Allow site data for this page, or leave private browsing.",
+        duration: Infinity,
+        closable: true,
+      });
+    }
   }
 
   // ---------------------------------------------------------------------------
@@ -515,7 +538,7 @@ export class Workspace {
       onLocalChange: (elements) => this.onActivity(board.id, elements),
       onSaveError: (error) => {
         console.error(error);
-        store.set(storageErrorAtom, true);
+        this.onStorageError();
       },
     });
     this.engine = engine;
@@ -811,7 +834,7 @@ export class Workspace {
     this.publish();
     void localStore.putBoards(boards).catch((error) => {
       console.error(error);
-      store.set(storageErrorAtom, true);
+      this.onStorageError();
     });
     this.tellPeers({ type: "boards", boards });
   }
@@ -1342,6 +1365,8 @@ export class Workspace {
     this.stopBoards?.();
     this.stopBoards = null;
     this.boardsKnown = false;
+    this.stopWaitingForBoards();
+    store.set(boardListAtom, "loading");
     if (this.retryBoards !== null) {
       window.clearTimeout(this.retryBoards);
       this.retryBoards = null;
@@ -1428,6 +1453,12 @@ export class Workspace {
     if (!cloud) {
       return;
     }
+    if (this.boardListTimer === null && !this.boardsKnown) {
+      this.boardListTimer = window.setTimeout(
+        () => store.set(boardListAtom, "unreachable"),
+        CLOUD_PATIENCE,
+      );
+    }
     this.stopBoards?.();
     this.stopBoards = cloud.api.subscribeToBoards(
       cloud.uid,
@@ -1439,6 +1470,8 @@ export class Workspace {
         void this.dropRemovedBoards(removed, all);
         if (all && !this.boardsKnown) {
           this.boardsKnown = true;
+          this.stopWaitingForBoards();
+          store.set(boardListAtom, "known");
           void this.onBoardsKnown();
         } else if (this.boardsKnown) {
           void this.leaveBlankPage(true);
@@ -1446,12 +1479,22 @@ export class Workspace {
       },
       (error) => {
         console.warn("Board list unavailable, retrying", error);
+        if (!this.boardsKnown) {
+          store.set(boardListAtom, "unreachable");
+        }
         this.retryBoards = window.setTimeout(
           () => this.subscribeToBoards(),
           10_000,
         );
       },
     );
+  }
+
+  private stopWaitingForBoards() {
+    if (this.boardListTimer !== null) {
+      window.clearTimeout(this.boardListTimer);
+      this.boardListTimer = null;
+    }
   }
 
   private mergeBoards(uid: string, remote: BoardMeta[]) {
