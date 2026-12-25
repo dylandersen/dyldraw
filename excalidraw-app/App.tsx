@@ -80,6 +80,8 @@ import {
   LocalData,
 } from "./data/LocalData";
 import { AddPanel } from "./features/AddPanel";
+import { CommentButton } from "./features/CommentButton";
+import { CommentLayer } from "./features/CommentLayer";
 import { Minimap, minimapAtom } from "./features/Minimap";
 import { QuickConnect } from "./features/QuickConnect";
 import { diagramDialogAtom, replaceDialogAtom } from "./features/dialogs";
@@ -402,7 +404,12 @@ const ExcalidrawWrapper = () => {
         theme={editorTheme}
         renderTopLeftUI={(isMobile) => <BoardHeader isMobile={isMobile} />}
         renderToolbarExtra={(isMobile) =>
-          excalidrawAPI && <AddPanel api={excalidrawAPI} isMobile={isMobile} />
+          excalidrawAPI && (
+            <>
+              <AddPanel api={excalidrawAPI} isMobile={isMobile} />
+              {!isMobile && <CommentButton />}
+            </>
+          )
         }
         renderTopRightUI={(isMobile) => {
           if (isMobile) {
@@ -502,6 +509,7 @@ const ExcalidrawWrapper = () => {
         )}
 
         {!isPresenting && excalidrawAPI && <QuickConnect api={excalidrawAPI} />}
+        {!isPresenting && excalidrawAPI && <CommentLayer api={excalidrawAPI} />}
 
         <CommandPalette customCommandPaletteItems={commands} />
         {isVisualDebuggerEnabled() && excalidrawAPI && (

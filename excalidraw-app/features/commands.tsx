@@ -35,6 +35,7 @@ import { renameEvents } from "../workspace/components/BoardHeader";
 import {
   boardsIcon,
   archiveIcon,
+  commentIcon,
   diagramIcon,
   fileIcon,
   historyIcon,
@@ -56,6 +57,7 @@ import { showBoards, showSignIn } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
+import { commentsShownAtom, isPlacingCommentAtom } from "./comments";
 import { addPanelAtom, diagramDialogAtom, replaceDialogAtom } from "./dialogs";
 import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
 import * as edit from "./edit";
@@ -318,6 +320,24 @@ export const useCommands = ({
         ["clipboard", "list", "lines", "import"],
         () => edit.pasteAsNotes(api),
         { icon: stickyNoteIcon },
+      ),
+      add(
+        "Comment",
+        ["note", "feedback", "review", "discuss", "say"],
+        () => store.set(isPlacingCommentAtom, true),
+        { icon: commentIcon, shortcut: "C", viewMode: true },
+      ),
+      canvas(
+        "Show or hide comments",
+        ["pins", "feedback"],
+        () => store.set(commentsShownAtom, !store.get(commentsShownAtom)),
+        { icon: commentIcon },
+      ),
+      canvas(
+        "All comments",
+        ["list", "feedback", "resolved"],
+        () => openSidebarTab(api, "comments"),
+        { icon: commentIcon },
       ),
       add(
         "Shapes, stamps and more",

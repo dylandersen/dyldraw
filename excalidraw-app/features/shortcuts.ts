@@ -8,6 +8,7 @@ import { boardsDialogAtom, showBoards } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
+import { isPlacingCommentAtom } from "./comments";
 import { tidyDiagram } from "./diagram";
 import { addPanelAtom } from "./dialogs";
 import { addStickyNote, tidyUp, trackPointer } from "./edit";
@@ -72,6 +73,10 @@ const handleShortcut = (event: KeyboardEvent, api: ExcalidrawImperativeAPI) => {
     return true;
   }
 
+  if (isPlain && key === "c") {
+    store.set(isPlacingCommentAtom, !store.get(isPlacingCommentAtom));
+    return true;
+  }
   if (isPlain && event.key === "/" && !appState.viewModeEnabled) {
     store.set(addPanelAtom, !store.get(addPanelAtom));
     return true;

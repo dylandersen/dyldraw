@@ -11,10 +11,15 @@ import { useMemo, useRef, useState } from "react";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 import { useAtom } from "../app-jotai";
-import { diagramIcon, templateIcon } from "../workspace/components/icons";
+import {
+  commentIcon,
+  diagramIcon,
+  templateIcon,
+} from "../workspace/components/icons";
 import { store } from "../workspace/state";
 import { showBoards } from "../workspace/ui";
 
+import { isPlacingCommentAtom } from "./comments";
 import { hasDiagram, tidyDiagram } from "./diagram";
 import { addPanelAtom, diagramDialogAtom } from "./dialogs";
 import {
@@ -298,7 +303,7 @@ export const AddPanel = ({
     <Popover.Root open={open} onOpenChange={onOpenChange}>
       <Popover.Trigger
         type="button"
-        className={clsx("add-panel__trigger", { "is-open": open })}
+        className={clsx("toolbar-button", { "is-open": open })}
         title="Shapes, stamps and more — /"
         aria-label="Shapes, stamps and more"
         aria-keyshortcuts="/"
@@ -349,6 +354,19 @@ export const AddPanel = ({
           }}
         />
         <div className="add-panel__content">
+          {isMobile && !found && (
+            // on larger screens it's in the toolbar
+            <button
+              type="button"
+              className="dd-button"
+              onClick={() => {
+                close();
+                store.set(isPlacingCommentAtom, true);
+              }}
+            >
+              {commentIcon} Comment
+            </button>
+          )}
           {found ? (
             found.length ? (
               <div className="add-panel__grid">
