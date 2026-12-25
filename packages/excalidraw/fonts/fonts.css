@@ -1,7 +1,30 @@
 /* Only UI fonts here, which are needed before the editor initializes. */
 /* These cannot be dynamically prepended with `EXCALIDRAW_ASSET_PATH`. */
-/* It has its own name because the canvas uses a single weight of Nunito. */
+/* It has its own name because the canvas uses a single weight of it. */
 
+@font-face {
+  font-family: "Cabinet Grotesk UI";
+  src: url(./CabinetGrotesk/CabinetGrotesk-Variable.woff2) format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  /* the middle of the line is the middle of the letters, so that labels sit in
+     the middle of their buttons */
+  ascent-override: 95%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  /* without loose accents, see CabinetGrotesk/index.ts */
+  unicode-range: U+0020-007E, U+00A0-00A3, U+00A5-00B4, U+00B6-0137, U+0139-0148,
+    U+014A-017E, U+0192, U+01FC-01FF, U+0218-021B, U+0237, U+02C6-02C7,
+    U+02D8-02DD, U+0394, U+03A9, U+03C0, U+1E80-1E85, U+1EBC-1EBD, U+1EF2-1EF3,
+    U+1EF8-1EF9, U+2013-2014, U+2018-201A, U+201C-201E, U+2020-2022, U+2026,
+    U+2030, U+2039-203A, U+2044, U+20AC, U+20B9, U+2122, U+2126, U+212E, U+2202,
+    U+2206, U+220F, U+2211-2212, U+221A, U+221E, U+222B, U+2248, U+2260,
+    U+2264-2265, U+25CA, U+FB00-FB04;
+}
+
+/* For the few letters Cabinet Grotesk doesn't have, like ḍ. It's
+   only downloaded once there are any. */
 @font-face {
   font-family: "Nunito UI";
   src: url(./Nunito/Nunito-UI-latin-ext.woff2) format("woff2");
@@ -11,15 +34,4 @@
   unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF,
     U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020,
     U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
-}
-
-@font-face {
-  font-family: "Nunito UI";
-  src: url(./Nunito/Nunito-UI-latin.woff2) format("woff2");
-  font-weight: 400 800;
-  font-style: normal;
-  font-display: swap;
-  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA,
-    U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193,
-    U+2212, U+2215, U+FEFF, U+FFFD;
 }

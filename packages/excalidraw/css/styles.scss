@@ -36,8 +36,8 @@ body.excalidraw-cursor-resize * {
 }
 
 .excalidraw {
-  --ui-font: "Nunito UI", Nunito, "Segoe UI", sans-serif;
-  --brand-font: Nunito, "Segoe UI", sans-serif;
+  --ui-font: "Cabinet Grotesk UI", "Nunito UI", "Segoe UI", sans-serif;
+  --brand-font: var(--ui-font);
   font-family: var(--ui-font);
 
   position: relative;

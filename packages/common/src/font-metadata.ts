@@ -37,6 +37,14 @@ export interface FontMetadata {
 }
 
 export const FONT_METADATA: Record<number, FontMetadata> = {
+  [FONT_FAMILY["Cabinet Grotesk"]]: {
+    metrics: {
+      unitsPerEm: 1000,
+      ascender: 870,
+      descender: -280,
+      lineHeight: 1.25,
+    },
+  },
   [FONT_FAMILY.Allo]: {
     metrics: {
       unitsPerEm: 2048,

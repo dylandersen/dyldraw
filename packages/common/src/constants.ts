@@ -158,6 +158,7 @@ export const FONT_FAMILY = {
   "Courier Prime": 55,
   "JetBrains Mono": 56,
   Allo: 57,
+  "Cabinet Grotesk": 58,
 };
 
 // Segoe UI Emoji fails to properly fallback for some glyphs: ∞, ∫, ≠
@@ -233,7 +234,8 @@ export const FRAME_STYLE = {
 
 export const MIN_FONT_SIZE = 1;
 export const DEFAULT_FONT_SIZE = 20;
-export const DEFAULT_FONT_FAMILY: FontFamilyValues = FONT_FAMILY.Allo;
+export const DEFAULT_FONT_FAMILY: FontFamilyValues =
+  FONT_FAMILY["Cabinet Grotesk"];
 export const DEFAULT_TEXT_ALIGN = "left";
 export const DEFAULT_VERTICAL_ALIGN = "top";
 export const DEFAULT_VERSION = "{version}";

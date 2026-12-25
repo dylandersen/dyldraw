@@ -8,7 +8,7 @@
 
 .excalidraw {
   --color-primary-contrast-offset: #223d59; // to offset Chubb illusion
-  --title-font: "Bricolage Grotesque", var(--ui-font);
+  --title-font: var(--ui-font);
 
   &.theme--dark {
     --color-primary-contrast-offset: #8fb2d9; // to offset Chubb illusion
@@ -91,7 +91,7 @@
   h1 {
     margin: 0;
     font: 700 2rem/1.1 var(--title-font);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
 
   p {

@@ -184,7 +184,7 @@ export const renderRemoteCursors = ({
     const username = renderConfig.remotePointerUsernames.get(socketId) || "";
 
     if (!isOutOfBounds && username) {
-      context.font = "600 12px sans-serif"; // font has to be set before context.measureText()
+      context.font = `600 12px "Cabinet Grotesk UI", sans-serif`; // font has to be set before context.measureText()
 
       const offsetX = (isSpeaking ? x + 0 : x) + width / 2;
       const offsetY = (isSpeaking ? y + 0 : y) + height + 2;
