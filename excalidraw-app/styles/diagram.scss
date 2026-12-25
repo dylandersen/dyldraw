@@ -86,6 +86,71 @@
     color: var(--color-gray-30);
   }
 
+  // Less and more, next to a table
+  // ---------------------------------------------------------------------------
+
+  .table-controls {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-canvasButtons);
+    overflow: hidden;
+    pointer-events: none;
+
+    > div {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: flex;
+      border-radius: 0.875rem;
+      background: var(--island-bg-color);
+      box-shadow: 0 0 0 1px var(--color-border-outline-variant);
+      pointer-events: auto;
+    }
+
+    &__column:not(.is-above) {
+      flex-direction: column-reverse;
+    }
+
+    button {
+      @include tap-area(0.375rem);
+      @include pressable(0.9);
+
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: none;
+      color: var(--color-on-surface);
+      cursor: pointer;
+
+      svg {
+        width: 1rem;
+        height: 1rem;
+      }
+
+      &[aria-disabled="true"] {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-highlight-color);
+      }
+
+      @media (hover: hover) {
+        &:hover:not([aria-disabled="true"]) {
+          background: var(--color-primary);
+          color: var(--color-icon-white);
+        }
+      }
+    }
+  }
+
   // One of a few, all in view
   // ---------------------------------------------------------------------------
 

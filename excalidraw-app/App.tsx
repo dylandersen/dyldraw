@@ -85,6 +85,8 @@ import { CommentLayer } from "./features/CommentLayer";
 import { WorkshopLayer } from "./features/WorkshopLayer";
 import { Minimap, minimapAtom } from "./features/Minimap";
 import { QuickConnect } from "./features/QuickConnect";
+import { TableControls } from "./features/TableControls";
+import { pasteTable } from "./features/tables";
 import { diagramDialogAtom, replaceDialogAtom } from "./features/dialogs";
 import { excalidrawAPIAtom } from "./features/api";
 import { useCommands } from "./features/commands";
@@ -382,6 +384,15 @@ const ExcalidrawWrapper = () => {
       <Excalidraw
         excalidrawAPI={excalidrawRefCallback}
         onChange={onChange}
+        onPaste={(data) =>
+          // numbers can become a chart, so the editor asks about those
+          !(
+            excalidrawAPI &&
+            !data.spreadsheet &&
+            !data.elements &&
+            pasteTable(excalidrawAPI, data.text)
+          )
+        }
         // its server only works for excalidraw.com
         aiEnabled={false}
         onLibraryChange={workspace.onLibraryChange}
@@ -510,6 +521,9 @@ const ExcalidrawWrapper = () => {
         )}
 
         {!isPresenting && excalidrawAPI && <QuickConnect api={excalidrawAPI} />}
+        {!isPresenting && excalidrawAPI && (
+          <TableControls api={excalidrawAPI} />
+        )}
         {!isPresenting && excalidrawAPI && <CommentLayer api={excalidrawAPI} />}
         {!isPresenting && excalidrawAPI && (
           <WorkshopLayer api={excalidrawAPI} />

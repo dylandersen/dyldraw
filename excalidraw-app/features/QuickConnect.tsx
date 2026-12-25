@@ -1,7 +1,7 @@
 import { PlusIcon } from "@excalidraw/excalidraw/components/icons";
 import { getShortcutKey } from "@excalidraw/excalidraw/shortcut";
 import { getSelectedElements } from "@excalidraw/excalidraw/scene";
-import { isFlowchartNodeElement } from "@excalidraw/element";
+import { isFlowchartNodeElement, isTableCell } from "@excalidraw/element";
 import {
   sceneCoordsToViewportCoords,
   viewportCoordsToSceneCoords,
@@ -85,6 +85,8 @@ const getTarget = (
   const [element] = selected;
   return selected.length === 1 &&
     isFlowchartNodeElement(element) &&
+    // a table has its own buttons
+    !isTableCell(element) &&
     !element.locked &&
     Math.max(element.width, element.height) * appState.zoom.value > SMALLEST
     ? element

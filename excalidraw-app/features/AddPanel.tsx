@@ -29,11 +29,11 @@ import {
   STAMPS,
   addShape,
   addStickyNote,
-  insertTable,
   stamp,
   startWriting,
 } from "./edit";
 import { SHAPES, getShapePath } from "./shapes";
+import { insertTable } from "./tables";
 import { openTimer, startVote } from "./workshop";
 
 import type { AddableShape } from "./shapes";

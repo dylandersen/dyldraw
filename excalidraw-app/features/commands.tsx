@@ -60,6 +60,13 @@ import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
 import { commentsShownAtom, isPlacingCommentAtom } from "./comments";
+import {
+  addLine,
+  getSelectedTable,
+  insertTable,
+  pasteAsTable,
+  removeLine,
+} from "./tables";
 import { openTimer, startVote } from "./workshop";
 import { addPanelAtom, diagramDialogAtom, replaceDialogAtom } from "./dialogs";
 import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
@@ -368,15 +375,21 @@ export const useCommands = ({
       add(
         "Table, 3 by 3",
         ["grid", "cells", "rows"],
-        () => edit.insertTable(api, 3, 3),
+        () => insertTable(api, 3, 3),
         {
           icon: gridIcon,
         },
       ),
       add(
+        "Table from the clipboard",
+        ["paste", "spreadsheet", "excel", "sheets", "csv", "cells"],
+        () => void pasteAsTable(api),
+        { icon: gridIcon },
+      ),
+      add(
         "Table, 5 by 4",
         ["grid", "cells", "rows"],
-        () => edit.insertTable(api, 5, 4),
+        () => insertTable(api, 5, 4),
         {
           icon: gridIcon,
         },
@@ -424,6 +437,20 @@ export const useCommands = ({
           predicate: () => hasDiagram(api),
         },
       ),
+      ...(["row", "column"] as const).flatMap((line) => [
+        arrange(
+          `Add a ${line} to the table`,
+          ["insert", "cells", "grid"],
+          () => addLine(api, line),
+          { icon: gridIcon, predicate: () => !!getSelectedTable(api) },
+        ),
+        arrange(
+          `Remove a ${line} from the table`,
+          ["delete", "cells", "grid"],
+          () => removeLine(api, line),
+          { icon: gridIcon, predicate: () => !!getSelectedTable(api) },
+        ),
+      ]),
       arrange("Put in a row", ["line", "horizontal", "layout"], () =>
         edit.tidyUp(api, count()),
       ),
