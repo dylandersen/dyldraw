@@ -90,12 +90,15 @@ export default defineConfig(({ mode }) => {
           // service worker doesn't download them in advance (see `workbox`)
           chunkFileNames({ moduleIds }) {
             const isOccasional =
-              moduleIds.some((id) => /mermaid|cytoscape|katex/.test(id)) ||
+              // Firebase is a third of everything, and only needed online
+              moduleIds.some((id) =>
+                /mermaid|cytoscape|katex|@firebase/.test(id),
+              ) ||
               (moduleIds.length > 0 &&
                 moduleIds.every(
                   (id) =>
                     id.includes("node_modules") &&
-                    !/firebase|socket\.io|engine\.io|pica|image-blob-reduce|multimath|browser-fs-access/.test(
+                    !/pica|image-blob-reduce|multimath|browser-fs-access/.test(
                       id,
                     ),
                 ));
@@ -164,11 +167,19 @@ export default defineConfig(({ mode }) => {
         },
 
         workbox: {
-          // don't precache fonts, locales and separate chunks
+          globPatterns: [
+            "**/*.{js,css,html}",
+            // the font of the interface, also without a connection
+            "fonts/CabinetGrotesk/*.woff2",
+          ],
+          // don't precache other fonts, locales and separate chunks
           globIgnores: [
             "fonts.css",
             "**/locales/**",
             "service-worker.js",
+            // the system has its own copies of these
+            "android-chrome-*.png",
+            "apple-touch-icon.png",
             "**/*.chunk-*.js",
           ],
           runtimeCaching: [

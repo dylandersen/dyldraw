@@ -89,8 +89,10 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
 
   useEffect(() => {
     const importPolyfill = async () => {
-      //@ts-ignore
-      await import("canvas-roundrect-polyfill");
+      if (!("roundRect" in CanvasRenderingContext2D.prototype)) {
+        //@ts-ignore
+        await import("canvas-roundrect-polyfill");
+      }
     };
 
     importPolyfill();
