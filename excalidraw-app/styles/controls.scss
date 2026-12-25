@@ -93,7 +93,8 @@
   }
 
   // some phones put black text on a dark color
-  input::selection {
+  input::selection,
+  textarea.dd-input::selection {
     background: var(--color-primary);
     color: var(--color-icon-white);
   }

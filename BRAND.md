@@ -112,6 +112,8 @@ The example is always the same: **someone draws glasses on the monster on their 
 | --- | --- | --- |
 | `.dd-button` | `styles/controls.scss` | 36px tall, 14px/600. `--primary` once per view, `--danger` for ending or deleting, `--large` (44px, full width) in forms |
 | `.dd-input` | `styles/controls.scss` | 36px tall, with its label above |
+| `.dd-choices` | `styles/diagram.scss` | One of two to four, all in view. The chosen one is yellow. Real radio buttons, so arrow keys work |
+| Plus on a shape | `features/QuickConnect.tsx` | One on each side of the selected shape, 24px and quiet until pointed at. Gone while anything is drawn, moved or written |
 | `FilledButton` | `packages/excalidraw/components` | Inside the editor's own dialogs. Filled once, otherwise `variant="outlined"` |
 | `Dialog` | `packages/excalidraw/components` | Closes with Escape and by clicking outside. Focus goes in and comes back |
 | `.starters` | `styles/welcome.scss` | Four at most, two columns on phones |
@@ -189,6 +191,7 @@ It should feel installed, not like a page in a browser.
 | Empty canvas | `excalidraw-app/components/AppWelcomeScreen.tsx`, `excalidraw-app/styles/welcome.scss` |
 | The two devices | `excalidraw-app/workspace/components/TwoDevices.tsx` |
 | Templates and their sketches | `excalidraw-app/features/templates.ts` |
+| Diagrams: connecting, tidying, from text | `excalidraw-app/features/diagram.ts`, `layout.ts`, `outline.ts`, `styles/diagram.scss` |
 | Boards | `excalidraw-app/styles/boards.scss` |
 | Color of the page and the browser's bars | `excalidraw-app/pageColor.ts` |
 | Hover only for a mouse | `scripts/hoverOnlyWithMouse.js` |
