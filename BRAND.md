@@ -104,6 +104,7 @@ The example is always the same: **someone draws glasses on the monster on their 
 - It plays once per visit: 0.9 s for the stroke, the laptop 150 ms behind the phone. The last frame, which is also what reduced motion shows, says the same thing without moving.
 - It never catches the pointer. Drawing on top of it works.
 - Previews of templates on the empty canvas have their own simplified `sketch`, so that their words can be read. Add one to a template before making it a starter.
+- The picture that shows when somebody shares a link (`public/dyldraw-preview.png`, 1200 by 630) is this example in its last frame, with one line below it.
 - Don't claim numbers for speed, invent people or quotes, or show things the app can't do.
 
 ## Components
