@@ -3,6 +3,7 @@ import { Blob as NodeBlob } from "node:buffer";
 import { Excalidraw } from "@excalidraw/excalidraw";
 import { API } from "@excalidraw/excalidraw/tests/helpers/api";
 import { act, render, waitFor } from "@excalidraw/excalidraw/tests/test-utils";
+import { getCommonBounds } from "@excalidraw/element";
 
 import type { ExcalidrawTextElement } from "@excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
@@ -10,6 +11,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import {
   TEXT_CASES,
   countText,
+  insertTable,
   replaceText,
   tidyUp,
   toggleList,
@@ -169,5 +171,18 @@ describe("editing", () => {
         }
       }
     }
+  });
+
+  it("adds things where they cover nothing", () => {
+    act(() => void insertTable(api, 2, 2));
+    const first = getCommonBounds(api.getSceneElements());
+    act(() => void insertTable(api, 2, 2));
+    const second = getCommonBounds(api.getSceneElements().slice(4));
+    expect(
+      first[2] <= second[0] ||
+        second[2] <= first[0] ||
+        first[3] <= second[1] ||
+        second[3] <= first[1],
+    ).toBe(true);
   });
 });

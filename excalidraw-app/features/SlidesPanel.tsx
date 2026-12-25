@@ -187,8 +187,8 @@ const SlidesPanel = ({ api }: { api: ExcalidrawImperativeAPI }) => {
         </>
       ) : (
         <p className="slides-panel__empty">
-          Every frame on the board is a slide. Press F and draw a frame around
-          something, or add an empty slide.
+          Every frame on the board is a slide. Draw a frame around something, or
+          add an empty slide.
         </p>
       )}
     </div>

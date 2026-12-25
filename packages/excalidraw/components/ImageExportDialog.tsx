@@ -296,6 +296,7 @@ const ImageExportModal = ({
           </FilledButton>
           <FilledButton
             className="ImageExportModal__settings__buttons__button"
+            variant="outlined"
             label={t("imageExportDialog.title.exportToSvg")}
             onClick={() =>
               onExportImage(EXPORT_IMAGE_TYPES.svg, exportedElements, {
@@ -309,6 +310,7 @@ const ImageExportModal = ({
           {(probablySupportsClipboardBlob || isFirefox) && (
             <FilledButton
               className="ImageExportModal__settings__buttons__button"
+              variant="outlined"
               label={t("imageExportDialog.title.copyPngToClipboard")}
               status={copyStatus}
               onClick={async () => {
