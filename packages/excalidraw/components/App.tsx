@@ -1989,7 +1989,7 @@ class App extends React.Component<AppProps, AppState> {
     const { renderTopRightUI, renderTopLeftUI, renderCustomStats } = this.props;
 
     const sceneNonce = this.scene.getSceneNonce();
-    const { elementsMap, visibleElements } =
+    const { elementsMap, visibleElements, paintedElements } =
       this.renderer.getRenderableElements({
         sceneNonce,
         zoom: this.state.zoom,
@@ -2228,7 +2228,7 @@ class App extends React.Component<AppProps, AppState> {
                           rc={this.rc}
                           elementsMap={elementsMap}
                           allElementsMap={allElementsMap}
-                          visibleElements={visibleElements}
+                          visibleElements={paintedElements}
                           sceneNonce={sceneNonce}
                           selectionNonce={
                             this.state.selectionElement?.versionNonce
@@ -4358,6 +4358,21 @@ class App extends React.Component<AppProps, AppState> {
     if (this.state.userToFollow) {
       this.setState({ userToFollow: null });
     }
+  };
+
+  /**
+   * Whole pixels are all that can be seen, and moving the canvas by them is a
+   * lot quicker than by anything in between.
+   */
+  private pan = (deltaX: number, deltaY: number) => {
+    this.translateCanvas(({ zoom, scrollX, scrollY }) => {
+      const pixels = zoom.value * window.devicePixelRatio;
+      const move = (scroll: number, delta: number) =>
+        delta
+          ? Math.round((scroll - delta / zoom.value) * pixels) / pixels
+          : scroll;
+      return { scrollX: move(scrollX, deltaX), scrollY: move(scrollY, deltaY) };
+    });
   };
 
   /** use when changing scrollX/scrollY/zoom based on user interaction */
@@ -7832,10 +7847,7 @@ class App extends React.Component<AppProps, AppState> {
         window.addEventListener(EVENT.POINTER_UP, enableNextPaste);
       }
 
-      this.translateCanvas({
-        scrollX: this.state.scrollX - deltaX / this.state.zoom.value,
-        scrollY: this.state.scrollY - deltaY / this.state.zoom.value,
-      });
+      this.pan(deltaX, deltaY);
     });
     const teardown = withBatchedUpdates(
       (lastPointerUp = () => {
@@ -12327,17 +12339,12 @@ class App extends React.Component<AppProps, AppState> {
 
       // scroll horizontally when shift pressed
       if (event.shiftKey) {
-        this.translateCanvas(({ zoom, scrollX }) => ({
-          // on Mac, shift+wheel tends to result in deltaX
-          scrollX: scrollX - (deltaY || deltaX) / zoom.value,
-        }));
+        // on Mac, shift+wheel tends to result in deltaX
+        this.pan(deltaY || deltaX, 0);
         return;
       }
 
-      this.translateCanvas(({ zoom, scrollX, scrollY }) => ({
-        scrollX: scrollX - deltaX / zoom.value,
-        scrollY: scrollY - deltaY / zoom.value,
-      }));
+      this.pan(deltaX, deltaY);
     },
   );
 

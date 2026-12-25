@@ -2,6 +2,7 @@ import {
   applyDarkModeFilter,
   FRAME_STYLE,
   THEME,
+  isShallowEqual,
   throttleRAF,
 } from "@excalidraw/common";
 import { isElementLink } from "@excalidraw/element";
@@ -20,7 +21,10 @@ import {
 
 import { renderElement } from "@excalidraw/element";
 
-import { getElementAbsoluteCoords } from "@excalidraw/element";
+import {
+  getElementAbsoluteCoords,
+  getElementBounds,
+} from "@excalidraw/element";
 
 import type {
   ElementsMap,
@@ -228,65 +232,18 @@ const renderLinkIcon = (
     context.restore();
   }
 };
-const _renderStaticScene = ({
-  canvas,
-  rc,
-  elementsMap,
-  allElementsMap,
-  visibleElements,
-  scale,
-  appState,
-  renderConfig,
-}: StaticSceneRenderConfig) => {
-  if (canvas === null) {
-    return;
-  }
-
-  const { renderGrid = true, isExporting } = renderConfig;
-
-  const [normalizedWidth, normalizedHeight] = getNormalizedCanvasDimensions(
-    canvas,
-    scale,
-  );
-
-  const context = bootstrapCanvas({
-    canvas,
-    scale,
-    normalizedWidth,
-    normalizedHeight,
-    theme: appState.theme,
-    isExporting,
-    viewBackgroundColor: appState.viewBackgroundColor,
-  });
-
-  if (renderConfig.canvasPattern && !isExporting) {
-    paintCanvasPattern(context, renderConfig.canvasPattern, {
-      scale,
-      zoom: appState.zoom.value,
-      scrollX: appState.scrollX,
-      scrollY: appState.scrollY,
-      theme: renderConfig.theme,
-      background: appState.viewBackgroundColor,
-    });
-  }
-
-  // Apply zoom
-  context.scale(appState.zoom.value, appState.zoom.value);
-
-  // Grid
-  if (renderGrid) {
-    strokeGrid(
-      context,
-      appState.gridSize,
-      appState.gridStep,
-      appState.scrollX,
-      appState.scrollY,
-      appState.zoom,
-      renderConfig.theme,
-      normalizedWidth / appState.zoom.value,
-      normalizedHeight / appState.zoom.value,
-    );
-  }
+const paintElements = (
+  context: CanvasRenderingContext2D,
+  {
+    rc,
+    elementsMap,
+    allElementsMap,
+    visibleElements,
+    appState,
+    renderConfig,
+  }: StaticSceneRenderConfig,
+) => {
+  const { isExporting } = renderConfig;
 
   const groupsToBeAddedToFrame = new Set<string>();
 
@@ -326,7 +283,8 @@ const _renderStaticScene = ({
           return;
         }
 
-        context.save();
+        // saving and restoring adds up with thousands of elements
+        let isClipped = false;
 
         if (
           frameId &&
@@ -344,28 +302,21 @@ const _renderStaticScene = ({
               inFrameGroupsMap,
             )
           ) {
+            isClipped = true;
+            context.save();
             frameClip(frame, context, renderConfig, appState);
           }
-          renderElement(
-            element,
-            elementsMap,
-            allElementsMap,
-            rc,
-            context,
-            renderConfig,
-            appState,
-          );
-        } else {
-          renderElement(
-            element,
-            elementsMap,
-            allElementsMap,
-            rc,
-            context,
-            renderConfig,
-            appState,
-          );
         }
+
+        renderElement(
+          element,
+          elementsMap,
+          allElementsMap,
+          rc,
+          context,
+          renderConfig,
+          appState,
+        );
 
         const boundTextElement = getBoundTextElement(element, elementsMap);
         if (boundTextElement) {
@@ -380,7 +331,9 @@ const _renderStaticScene = ({
           );
         }
 
-        context.restore();
+        if (isClipped) {
+          context.restore();
+        }
 
         if (!isExporting) {
           renderLinkIcon(element, context, appState, elementsMap);
@@ -488,6 +441,265 @@ const _renderStaticScene = ({
     } catch (error) {
       console.error(error);
     }
+  });
+};
+
+/** The background and everything on it, wherever the context lets it. */
+const paintScene = (config: StaticSceneRenderConfig) => {
+  const { canvas, scale, appState, renderConfig } = config;
+  const { renderGrid = true, isExporting } = renderConfig;
+
+  const [normalizedWidth, normalizedHeight] = getNormalizedCanvasDimensions(
+    canvas,
+    scale,
+  );
+
+  const context = bootstrapCanvas({
+    canvas,
+    scale,
+    normalizedWidth,
+    normalizedHeight,
+    theme: appState.theme,
+    isExporting,
+    viewBackgroundColor: appState.viewBackgroundColor,
+  });
+
+  if (renderConfig.canvasPattern && !isExporting) {
+    paintCanvasPattern(context, renderConfig.canvasPattern, {
+      scale,
+      zoom: appState.zoom.value,
+      scrollX: appState.scrollX,
+      scrollY: appState.scrollY,
+      theme: renderConfig.theme,
+      background: appState.viewBackgroundColor,
+    });
+  }
+
+  // Apply zoom
+  context.scale(appState.zoom.value, appState.zoom.value);
+
+  // Grid
+  if (renderGrid) {
+    strokeGrid(
+      context,
+      appState.gridSize,
+      appState.gridStep,
+      appState.scrollX,
+      appState.scrollY,
+      appState.zoom,
+      renderConfig.theme,
+      normalizedWidth / appState.zoom.value,
+      normalizedHeight / appState.zoom.value,
+    );
+  }
+
+  paintElements(context, config);
+};
+
+// panning
+// -----------------------------------------------------------------------------
+
+/** What's on a canvas right now. */
+type Painted = {
+  config: StaticSceneRenderConfig;
+  /** scroll position of the last complete painting… */
+  scrollX: number;
+  scrollY: number;
+  /** …and by how many device pixels it has been moved since */
+  movedX: number;
+  movedY: number;
+};
+
+const paintings = new WeakMap<HTMLCanvasElement, Painted>();
+const repaintTimers = new WeakMap<HTMLCanvasElement, number>();
+
+/** once the canvas has been moved about, it's painted anew after this long */
+const REPAINT_DELAY = 200;
+/** in device pixels: less than this can't be seen */
+const MAX_ROUNDING = 0.02;
+/** strokes and link icons reach past an element's bounds */
+const STRIP_OVERFLOW_IN_SCENE = 24;
+const STRIP_OVERFLOW_ON_SCREEN = 24;
+
+/** everything that changes the picture, other than where it is */
+const PAINTED_APP_STATE: readonly (keyof StaticCanvasAppState)[] = [
+  "width",
+  "height",
+  "offsetLeft",
+  "offsetTop",
+  "theme",
+  "viewBackgroundColor",
+  "openDialog",
+  "hoveredElementIds",
+  "shouldCacheIgnoreZoom",
+  "exportScale",
+  "selectedElementsAreBeingDragged",
+  "gridSize",
+  "gridStep",
+  "frameRendering",
+  "selectedElementIds",
+  "frameToHighlight",
+  "editingGroupId",
+  "currentHoveredFontFamily",
+  "croppingElementId",
+  "suggestedBinding",
+];
+
+const isSamePicture = (
+  before: StaticSceneRenderConfig,
+  now: StaticSceneRenderConfig,
+) =>
+  before.sceneNonce === now.sceneNonce &&
+  before.elementsMap === now.elementsMap &&
+  before.scale === now.scale &&
+  before.appState.zoom.value === now.appState.zoom.value &&
+  PAINTED_APP_STATE.every(
+    (key) => before.appState[key] === now.appState[key],
+  ) &&
+  isShallowEqual(before.renderConfig, now.renderConfig);
+
+/**
+ * Panning doesn't change the picture, it only moves it. So the canvas is copied
+ * onto itself and just the edges that came into view are painted, which takes
+ * the same time with ten elements as with ten thousand.
+ *
+ * @returns whether that was possible
+ */
+const moveScene = (config: StaticSceneRenderConfig) => {
+  const { canvas, scale, appState, renderConfig } = config;
+  const painted = paintings.get(canvas);
+  if (
+    !painted ||
+    config.sceneNonce === undefined ||
+    renderConfig.isExporting ||
+    // its lines are snapped to pixels in a way that depends on the position
+    renderConfig.renderGrid ||
+    renderConfig.pendingFlowchartNodes ||
+    !isSamePicture(painted.config, config)
+  ) {
+    return false;
+  }
+
+  const zoom = appState.zoom.value;
+  const exactX = (appState.scrollX - painted.scrollX) * zoom * scale;
+  const exactY = (appState.scrollY - painted.scrollY) * zoom * scale;
+  const movedX = Math.round(exactX);
+  const movedY = Math.round(exactY);
+  if (
+    // between pixels everything would get blurry
+    Math.abs(exactX - movedX) > MAX_ROUNDING ||
+    Math.abs(exactY - movedY) > MAX_ROUNDING
+  ) {
+    return false;
+  }
+
+  const dx = movedX - painted.movedX;
+  const dy = movedY - painted.movedY;
+  const { width, height } = canvas;
+  if (Math.abs(dx) > width / 2 || Math.abs(dy) > height / 2) {
+    return false;
+  }
+
+  painted.config = config;
+  painted.movedX = movedX;
+  painted.movedY = movedY;
+  if (!dx && !dy) {
+    return true;
+  }
+
+  const context = canvas.getContext("2d")!;
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "copy";
+  context.drawImage(canvas, dx, dy);
+  context.restore();
+
+  // what came into view: a column on one side and a row for the rest
+  const column = dx && {
+    left: dx > 0 ? 0 : width + dx,
+    top: 0,
+    right: dx > 0 ? dx : width,
+    bottom: height,
+  };
+  const row = dy && {
+    left: dx > 0 ? dx : 0,
+    top: dy > 0 ? 0 : height + dy,
+    right: dx < 0 ? width + dx : width,
+    bottom: dy > 0 ? dy : height,
+  };
+  const strips = [column, row].filter((strip) => !!strip);
+
+  const overflow = STRIP_OVERFLOW_IN_SCENE + STRIP_OVERFLOW_ON_SCREEN / zoom;
+  const pixel = zoom * scale;
+  const areas = strips.map(({ left, top, right, bottom }) => [
+    left / pixel - appState.scrollX - overflow,
+    top / pixel - appState.scrollY - overflow,
+    right / pixel - appState.scrollX + overflow,
+    bottom / pixel - appState.scrollY + overflow,
+  ]);
+
+  context.save();
+  context.setTransform(1, 0, 0, 1, 0, 0);
+  context.beginPath();
+  for (const { left, top, right, bottom } of strips) {
+    context.rect(left, top, right - left, bottom - top);
+  }
+  context.clip();
+  paintScene({
+    ...config,
+    visibleElements: config.visibleElements.filter((element) => {
+      const [x1, y1, x2, y2] = getElementBounds(element, config.elementsMap);
+      return areas.some(
+        ([left, top, right, bottom]) =>
+          x1 <= right && x2 >= left && y1 <= bottom && y2 >= top,
+      );
+    }),
+  });
+  context.restore();
+  return true;
+};
+
+const cancelRepaint = (canvas: HTMLCanvasElement) => {
+  window.clearTimeout(repaintTimers.get(canvas));
+  repaintTimers.delete(canvas);
+};
+
+const _renderStaticScene = (config: StaticSceneRenderConfig) => {
+  const { canvas, appState, sceneNonce } = config;
+  if (canvas === null) {
+    return;
+  }
+
+  if (sceneNonce === undefined) {
+    // an export, or anything else that's painted just once
+    paintScene(config);
+    return;
+  }
+
+  cancelRepaint(canvas);
+  if (moveScene(config)) {
+    // In case anything was painted that should look different by now
+    repaintTimers.set(
+      canvas,
+      window.setTimeout(() => {
+        const latest = paintings.get(canvas);
+        if (latest && canvas.isConnected) {
+          paintings.delete(canvas);
+          _renderStaticScene(latest.config);
+        }
+      }, REPAINT_DELAY),
+    );
+    return;
+  }
+
+  paintScene(config);
+  paintings.set(canvas, {
+    config,
+    scrollX: appState.scrollX,
+    scrollY: appState.scrollY,
+    movedX: 0,
+    movedY: 0,
   });
 };
 

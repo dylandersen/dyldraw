@@ -169,6 +169,16 @@ export const isSomeElementSelected = (function () {
   return ret;
 })();
 
+/** nothing being selected is common enough to not look at every element */
+const isEmpty = (ids: AppState["selectedElementIds"]) => {
+  for (const id in ids) {
+    if (ids[id]) {
+      return false;
+    }
+  }
+  return true;
+};
+
 export const getSelectedElements = (
   elements: ElementsMapOrArray,
   appState: Pick<InteractiveCanvasAppState, "selectedElementIds">,
@@ -179,6 +189,9 @@ export const getSelectedElements = (
 ) => {
   const addedElements = new Set<ExcalidrawElement["id"]>();
   const selectedElements: ExcalidrawElement[] = [];
+  if (isEmpty(appState.selectedElementIds)) {
+    return selectedElements;
+  }
   for (const element of elements.values()) {
     if (appState.selectedElementIds[element.id]) {
       selectedElements.push(element);

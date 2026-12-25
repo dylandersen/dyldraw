@@ -1,7 +1,8 @@
 import { exportToCanvas } from "@excalidraw/excalidraw";
+import { getDataURL } from "@excalidraw/excalidraw/data/blob";
 
 import type { NonDeletedExcalidrawElement } from "@excalidraw/element/types";
-import type { BinaryFiles } from "@excalidraw/excalidraw/types";
+import type { BinaryFiles, DataURL } from "@excalidraw/excalidraw/types";
 
 import { localStore } from "./localStore";
 import { previewsAtom, store } from "./state";
@@ -9,6 +10,19 @@ import { previewsAtom, store } from "./state";
 import type { CloudHandle } from "./versions";
 
 const PREVIEW_SIZE = 480;
+
+/** Encoded in the background: `toDataURL` would stop everything meanwhile. */
+const toDataURL = (canvas: HTMLCanvasElement) =>
+  new Promise<DataURL>((resolve, reject) =>
+    canvas.toBlob(
+      (blob) =>
+        blob
+          ? getDataURL(blob).then(resolve, reject)
+          : reject(new Error("The canvas can't be encoded")),
+      "image/webp",
+      0.82,
+    ),
+  );
 
 export const publishPreview = (boardId: string, dataURL: string) => {
   store.set(previewsAtom, (previews) =>
@@ -42,7 +56,7 @@ export const renderPreview = async (
     exportPadding: 24,
     maxWidthOrHeight: PREVIEW_SIZE,
   });
-  const dataURL = canvas.toDataURL("image/webp", 0.82);
+  const dataURL = await toDataURL(canvas);
   publishPreview(boardId, dataURL);
   await localStore.set(`preview:${boardId}`, dataURL);
   return dataURL;
