@@ -120,6 +120,17 @@ const writeStorage = (key: string, value: string | null) => {
   }
 };
 
+/** Whether Firebase was ever here. It's too big to download just to ask it. */
+const hasSignedInBefore = async () => {
+  try {
+    const databases = await indexedDB.databases();
+    return databases.some(({ name }) => name === "firebaseLocalStorageDb");
+  } catch {
+    // older browsers can't tell
+    return true;
+  }
+};
+
 const whenIdle = (run: () => void, timeout = 4000) => {
   if (typeof requestIdleCallback === "function") {
     requestIdleCallback(run, { timeout });
@@ -234,8 +245,15 @@ export class Workspace {
     if (session) {
       void this.connectAccount();
     } else if (session === null) {
-      // first visit with this version: we don't know, so have a look later
-      whenIdle(() => void this.connectAccount(), 3000);
+      // first visit with this version: we don't know, so have a look
+      void hasSignedInBefore().then((hasAccount) => {
+        if (hasAccount) {
+          whenIdle(() => void this.connectAccount(), 3000);
+        } else if (!this.authSubscribed) {
+          writeStorage(SESSION_KEY, "");
+          store.set(accountAtom, null);
+        }
+      });
     } else {
       store.set(accountAtom, null);
     }

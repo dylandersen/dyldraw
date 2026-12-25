@@ -29,7 +29,12 @@ describe("Test MobileMenu", () => {
   });
 
   it("should initialize with welcome screen and hide once user interacts", async () => {
-    expect(document.querySelector(".welcome-screen-center")).toMatchSnapshot();
+    const welcome = document.querySelector(".welcome-screen-center")!;
+    expect(welcome.querySelector("h1, h2")?.textContent).toMatchInlineSnapshot(
+      `"What are we drawing?"`,
+    );
+    // new here, so there's no need to wait for an account
+    expect(welcome.textContent).toContain("Sign in");
     UI.clickTool("rectangle");
     expect(document.querySelector(".welcome-screen-center")).toBeNull();
   });
