@@ -144,10 +144,10 @@ export const MobileToolBar = ({
   const [toolbarWidth, setToolbarWidth] = useState(0);
 
   const WIDTH = 36;
-  const GAP = 4;
+  const GAP = 3;
 
   // hand, selection, freedraw, eraser, rectangle, arrow, others
-  const MIN_TOOLS = 7;
+  const MIN_TOOLS = app.props.renderToolbarExtra ? 8 : 7;
   const MIN_WIDTH = MIN_TOOLS * WIDTH + (MIN_TOOLS - 1) * GAP;
   const ADDITIONAL_WIDTH = WIDTH + GAP;
 
@@ -373,6 +373,8 @@ export const MobileToolBar = ({
           onChange={() => handleToolChange("frame")}
         />
       )}
+
+      {app.props.renderToolbarExtra?.(true)}
 
       {/* Other Shapes */}
       <DropdownMenu open={isOtherShapesMenuOpen}>

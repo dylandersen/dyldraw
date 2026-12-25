@@ -68,7 +68,9 @@ const Presentation = ({ api }: { api: ExcalidrawImperativeAPI }) => {
       if (document.fullscreenElement) {
         void document.exitFullscreen().catch(() => {});
       }
-      api.setActiveTool({ type: "selection" });
+      api.setActiveTool({
+        type: api.getAppState().preferredSelectionTool.type,
+      });
       api.updateFrameRendering(frameRendering);
       api.updateScene({
         appState: { scrollX, scrollY, zoom, viewModeEnabled, zenModeEnabled },

@@ -56,10 +56,11 @@ import { showBoards, showSignIn } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
-import { diagramDialogAtom, replaceDialogAtom } from "./dialogs";
+import { addPanelAtom, diagramDialogAtom, replaceDialogAtom } from "./dialogs";
 import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
 import * as edit from "./edit";
 import { downloadAllBoards, downloadBoard, importFiles } from "./files";
+import { SHAPES } from "./shapes";
 import {
   addSlide,
   downloadSlides,
@@ -317,6 +318,17 @@ export const useCommands = ({
         ["clipboard", "list", "lines", "import"],
         () => edit.pasteAsNotes(api),
         { icon: stickyNoteIcon },
+      ),
+      add(
+        "Shapes, stamps and more",
+        ["add", "insert", "panel", "flowchart", "stickers"],
+        () => store.set(addPanelAtom, true),
+        { shortcut: "/" },
+      ),
+      ...SHAPES.map((shape) =>
+        add(shape.name, ["shape", ...shape.keywords], () =>
+          edit.addShape(api, shape),
+        ),
       ),
       add(
         "Table, 3 by 3",

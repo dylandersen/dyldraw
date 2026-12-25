@@ -40,6 +40,7 @@ import { generateLinearCollisionShape } from "./shape";
 
 import { hitElementItself, isPointInElement } from "./collision";
 import { LinearElementEditor } from "./linearElementEditor";
+import { getOutline, getOutlinedShape } from "./outlinedShapes";
 import { isRectangularElement } from "./typeChecks";
 import { maxBindingDistance_simple } from "./binding";
 
@@ -223,6 +224,13 @@ export function deconstructRectanguloidElement(
     Math.min(element.width, element.height),
     element,
   );
+
+  const outlined = getOutlinedShape(element);
+  if (outlined) {
+    const shape = getOutline(outlined, element, radius, offset);
+    setElementShapesCacheEntry(element, shape, offset);
+    return shape;
+  }
 
   if (radius === 0) {
     radius = 0.01;

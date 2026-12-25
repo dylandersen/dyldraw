@@ -63,6 +63,7 @@ import {
   getElementAbsoluteCoords,
 } from "./bounds";
 import { shouldTestInside } from "./collision";
+import { getOutlinedShape, toSvgPath } from "./outlinedShapes";
 
 import type {
   ExcalidrawElement,
@@ -651,7 +652,28 @@ const _generateElementShape = (
       // this is for rendering the stroke/bg of the embeddable, especially
       // when the src url is not set
 
-      if (element.roundness) {
+      const outlined = getOutlinedShape(element);
+      if (outlined) {
+        const { width, height } = element;
+        const options = generateRoughOptions(element, true, isDarkMode);
+        shape = generator.path(
+          toSvgPath(
+            outlined.outline(
+              width,
+              height,
+              getCornerRadius(Math.min(width, height), element),
+            ),
+          ),
+          options,
+        );
+        if (outlined.details) {
+          const { sets } = generator.path(
+            toSvgPath(outlined.details(width, height)),
+            { ...options, fill: undefined },
+          );
+          shape.sets.push(...sets);
+        }
+      } else if (element.roundness) {
         const w = element.width;
         const h = element.height;
         const r = getCornerRadius(Math.min(w, h), element);

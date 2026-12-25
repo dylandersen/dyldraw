@@ -9,6 +9,7 @@ import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
 import { tidyDiagram } from "./diagram";
+import { addPanelAtom } from "./dialogs";
 import { addStickyNote, tidyUp, trackPointer } from "./edit";
 import { presentationAtom, startPresentation } from "./slides";
 
@@ -68,6 +69,11 @@ const handleShortcut = (event: KeyboardEvent, api: ExcalidrawImperativeAPI) => {
     event.code === "KeyT"
   ) {
     tidyDiagram(api);
+    return true;
+  }
+
+  if (isPlain && event.key === "/" && !appState.viewModeEnabled) {
+    store.set(addPanelAtom, !store.get(addPanelAtom));
     return true;
   }
 

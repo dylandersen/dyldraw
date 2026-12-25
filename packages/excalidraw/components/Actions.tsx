@@ -1182,6 +1182,8 @@ export const ShapesSwitcher = ({
       )}
       <div className="App-toolbar__divider" />
 
+      {app.props.renderToolbarExtra?.(false)}
+
       <DropdownMenu open={isExtraToolsMenuOpen}>
         <DropdownMenu.Trigger
           className={clsx("App-toolbar__extra-tools-trigger", {
