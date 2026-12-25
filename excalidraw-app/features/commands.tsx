@@ -35,6 +35,7 @@ import { renameEvents } from "../workspace/components/BoardHeader";
 import {
   boardsIcon,
   archiveIcon,
+  diagramIcon,
   fileIcon,
   historyIcon,
   logoutIcon,
@@ -55,9 +56,10 @@ import { showBoards, showSignIn } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
+import { diagramDialogAtom, replaceDialogAtom } from "./dialogs";
+import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
 import * as edit from "./edit";
 import { downloadAllBoards, downloadBoard, importFiles } from "./files";
-import { replaceDialogAtom } from "./ReplaceDialogState";
 import {
   addSlide,
   downloadSlides,
@@ -332,6 +334,12 @@ export const useCommands = ({
           icon: gridIcon,
         },
       ),
+      add(
+        "Diagram from text",
+        ["mind map", "flowchart", "org chart", "tree", "outline", "list"],
+        () => store.set(diagramDialogAtom, true),
+        { icon: diagramIcon },
+      ),
       add("Today's date", ["day", "calendar", "time"], () =>
         edit.insertText(
           api,
@@ -359,6 +367,16 @@ export const useCommands = ({
           shortcut: getShortcutKey("Alt+T"),
         },
       ),
+      arrange(
+        "Tidy diagram",
+        ["layout", "flowchart", "arrows", "auto", "org chart", "organize"],
+        () => tidyDiagram(api),
+        {
+          icon: diagramIcon,
+          shortcut: getShortcutKey("Shift+Alt+T"),
+          predicate: () => hasDiagram(api),
+        },
+      ),
       arrange("Put in a row", ["line", "horizontal", "layout"], () =>
         edit.tidyUp(api, count()),
       ),
@@ -383,7 +401,7 @@ export const useCommands = ({
         },
       ),
       arrange("Connect with arrows", ["link", "join", "flow"], () =>
-        edit.connectSelected(api),
+        connectSelected(api),
       ),
       arrange(
         "Rotate 90° right",

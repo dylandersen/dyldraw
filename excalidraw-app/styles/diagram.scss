@@ -1,0 +1,229 @@
+.excalidraw {
+  // The plus on each side of the selected shape
+  // ---------------------------------------------------------------------------
+
+  .quick-connect {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-canvasButtons);
+    overflow: hidden;
+    pointer-events: none;
+
+    svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    > svg {
+      fill: none;
+      stroke: var(--color-primary);
+      stroke-width: 2;
+
+      line {
+        stroke-dasharray: 6 5;
+        stroke-linecap: round;
+      }
+    }
+
+    button {
+      @include tap-area(0.625rem);
+
+      position: absolute;
+      top: -0.75rem;
+      left: -0.75rem;
+      width: 1.5rem;
+      height: 1.5rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      pointer-events: auto;
+      touch-action: none;
+
+      &.is-dragging {
+        opacity: 0;
+      }
+    }
+
+    // the button is moved to its place, so what's in it does the moving
+    span {
+      @include appear(140ms, 0.8);
+
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
+      border: 1px solid var(--color-border-outline-variant);
+      border-radius: 50%;
+      background: var(--island-bg-color);
+      color: var(--color-gray-60);
+
+      svg {
+        position: static;
+        width: 0.875rem;
+        height: 0.875rem;
+      }
+    }
+
+    @media (hover: hover) {
+      button:hover span {
+        border-color: var(--color-primary);
+        background: var(--color-primary);
+        color: var(--color-icon-white);
+      }
+    }
+
+    button:active span {
+      transform: scale(0.9);
+    }
+  }
+
+  &.theme--dark .quick-connect button:not(:hover) span {
+    color: var(--color-gray-30);
+  }
+
+  // One of a few, all in view
+  // ---------------------------------------------------------------------------
+
+  .dd-choices {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border-radius: 12px;
+    background: var(--color-surface-low);
+
+    label {
+      @include pressable;
+
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 2rem;
+      padding: 0 0.625rem;
+      border-radius: var(--border-radius-lg);
+      color: var(--color-on-surface);
+      font: 600 0.8125rem/1.1 var(--ui-font);
+      text-align: center;
+      cursor: pointer;
+
+      @media (pointer: coarse) {
+        min-height: 2.75rem;
+      }
+
+      &.selected {
+        background: var(--color-accent);
+        color: var(--color-accent-ink);
+      }
+
+      &:focus-within:has(:focus-visible) {
+        outline: 2px solid var(--focus-highlight-color);
+        outline-offset: 1px;
+      }
+    }
+
+    input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+
+  // Diagram from text
+  // ---------------------------------------------------------------------------
+
+  .diagram-dialog {
+    form {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      gap: 1.25rem;
+
+      @media (max-width: 45em) {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .diagram-dialog__text,
+    .diagram-dialog__result {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .diagram-dialog__text > label {
+      font-size: 0.875rem;
+      font-weight: 600;
+    }
+
+    textarea {
+      flex: 1;
+      height: auto;
+      min-height: 18rem;
+      padding: 0.75rem;
+      line-height: 1.5;
+      resize: none;
+      tab-size: 2;
+
+      @media (max-width: 45em) {
+        min-height: 10rem;
+      }
+
+      @media (pointer: coarse) {
+        font-size: 1rem;
+      }
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.8125rem;
+      line-height: 1.5;
+      color: var(--color-gray-70);
+    }
+
+    code {
+      font: inherit;
+      font-weight: 600;
+      color: var(--color-on-surface);
+    }
+
+    .diagram-dialog__result .dd-button {
+      align-self: flex-end;
+
+      @media (max-width: 45em) {
+        align-self: stretch;
+      }
+    }
+  }
+
+  .diagram-dialog__preview {
+    height: 22rem;
+    border: 1px solid var(--color-border-outline-variant);
+    border-radius: var(--border-radius-lg);
+    background: #fff;
+
+    @media (max-width: 45em) {
+      height: 14rem;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    &.is-dark {
+      filter: var(--theme-filter);
+    }
+  }
+
+  &.theme--dark .diagram-dialog p {
+    color: var(--color-gray-30);
+  }
+}

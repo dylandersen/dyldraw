@@ -80,7 +80,8 @@ import {
   LocalData,
 } from "./data/LocalData";
 import { Minimap, minimapAtom } from "./features/Minimap";
-import { replaceDialogAtom } from "./features/ReplaceDialogState";
+import { QuickConnect } from "./features/QuickConnect";
+import { diagramDialogAtom, replaceDialogAtom } from "./features/dialogs";
 import { excalidrawAPIAtom } from "./features/api";
 import { useCommands } from "./features/commands";
 import { openSceneAsBoard } from "./features/files";
@@ -101,6 +102,7 @@ import "./index.scss";
 const BoardsDialog = lazy(() => import("./workspace/components/BoardsDialog"));
 const AuthDialog = lazy(() => import("./workspace/components/AuthDialog"));
 const ReplaceDialog = lazy(() => import("./features/ReplaceDialog"));
+const DiagramDialog = lazy(() => import("./features/DiagramDialog"));
 const Presentation = lazy(() => import("./features/Presentation"));
 
 polyfill();
@@ -167,6 +169,7 @@ const ExcalidrawWrapper = () => {
   const boardsView = useAtomValue(boardsDialogAtom);
   const isAuthDialogOpen = useAtomValue(authDialogAtom);
   const isReplaceDialogOpen = useAtomValue(replaceDialogAtom);
+  const isDiagramDialogOpen = useAtomValue(diagramDialogAtom);
   const isMinimapOpen = useAtomValue(minimapAtom);
   const isPresenting = useAtomValue(presentationAtom) !== null;
   const setSharedAPI = useSetAtom(excalidrawAPIAtom);
@@ -483,6 +486,9 @@ const ExcalidrawWrapper = () => {
           {isReplaceDialogOpen && excalidrawAPI && (
             <ReplaceDialog api={excalidrawAPI} />
           )}
+          {isDiagramDialogOpen && excalidrawAPI && (
+            <DiagramDialog api={excalidrawAPI} />
+          )}
           {isPresenting && excalidrawAPI && (
             <Presentation api={excalidrawAPI} />
           )}
@@ -490,6 +496,8 @@ const ExcalidrawWrapper = () => {
         {isMinimapOpen && !isPresenting && excalidrawAPI && (
           <Minimap api={excalidrawAPI} />
         )}
+
+        {!isPresenting && excalidrawAPI && <QuickConnect api={excalidrawAPI} />}
 
         <CommandPalette customCommandPaletteItems={commands} />
         {isVisualDebuggerEnabled() && excalidrawAPI && (

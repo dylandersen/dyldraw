@@ -6,7 +6,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 import { useSetAtom } from "../app-jotai";
 
-import { replaceDialogAtom } from "./ReplaceDialogState";
+import { replaceDialogAtom } from "./dialogs";
 import { countText, replaceText } from "./edit";
 
 const ReplaceDialog = ({ api }: { api: ExcalidrawImperativeAPI }) => {

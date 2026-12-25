@@ -28,7 +28,6 @@ import {
 
 import type { ExcalidrawElementSkeleton } from "@excalidraw/element";
 import type {
-  ExcalidrawArrowElement,
   ExcalidrawElement,
   ExcalidrawTextElement,
   NonDeletedExcalidrawElement,
@@ -301,7 +300,7 @@ export const replaceText = (api: API, query: string, replacement: string) => {
 // -----------------------------------------------------------------------------
 
 /** Reading order: rows from top to bottom, each from left to right. */
-const inReadingOrder = <T extends ExcalidrawElement>(
+export const inReadingOrder = <T extends ExcalidrawElement>(
   elements: readonly T[],
 ) => {
   const rows: T[][] = [];
@@ -415,73 +414,6 @@ export const rotateSelected = (api: API, degrees: number | null) =>
       }
     }
   });
-
-/** Arrows from each selected shape to the next one. */
-export const connectSelected = (api: API) => {
-  const shapes = inReadingOrder(
-    getSelection(api).filter(
-      (element) => isBindableElement(element) && !isFrameLikeElement(element),
-    ),
-  );
-  if (shapes.length < 2) {
-    return;
-  }
-  const arrows = shapes.slice(1).map((shape, index) => {
-    const from = shapes[index];
-    const [x1, y1] = [from.x + from.width / 2, from.y + from.height / 2];
-    const [x2, y2] = [shape.x + shape.width / 2, shape.y + shape.height / 2];
-    return {
-      type: "arrow",
-      x: x1,
-      y: y1,
-      width: x2 - x1,
-      height: y2 - y1,
-      points: [
-        [0, 0],
-        [x2 - x1, y2 - y1],
-      ],
-      start: { id: from.id },
-      end: { id: shape.id },
-    } as unknown as ExcalidrawElementSkeleton;
-  });
-  // the shapes go through the converter too, so the arrows can bind to them
-  const converted = convertToExcalidrawElements(
-    [...(shapes as unknown as ExcalidrawElementSkeleton[]), ...arrows],
-    { regenerateIds: false },
-  );
-  const added = converted.filter((element) =>
-    isArrowElement(element),
-  ) as ExcalidrawArrowElement[];
-  edit(api, (scene) => {
-    for (const shape of converted) {
-      const current = scene.getNonDeletedElement(shape.id);
-      if (current && !isArrowElement(shape)) {
-        scene.mutateElement(current, {
-          boundElements: [
-            ...(current.boundElements ?? []),
-            ...added
-              .filter(
-                (arrow) =>
-                  arrow.startBinding?.elementId === shape.id ||
-                  arrow.endBinding?.elementId === shape.id,
-              )
-              .map((arrow) => ({ id: arrow.id, type: "arrow" as const })),
-          ],
-        });
-      }
-    }
-    scene.replaceAllElements(
-      [...scene.getElementsIncludingDeleted(), ...added],
-      { skipValidation: true },
-    );
-    for (const shape of shapes) {
-      const current = scene.getNonDeletedElement(shape.id);
-      if (current) {
-        updateBoundElements(current, scene);
-      }
-    }
-  });
-};
 
 // looks
 // -----------------------------------------------------------------------------
@@ -711,7 +643,7 @@ export const findFreeSpot = (
 };
 
 /** Scrolls just when something that was added is out of sight. */
-const reveal = (api: API, elements: readonly ExcalidrawElement[]) => {
+export const reveal = (api: API, elements: readonly ExcalidrawElement[]) => {
   const { scrollX, scrollY, width, height, zoom } = api.getAppState();
   const [x1, y1, x2, y2] = getCommonBounds(elements);
   if (
@@ -720,9 +652,17 @@ const reveal = (api: API, elements: readonly ExcalidrawElement[]) => {
     x2 > -scrollX + width / zoom.value ||
     y2 > -scrollY + height / zoom.value
   ) {
-    api.scrollToContent(elements, { animate: true, duration: 250 });
+    api.scrollToContent(elements, {
+      fitToContent: true,
+      animate: true,
+      duration: 250,
+    });
   }
 };
+
+const isBuilt = (
+  added: ExcalidrawElementSkeleton[] | ExcalidrawElement[],
+): added is ExcalidrawElement[] => added.every((one) => "versionNonce" in one);
 
 /**
  * Adds elements and selects them: under the pointer, around `at`, or else in
@@ -730,10 +670,10 @@ const reveal = (api: API, elements: readonly ExcalidrawElement[]) => {
  */
 export const insert = (
   api: API,
-  skeletons: ExcalidrawElementSkeleton[],
+  added: ExcalidrawElementSkeleton[] | ExcalidrawElement[],
   { atPointer = false, at }: { atPointer?: boolean; at?: Point } = {},
 ) => {
-  const elements = convertToExcalidrawElements(skeletons);
+  const elements = isBuilt(added) ? added : convertToExcalidrawElements(added);
   const [x1, y1, x2, y2] = getCommonBounds(elements);
   const spot =
     at ??
@@ -769,6 +709,14 @@ export const insert = (
   return moved;
 };
 
+/** Enter starts writing in the selected shape. */
+export const startWriting = () =>
+  requestAnimationFrame(() =>
+    document.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    ),
+  );
+
 let noteCount = 0;
 
 /** Adds a sticky note and starts writing on it. */
@@ -788,12 +736,7 @@ export const addStickyNote = (api: API) => {
     { atPointer: true },
   );
   api.setActiveTool({ type: "selection" });
-  // Enter starts writing in the selected shape
-  requestAnimationFrame(() =>
-    document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    ),
-  );
+  startWriting();
 };
 
 export const MAX_NOTES = 200;

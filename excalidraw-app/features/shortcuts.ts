@@ -8,6 +8,7 @@ import { boardsDialogAtom, showBoards } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
+import { tidyDiagram } from "./diagram";
 import { addStickyNote, tidyUp, trackPointer } from "./edit";
 import { presentationAtom, startPresentation } from "./slides";
 
@@ -56,6 +57,17 @@ const handleShortcut = (event: KeyboardEvent, api: ExcalidrawImperativeAPI) => {
     !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
   if (isPlain && key === "n" && !appState.viewModeEnabled) {
     addStickyNote(api);
+    return true;
+  }
+
+  if (
+    event.altKey &&
+    event.shiftKey &&
+    !event.metaKey &&
+    !event.ctrlKey &&
+    event.code === "KeyT"
+  ) {
+    tidyDiagram(api);
     return true;
   }
 
