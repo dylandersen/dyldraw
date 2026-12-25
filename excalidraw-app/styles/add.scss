@@ -1,0 +1,230 @@
+.excalidraw {
+  .add-panel__trigger {
+    @include pressable(0.94);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: var(--lg-button-size);
+    height: var(--lg-button-size);
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-lg);
+    background: none;
+    color: var(--color-on-surface);
+    cursor: pointer;
+
+    svg {
+      width: var(--lg-icon-size);
+      height: var(--lg-icon-size);
+    }
+
+    &:hover {
+      background: var(--button-hover-bg);
+    }
+
+    &.is-open {
+      background: var(--color-primary-light);
+      color: var(--color-primary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 1px;
+    }
+  }
+
+  .mobile-toolbar {
+    .add-panel__trigger {
+      width: 36px;
+      height: 36px;
+    }
+
+    // the smallest phones have room for everything if it's a bit closer
+    @media (max-width: 22em) {
+      gap: 0;
+
+      .ToolIcon .ToolIcon__icon,
+      .add-panel__trigger {
+        width: 2.125rem;
+      }
+    }
+  }
+
+  // above what's next to the toolbar, like undo
+  .App-bottom-bar > .Island:has(.add-panel) {
+    position: relative;
+    z-index: 3;
+  }
+
+  .add-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    width: 21rem;
+    max-width: calc(100vw - 1.5rem);
+    max-height: min(
+      40rem,
+      var(--radix-popover-content-available-height, 40rem)
+    );
+    padding: 0.75rem;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: var(--island-bg-color);
+    box-shadow: 0 0 0 1px var(--color-border-outline-variant),
+      var(--shadow-island);
+    color: var(--color-on-surface);
+    font-family: var(--ui-font);
+    transform-origin: var(--radix-popover-content-transform-origin);
+
+    .dd-input {
+      flex: none;
+    }
+
+    h3 {
+      margin: 0 0 0.375rem;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.3;
+
+      small {
+        margin-inline-start: 0.25rem;
+        color: var(--color-gray-60);
+        font-size: 0.8125rem;
+        font-weight: 400;
+      }
+    }
+
+    p {
+      margin: 0.25rem 0 0.5rem;
+      font-size: 0.9375rem;
+      line-height: 1.5;
+      color: var(--color-gray-70);
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 1px;
+    }
+  }
+
+  &.theme--dark .add-panel :is(small, p) {
+    color: var(--color-gray-30);
+  }
+
+  .add-panel__content {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    // room for the focus outlines that would be cut off
+    margin: -3px;
+    padding: 3px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
+  }
+
+  .add-panel__grid,
+  .add-panel__table {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 0.125rem;
+  }
+
+  .add-panel__item {
+    @include pressable(0.92);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 2.625rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-lg);
+    background: none;
+    color: var(--color-on-surface);
+    cursor: grab;
+
+    @media (pointer: coarse) {
+      height: 2.75rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--color-surface-high);
+      }
+    }
+
+    &:active {
+      background: var(--color-surface-high);
+    }
+
+    svg {
+      width: 2rem;
+      height: 1.75rem;
+      overflow: visible;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.4;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+  }
+
+  .add-panel__note {
+    width: 1.625rem;
+    height: 1.625rem;
+    border-radius: 2px;
+    box-shadow: 0 1px 3px rgb(15 23 42 / 20%);
+  }
+
+  &.theme--dark .add-panel__note {
+    filter: var(--theme-filter);
+  }
+
+  .add-panel__stamp {
+    font-size: 1.375rem;
+    line-height: 1;
+  }
+
+  .add-panel__ghost {
+    position: fixed;
+    z-index: var(--zIndex-popup);
+    width: 3rem;
+    margin: -1.375rem 0 0 -1.5rem;
+    border: 0;
+    background: none;
+    color: var(--color-on-surface);
+    pointer-events: none;
+    opacity: 0.85;
+  }
+
+  .add-panel__table {
+    gap: 0.1875rem;
+
+    button {
+      height: 1.25rem;
+      padding: 0;
+      border: 1px solid var(--color-border-outline-variant);
+      border-radius: 3px;
+      background: none;
+      cursor: pointer;
+
+      @media (pointer: coarse) {
+        height: 2.25rem;
+      }
+
+      &.selected {
+        border-color: var(--color-gray-60);
+        background: var(--color-accent-soft);
+      }
+    }
+  }
+
+  .add-panel__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.375rem;
+  }
+}

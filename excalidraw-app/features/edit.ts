@@ -36,6 +36,8 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 import { stickyNoteSkeleton } from "./templates";
 
+import type { AddableShape } from "./shapes";
+
 type API = ExcalidrawImperativeAPI;
 
 const GAP = 40;
@@ -594,7 +596,7 @@ export const getSpot = (api: API, atPointer: boolean) => {
   );
 };
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 
 /**
  * The spot closest to `spot` where something of this size covers nothing. It
@@ -709,6 +711,10 @@ export const insert = (
   return moved;
 };
 
+/** Back to the arrow, or the lasso on a phone. */
+const selectSelectionTool = (api: API) =>
+  api.setActiveTool({ type: api.getAppState().preferredSelectionTool.type });
+
 /** Enter starts writing in the selected shape. */
 export const startWriting = () =>
   requestAnimationFrame(() =>
@@ -720,22 +726,19 @@ export const startWriting = () =>
 let noteCount = 0;
 
 /** Adds a sticky note and starts writing on it. */
-export const addStickyNote = (api: API) => {
+export const addStickyNote = (
+  api: API,
+  color: string = PASTELS[noteCount++ % PASTELS.length],
+  /** the middle of it, or else where the pointer is */
+  at?: Point,
+) => {
   const { gridSize } = api.getAppState();
-  insert(
-    api,
-    [
-      stickyNoteSkeleton(
-        0,
-        0,
-        "",
-        PASTELS[noteCount++ % PASTELS.length],
-        Math.max(180, gridSize),
-      ),
-    ],
-    { atPointer: true },
-  );
-  api.setActiveTool({ type: "selection" });
+  // first, because it can clear the selection
+  selectSelectionTool(api);
+  insert(api, [stickyNoteSkeleton(0, 0, "", color, Math.max(180, gridSize))], {
+    atPointer: true,
+    at,
+  });
   startWriting();
 };
 
@@ -793,7 +796,52 @@ export const textToNotes = (api: API) =>
       .join("\n"),
   );
 
-export const insertTable = (api: API, rows: number, columns: number) => {
+/** Adds a shape that looks like whatever is drawn at the moment. */
+export const addShape = (
+  api: API,
+  { type, shape, width, height }: AddableShape,
+  at?: Point,
+) => {
+  const appState = api.getAppState();
+  selectSelectionTool(api);
+  insert(
+    api,
+    [
+      {
+        type,
+        x: 0,
+        y: 0,
+        width,
+        height,
+        strokeColor: appState.currentItemStrokeColor,
+        backgroundColor: appState.currentItemBackgroundColor,
+        fillStyle: appState.currentItemFillStyle,
+        strokeWidth: appState.currentItemStrokeWidth,
+        strokeStyle: appState.currentItemStrokeStyle,
+        roughness: appState.currentItemRoughness,
+        opacity: appState.currentItemOpacity,
+        roundness:
+          type !== "ellipse" && appState.currentItemRoundness === "round"
+            ? {
+                type:
+                  type === "rectangle"
+                    ? ROUNDNESS.ADAPTIVE_RADIUS
+                    : ROUNDNESS.PROPORTIONAL_RADIUS,
+              }
+            : null,
+        ...(shape && { customData: { shape } }),
+      } as ExcalidrawElementSkeleton,
+    ],
+    { at },
+  );
+};
+
+export const insertTable = (
+  api: API,
+  rows: number,
+  columns: number,
+  at?: Point,
+) => {
   const groupId = randomId();
   const [width, height] = [160, 56];
   insert(
@@ -814,13 +862,16 @@ export const insertTable = (api: API, rows: number, columns: number) => {
         groupIds: [groupId],
       } as ExcalidrawElementSkeleton;
     }),
+    { at },
   );
 };
 
-export const insertText = (api: API, text: string, fontSize = 20) =>
-  insert(api, [
-    { type: "text", x: 0, y: 0, text, fontSize } as ExcalidrawElementSkeleton,
-  ]);
+export const insertText = (api: API, text: string, fontSize = 20, at?: Point) =>
+  insert(
+    api,
+    [{ type: "text", x: 0, y: 0, text, fontSize } as ExcalidrawElementSkeleton],
+    { at },
+  );
 
 export const STAMPS = [
   ["👍", "Like"],
@@ -832,16 +883,18 @@ export const STAMPS = [
   ["🔥", "Fire"],
   ["💡", "Idea"],
   ["🎉", "Celebrate"],
+  ["👏", "Applause"],
   ["👀", "Look at this"],
   ["🚧", "In progress"],
   ["⚠️", "Careful"],
+  ["🎯", "Goal"],
 ] as const;
 
 /** On the corner of what's selected, or on its own. */
-export const stamp = (api: API, emoji: string) => {
+export const stamp = (api: API, emoji: string, at?: Point) => {
   const selected = getSelection(api);
-  if (!selected.length) {
-    insertText(api, emoji, 64);
+  if (at || !selected.length) {
+    insertText(api, emoji, 64, at);
     return;
   }
   const [, y1, x2] = getCommonBounds(selected);

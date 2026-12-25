@@ -597,6 +597,8 @@ export interface ExcalidrawProps {
     isMobile: boolean,
     appState: UIAppState,
   ) => JSX.Element | null;
+  /** goes at the end of the toolbar, before the menu with more tools */
+  renderToolbarExtra?: (isMobile: boolean) => JSX.Element | null;
   renderTopRightUI?: (
     isMobile: boolean,
     appState: UIAppState,

@@ -4,6 +4,8 @@ import {
   elementOverlapsWithFrame,
   getBoundTextElement,
   getCommonBounds,
+  getOutlinedShape,
+  intersectElementWithLineSegment,
   isArrowElement,
   isBindableElement,
   isBoundToContainer,
@@ -26,9 +28,9 @@ import {
   getFontString,
   getLineHeight,
 } from "@excalidraw/common";
-import { pointFrom } from "@excalidraw/math";
+import { lineSegment, pointDistance, pointFrom } from "@excalidraw/math";
 
-import type { LocalPoint } from "@excalidraw/math";
+import type { GlobalPoint, LocalPoint, Radians } from "@excalidraw/math";
 import type { ExcalidrawElementSkeleton } from "@excalidraw/element";
 import type {
   ExcalidrawArrowElement,
@@ -63,9 +65,34 @@ const GAP = 5;
 
 /** The middle of a side, from 0 to 1 across the shape. */
 const getSidePoint = (
-  { width, height }: { width: number; height: number },
+  shape: ExcalidrawElement,
   side: Side,
 ): [number, number] => {
+  const { width, height } = shape;
+  if (getOutlinedShape(shape)) {
+    // the edge of a triangle or a cloud isn't where the box around it ends
+    const upright = { ...shape, x: 0, y: 0, angle: 0 as Radians };
+    const [dx, dy] = {
+      up: [0, -height],
+      down: [0, height],
+      left: [-width, 0],
+      right: [width, 0],
+    }[side];
+    const center = pointFrom<GlobalPoint>(width / 2, height / 2);
+    const [edge] = intersectElementWithLineSegment(
+      upright,
+      arrayToMap([upright]),
+      lineSegment(
+        center,
+        pointFrom<GlobalPoint>(center[0] + dx, center[1] + dy),
+      ),
+      GAP,
+    ).sort((a, b) => pointDistance(b, center) - pointDistance(a, center));
+    if (edge) {
+      const [x, y] = [edge[0] / width, edge[1] / height];
+      return dx ? [x, 0.5001] : [0.5001, y];
+    }
+  }
   // exactly a half would make the arrow undecided about its side
   const middle = 0.5001;
   switch (side) {

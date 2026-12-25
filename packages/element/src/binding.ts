@@ -45,6 +45,7 @@ import {
 } from "./heading";
 import { LinearElementEditor } from "./linearElementEditor";
 import { mutateElement } from "./mutateElement";
+import { getOutlinedShape } from "./outlinedShapes";
 import { getBoundTextElement, handleBindTextResize } from "./textElement";
 import {
   isArrowElement,
@@ -2620,6 +2621,31 @@ export const getBindingSideMidPoint = (
 
   // small offset to avoid precision issues in elbow
   const OFFSET = 0.01;
+
+  if (getOutlinedShape(bindableElement)) {
+    const { x, y, width, height, angle } = bindableElement;
+    const reach = (direction: string, opposite: string) =>
+      side.includes(direction) ? 1 : side.includes(opposite) ? -1 : 0;
+    const [dx, dy] = [reach("right", "left"), reach("bottom", "top")];
+    const target = pointRotateRads(
+      pointFrom<GlobalPoint>(
+        x + width / 2 + dx * width,
+        y + height / 2 + dy * height,
+      ),
+      center,
+      angle,
+    );
+    return (
+      intersectElementWithLineSegment(
+        bindableElement,
+        elementsMap,
+        lineSegment(center, target),
+        OFFSET,
+      ).sort(
+        (a, b) => pointDistanceSq(b, center) - pointDistanceSq(a, center),
+      )[0] ?? null
+    );
+  }
 
   if (bindableElement.type === "diamond") {
     const [sides, corners] = deconstructDiamondElement(bindableElement);

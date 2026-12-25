@@ -30,6 +30,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     onPointerUpdate,
     onSceneFileOpen,
     renderTopLeftUI,
+    renderToolbarExtra,
     renderTopRightUI,
     langCode = defaultLang.code,
     viewModeEnabled,
@@ -126,6 +127,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           onPointerUpdate={onPointerUpdate}
           onSceneFileOpen={onSceneFileOpen}
           renderTopLeftUI={renderTopLeftUI}
+          renderToolbarExtra={renderToolbarExtra}
           renderTopRightUI={renderTopRightUI}
           langCode={langCode}
           viewModeEnabled={viewModeEnabled}

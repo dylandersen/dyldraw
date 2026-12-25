@@ -16,6 +16,7 @@ import type { AppState } from "@excalidraw/excalidraw/types";
 
 import type { ExtractSetType } from "@excalidraw/common/utility-types";
 
+import { getTextInsets } from "./outlinedShapes";
 import {
   resetOriginalContainerCache,
   updateOriginalContainerCache,
@@ -108,6 +109,7 @@ export const redrawTextBoundingBox = (
       const nextHeight = computeContainerDimensionForBoundText(
         metrics.height,
         container.type,
+        getTextShare(container).height,
       );
       scene.mutateElement(container, { height: nextHeight });
       updateOriginalContainerCache(container.id, nextHeight);
@@ -117,6 +119,7 @@ export const redrawTextBoundingBox = (
       const nextWidth = computeContainerDimensionForBoundText(
         metrics.width,
         container.type,
+        getTextShare(container).width,
       );
       scene.mutateElement(container, { width: nextWidth });
     }
@@ -187,6 +190,7 @@ export const handleBindTextResize = (
       containerHeight = computeContainerDimensionForBoundText(
         nextHeight,
         container.type,
+        getTextShare(container).height,
       );
 
       const diff = containerHeight - container.height;
@@ -366,6 +370,9 @@ export const getContainerCoords = (container: NonDeletedExcalidrawElement) => {
     offsetX += container.width / 4;
     offsetY += container.height / 4;
   }
+  const { left, top } = getTextInsets(container);
+  offsetX += container.width * left;
+  offsetY += container.height * top;
   return {
     x: container.x + offsetX,
     y: container.y + offsetY,
@@ -443,12 +450,24 @@ export const isValidTextContainer = (element: {
   type: ExcalidrawElementType;
 }) => VALID_CONTAINER_TYPES.has(element.type);
 
+/** The share of the container that text can use. */
+export const getTextShare = (container: ExcalidrawElement) => {
+  const { left, right, top, bottom } = getTextInsets(container);
+  return { width: 1 - left - right, height: 1 - top - bottom };
+};
+
 export const computeContainerDimensionForBoundText = (
   dimension: number,
   containerType: ExtractSetType<typeof VALID_CONTAINER_TYPES>,
+  /** the share of the container that text can use */
+  share = 1,
 ) => {
   dimension = Math.ceil(dimension);
   const padding = BOUND_TEXT_PADDING * 2;
+
+  if (share < 1) {
+    return Math.ceil((dimension + padding) / share);
+  }
 
   if (containerType === "ellipse") {
     return Math.round(((dimension + padding) / Math.sqrt(2)) * 2);
@@ -484,7 +503,7 @@ export const getBoundTextMaxWidth = (
     // Math.round(width / 2) - https://github.com/excalidraw/excalidraw/pull/6265
     return Math.round(width / 2) - BOUND_TEXT_PADDING * 2;
   }
-  return width - BOUND_TEXT_PADDING * 2;
+  return width * getTextShare(container).width - BOUND_TEXT_PADDING * 2;
 };
 
 export const getBoundTextMaxHeight = (
@@ -510,7 +529,7 @@ export const getBoundTextMaxHeight = (
     // Math.round(height / 2) - https://github.com/excalidraw/excalidraw/pull/6265
     return Math.round(height / 2) - BOUND_TEXT_PADDING * 2;
   }
-  return height - BOUND_TEXT_PADDING * 2;
+  return height * getTextShare(container).height - BOUND_TEXT_PADDING * 2;
 };
 
 /** retrieves text from text elements and concatenates to a single string */

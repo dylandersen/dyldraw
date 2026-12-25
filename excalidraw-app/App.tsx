@@ -79,6 +79,7 @@ import {
   LibraryLocalStorageMigrationAdapter,
   LocalData,
 } from "./data/LocalData";
+import { AddPanel } from "./features/AddPanel";
 import { Minimap, minimapAtom } from "./features/Minimap";
 import { QuickConnect } from "./features/QuickConnect";
 import { diagramDialogAtom, replaceDialogAtom } from "./features/dialogs";
@@ -400,6 +401,9 @@ const ExcalidrawWrapper = () => {
         autoFocus={true}
         theme={editorTheme}
         renderTopLeftUI={(isMobile) => <BoardHeader isMobile={isMobile} />}
+        renderToolbarExtra={(isMobile) =>
+          excalidrawAPI && <AddPanel api={excalidrawAPI} isMobile={isMobile} />
+        }
         renderTopRightUI={(isMobile) => {
           if (isMobile) {
             return null;
