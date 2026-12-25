@@ -703,10 +703,17 @@ const drawElementFromCanvas = (
     // most elements only have to be put in place, which is a lot quicker
     // without changing and restoring the context for each of them
     const ratio = window.devicePixelRatio;
+    const pixel = 1 / appState.zoom.value / ratio;
+    // Without smoothing, rows of pixels go missing or show up twice in between
+    // two pixels of the screen, which cuts through letters.
+    const isSharp = !context.imageSmoothingEnabled;
+    // a bit more than a half, so that an exact half always goes the same way
+    const snap = (value: number) =>
+      isSharp ? Math.floor(value / pixel + 0.5001) * pixel : value;
     context.drawImage(
       elementWithCanvas.canvas,
-      x1 + appState.scrollX - padding / ratio,
-      y1 + appState.scrollY - padding / ratio,
+      snap(x1 + appState.scrollX - padding / ratio),
+      snap(y1 + appState.scrollY - padding / ratio),
       elementWithCanvas.canvas.width / zoom / ratio,
       elementWithCanvas.canvas.height / zoom / ratio,
     );
