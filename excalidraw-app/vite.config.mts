@@ -237,7 +237,7 @@ export default defineConfig(({ mode }) => {
           short_name: "Dyldraw",
           name: "Dyldraw",
           description:
-            "Dyldraw is a whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
+            "A whiteboard that shows every stroke on your other devices while you draw it. Flowcharts, sticky notes and sketches, alone or live with others. No account needed.",
           icons: [
             {
               src: "android-chrome-192x192.png",
