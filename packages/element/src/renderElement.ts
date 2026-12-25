@@ -82,6 +82,9 @@ import type {
 
 import type { RoughCanvas } from "roughjs/bin/canvas";
 
+const SHOW_TEXT_CONTAINER_BOUNDS =
+  import.meta.env.VITE_APP_DEBUG_ENABLE_TEXT_CONTAINER_BOUNDING_BOX === "true";
+
 const isPendingImageElement = (
   element: ExcalidrawElement,
   renderConfig: StaticCanvasRenderConfig,
@@ -143,7 +146,8 @@ export interface ExcalidrawElementWithCanvas {
   boundTextElementVersion: number | null;
   imageCrop: ExcalidrawImageElement["crop"] | null;
   containingFrameOpacity: number;
-  boundTextCanvas: HTMLCanvasElement;
+  /** only for arrows with a label */
+  boundTextCanvas: HTMLCanvasElement | null;
 }
 
 const cappedElementCanvasSize = (
@@ -258,10 +262,11 @@ const generateElementCanvas = (
   context.restore();
 
   const boundTextElement = getBoundTextElement(element, elementsMap);
-  const boundTextCanvas = document.createElement("canvas");
-  const boundTextCanvasContext = boundTextCanvas.getContext("2d")!;
+  let boundTextCanvas: HTMLCanvasElement | null = null;
 
   if (isArrowElement(element) && boundTextElement) {
+    boundTextCanvas = document.createElement("canvas");
+    const boundTextCanvasContext = boundTextCanvas.getContext("2d")!;
     const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, elementsMap);
     // Take max dimensions of arrow canvas so that when canvas is rotated
     // the arrow doesn't get clipped
@@ -605,6 +610,21 @@ export const elementWithCanvasCache = new WeakMap<
   ExcalidrawElementWithCanvas
 >();
 
+/** below this, details are too small for anyone to see */
+const FAR_ZOOM = 0.25;
+
+/**
+ * Far out there can be thousands of elements in view, and painting all of them
+ * again for each zoom level takes long enough to notice. So they're painted a
+ * little bigger than needed, and stay as they are until they'd be too small.
+ */
+const getCanvasZoom = (zoom: Zoom): Zoom =>
+  zoom.value <= FAR_ZOOM
+    ? {
+        value: (2 ** Math.ceil(Math.log2(zoom.value))) as NormalizedZoomValue,
+      }
+    : zoom;
+
 const generateElementWithCanvas = (
   element: NonDeletedExcalidrawElement,
   elementsMap: NonDeletedSceneElementsMap,
@@ -612,7 +632,7 @@ const generateElementWithCanvas = (
   appState: StaticCanvasAppState | InteractiveCanvasAppState,
 ) => {
   const zoom: Zoom = renderConfig
-    ? appState.zoom
+    ? getCanvasZoom(appState.zoom)
     : {
         value: 1 as NormalizedZoomValue,
       };
@@ -673,30 +693,46 @@ const drawElementFromCanvas = (
   const padding = getCanvasPadding(element);
   const zoom = elementWithCanvas.scale;
   const [x1, y1, x2, y2] = getElementAbsoluteCoords(element, allElementsMap);
+
+  if (
+    !element.angle &&
+    !elementWithCanvas.boundTextCanvas &&
+    !("scale" in element) &&
+    !SHOW_TEXT_CONTAINER_BOUNDS
+  ) {
+    // most elements only have to be put in place, which is a lot quicker
+    // without changing and restoring the context for each of them
+    const ratio = window.devicePixelRatio;
+    context.drawImage(
+      elementWithCanvas.canvas,
+      x1 + appState.scrollX - padding / ratio,
+      y1 + appState.scrollY - padding / ratio,
+      elementWithCanvas.canvas.width / zoom / ratio,
+      elementWithCanvas.canvas.height / zoom / ratio,
+    );
+    return;
+  }
+
   const cx = ((x1 + x2) / 2 + appState.scrollX) * window.devicePixelRatio;
   const cy = ((y1 + y2) / 2 + appState.scrollY) * window.devicePixelRatio;
 
   context.save();
   context.scale(1 / window.devicePixelRatio, 1 / window.devicePixelRatio);
 
-  const boundTextElement = getBoundTextElement(element, allElementsMap);
+  const { boundTextCanvas } = elementWithCanvas;
 
-  if (isArrowElement(element) && boundTextElement) {
+  if (boundTextCanvas) {
     const offsetX =
-      (elementWithCanvas.boundTextCanvas.width -
-        elementWithCanvas.canvas!.width) /
-      2;
+      (boundTextCanvas.width - elementWithCanvas.canvas!.width) / 2;
     const offsetY =
-      (elementWithCanvas.boundTextCanvas.height -
-        elementWithCanvas.canvas!.height) /
-      2;
+      (boundTextCanvas.height - elementWithCanvas.canvas!.height) / 2;
     context.translate(cx, cy);
     context.drawImage(
-      elementWithCanvas.boundTextCanvas,
+      boundTextCanvas,
       (-(x2 - x1) / 2) * window.devicePixelRatio - offsetX / zoom - padding,
       (-(y2 - y1) / 2) * window.devicePixelRatio - offsetY / zoom - padding,
-      elementWithCanvas.boundTextCanvas.width / zoom,
-      elementWithCanvas.boundTextCanvas.height / zoom,
+      boundTextCanvas.width / zoom,
+      boundTextCanvas.height / zoom,
     );
   } else {
     // we translate context to element center so that rotation and scale
@@ -728,11 +764,7 @@ const drawElementFromCanvas = (
       elementWithCanvas.canvas!.height / elementWithCanvas.scale,
     );
 
-    if (
-      import.meta.env.VITE_APP_DEBUG_ENABLE_TEXT_CONTAINER_BOUNDING_BOX ===
-        "true" &&
-      hasBoundTextElement(element)
-    ) {
+    if (SHOW_TEXT_CONTAINER_BOUNDS && hasBoundTextElement(element)) {
       const textElement = getBoundTextElement(
         element,
         allElementsMap,
@@ -1003,6 +1035,7 @@ export const renderElement = (
           // do not disable smoothing during zoom as blurry shapes look better
           // on low resolution (while still zooming in) than sharp ones
           !appState?.shouldCacheIgnoreZoom &&
+          elementWithCanvas.zoomValue === appState.zoom.value &&
           // angle is 0 -> always disable smoothing
           (!element.angle ||
             // or check if angle is a right angle in which case we can still

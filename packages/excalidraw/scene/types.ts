@@ -91,6 +91,11 @@ export type StaticSceneRenderConfig = {
   scale: number;
   appState: StaticCanvasAppState;
   renderConfig: StaticCanvasRenderConfig;
+  /**
+   * Changes whenever an element does. If there is one, the canvas is meant to
+   * be painted again and again, and only what's needed is.
+   */
+  sceneNonce?: number;
 };
 
 export type InteractiveSceneRenderAnimationState = {
