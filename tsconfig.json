@@ -32,11 +32,5 @@
     }
   },
   "include": ["packages", "excalidraw-app"],
-  "exclude": [
-    "examples",
-    "**/dist",
-    "**/types",
-    "**/tests",
-    "**/*.test.*"
-  ]
+  "exclude": ["examples", "**/dist", "**/types", "**/tests", "**/*.test.*"]
 }
