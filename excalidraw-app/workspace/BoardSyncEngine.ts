@@ -67,6 +67,11 @@ const QUICK_SEND_DELAY = 40;
 const MIN_SEND_INTERVAL = 180;
 const MAX_SEND_INTERVAL = 1500;
 const BYTES_PER_MS = 400;
+/**
+ * With nobody watching on another screen there's no hurry, and every write
+ * costs money: a stroke then goes out once, not ten times while it's drawn.
+ */
+const UNWATCHED_SEND_DELAY = 2000;
 const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 /** how long another tab gets to send its own change before we do it for it */
 const PEER_GRACE_PERIOD = 4000;
@@ -135,6 +140,7 @@ export class BoardSyncEngine {
   private disposed = false;
 
   private online = true;
+  private watched = true;
   private status: SyncStatus = {
     state: "local",
     pending: 0,
@@ -262,6 +268,9 @@ export class BoardSyncEngine {
         }
         this.opts.onSaveError?.(error);
       });
+    if (this.retryTimer === null) {
+      this.updateIdleStatus();
+    }
     return this.saving;
   }
 
@@ -331,6 +340,25 @@ export class BoardSyncEngine {
       }
       this.scheduleSend(true);
     }
+  }
+
+  /** Whether anyone is looking at this board on another screen right now. */
+  setWatched(watched: boolean) {
+    if (this.watched !== watched) {
+      this.watched = watched;
+      if (watched) {
+        this.sendNow();
+      }
+    }
+  }
+
+  /** Doesn't wait for more changes, e.g. because the page may be closed. */
+  sendNow() {
+    if (this.sendTimer !== null) {
+      clearTimeout(this.sendTimer);
+      this.sendTimer = null;
+    }
+    this.scheduleSend(true);
   }
 
   dispose() {
@@ -541,7 +569,9 @@ export class BoardSyncEngine {
     const sinceLast = this.now() - this.lastSendAt;
     const delay = immediately
       ? 0
-      : Math.max(QUICK_SEND_DELAY, this.sendInterval - sinceLast);
+      : this.watched
+      ? Math.max(QUICK_SEND_DELAY, this.sendInterval - sinceLast)
+      : UNWATCHED_SEND_DELAY;
     this.sendTimer = setTimeout(() => {
       this.sendTimer = null;
       void this.send();

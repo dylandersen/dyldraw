@@ -78,7 +78,9 @@ const ROOM_PREFIX = "dyldraw-room:";
 
 const VERSION_INTERVAL = 10 * 60 * 1000;
 const PREVIEW_DELAY = 3500;
-const CLOUD_PREVIEW_INTERVAL = 45_000;
+/** big drawings take a while to render, so theirs come less often */
+const PREVIEW_LOAD = 1 / 60;
+const CLOUD_PREVIEW_INTERVAL = 5 * 60_000;
 const BACKGROUND_SYNC_TIMEOUT = 45_000;
 /** boards kept ready for offline use without having been opened here */
 const PREFETCHED_BOARDS = 12;
@@ -169,6 +171,8 @@ export class Workspace {
   private lastCount = 0;
   private lastCloudPreviewAt = 0;
   private previewTimer: number | null = null;
+  private previewDelay = PREVIEW_DELAY;
+  private unsentPreview: { boardId: string; dataURL: string } | null = null;
   private viewSaver = throttle(() => this.saveView(), 500);
   private boardListeners = new Set<(boardId: string) => void>();
   private started = false;
@@ -220,6 +224,7 @@ export class Workspace {
     document.addEventListener("visibilitychange", () => {
       if (document.hidden) {
         this.flush();
+        this.sendNow();
         this.updatePreviewNow();
       }
     });
@@ -542,6 +547,7 @@ export class Workspace {
       },
     });
     this.engine = engine;
+    engine.setWatched(false);
     store.set(syncStatusAtom, engine.getStatus());
     void engine.flushLocal().then(() => clearJournal(board.id));
     this.connectBoard();
@@ -570,6 +576,7 @@ export class Workspace {
         uid: cloud.uid,
         boardId: board.id,
         api,
+        onWatched: (watched) => engine.setWatched(watched),
       });
       this.presence.start();
     }
@@ -718,6 +725,7 @@ export class Workspace {
     this.updatePreviewNow();
     this.presence?.stop();
     this.presence = null;
+    this.pushBoardsLater.flush();
     if (engine) {
       const closing = this.currentId;
       await engine.flushLocal();
@@ -1151,13 +1159,17 @@ export class Workspace {
       : Promise.resolve([]);
   }
 
+  readVersion(version: BoardVersion) {
+    return readVersion(this.cloudFor(this.current), version);
+  }
+
   async restoreVersion(version: BoardVersion) {
     const { api, current } = this;
     if (!api || !current || version.boardId !== current.id) {
       return;
     }
     await this.addVersion(current, api.getSceneElements(), "Before restoring");
-    const { elements, background } = await readVersion(version);
+    const { elements, background } = await this.readVersion(version);
     const existing = api.getSceneElementsIncludingDeleted();
     const restored = new Map(elements.map((element) => [element.id, element]));
     const known = new Map(existing.map((element) => [element.id, element]));
@@ -1193,7 +1205,7 @@ export class Workspace {
     this.previewTimer = window.setTimeout(() => {
       this.previewTimer = null;
       whenIdle(() => this.updatePreview());
-    }, PREVIEW_DELAY);
+    }, this.previewDelay);
   }
 
   /** for when somebody is about to see the thumbnail */
@@ -1202,6 +1214,8 @@ export class Workspace {
       window.clearTimeout(this.previewTimer);
       this.previewTimer = null;
       this.updatePreview();
+    } else {
+      this.sendPreview();
     }
   }
 
@@ -1211,6 +1225,7 @@ export class Workspace {
       return;
     }
     const cloud = this.cloudFor(board);
+    const startedAt = performance.now();
     void renderPreview(board.id, {
       // a snapshot: this may finish after another board was opened
       elements: api.getSceneElements().slice(),
@@ -1218,19 +1233,36 @@ export class Workspace {
       files: { ...api.getFiles() } as BinaryFiles,
     })
       .then((preview) => {
-        const now = Date.now();
+        this.previewDelay = Math.max(
+          PREVIEW_DELAY,
+          (performance.now() - startedAt) / PREVIEW_LOAD,
+        );
+        if (!cloud || !preview) {
+          return;
+        }
+        this.unsentPreview = { boardId: board.id, dataURL: preview };
         if (
-          cloud &&
-          preview &&
-          (now - this.lastCloudPreviewAt > CLOUD_PREVIEW_INTERVAL ||
-            board.id !== this.currentId ||
-            document.hidden)
+          Date.now() - this.lastCloudPreviewAt > CLOUD_PREVIEW_INTERVAL ||
+          board.id !== this.currentId ||
+          document.hidden
         ) {
-          this.lastCloudPreviewAt = now;
-          return cloud.api.savePreview(cloud.uid, board.id, preview);
+          this.sendPreview();
         }
       })
       .catch((error) => console.warn("No thumbnail", error));
+  }
+
+  private sendPreview() {
+    const { cloud, unsentPreview } = this;
+    if (!cloud || !unsentPreview) {
+      return;
+    }
+    const { boardId, dataURL } = unsentPreview;
+    this.unsentPreview = null;
+    this.lastCloudPreviewAt = Date.now();
+    void cloud.api
+      .savePreview(cloud.uid, boardId, dataURL)
+      .catch((error) => console.warn("Thumbnail not in the cloud", error));
   }
 
   // ---------------------------------------------------------------------------
@@ -1716,7 +1748,10 @@ export class Workspace {
     );
   };
 
-  private pushBoardsLater = throttle(this.pushBoards, 8000, { leading: false });
+  /** names and times change with every stroke, but nobody waits for them */
+  private pushBoardsLater = throttle(this.pushBoards, 30_000, {
+    leading: false,
+  });
   private pushBoardsSoon = throttle(this.pushBoards, 400, { leading: false });
 
   // ---------------------------------------------------------------------------
@@ -1858,10 +1893,24 @@ export class Workspace {
     void this.engine?.flushLocal();
   }
 
+  /** Whatever waits for a good moment to be sent to the cloud. */
+  private sendNow() {
+    this.engine?.sendNow();
+    this.pushBoardsLater.flush();
+  }
+
   private onLeave() {
     const { engine } = this;
     if (engine) {
       writeJournal(engine.boardId, engine.collectUnsaved());
+      const cloud = this.cloudFor(this.current);
+      if (engine.getStatus().state !== "local") {
+        cloud?.api.commitOnUnload(
+          cloud.uid,
+          engine.boardId,
+          engine.collectUnsent(),
+        );
+      }
     }
     this.flush();
     this.presence?.leave();

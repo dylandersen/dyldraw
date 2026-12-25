@@ -47,7 +47,7 @@ export interface RoomStore {
 type Listener = (...args: any[]) => void;
 
 const SIGNAL_INTERVAL = 110;
-const HEARTBEAT_INTERVAL = 25_000;
+const HEARTBEAT_INTERVAL = 50_000;
 /** timers of hidden tabs may run just once a minute */
 const GONE_AFTER = 130_000;
 /** how long someone can be offline and still catch up */

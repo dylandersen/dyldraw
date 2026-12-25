@@ -26,8 +26,11 @@ export interface BoardVersion {
   device: string;
   count: number;
   label: string | null;
-  /** gzipped JSON of `{ elements, background }` */
-  data: Uint8Array;
+  /**
+   * Gzipped JSON of `{ elements, background }`. It stays in the cloud until it's
+   * needed if another device kept this version.
+   */
+  data?: Uint8Array;
 }
 
 let dbPromise: Promise<IDBDatabase> | null = null;

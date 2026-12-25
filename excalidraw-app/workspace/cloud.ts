@@ -22,7 +22,6 @@ import {
   getDocs,
   limit,
   onSnapshot,
-  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -117,6 +116,32 @@ const childRef = (
 ) => collection(boardRef(uid, boardId), name);
 const previewRef = (uid: string, boardId: string) =>
   doc(firebaseFirestore(), "users", uid, "previews", boardId);
+
+// -----------------------------------------------------------------------------
+// REST, for the few things the SDK can't do
+// -----------------------------------------------------------------------------
+
+type RestFields = Record<
+  string,
+  {
+    stringValue?: string;
+    integerValue?: string;
+    booleanValue?: boolean;
+  }
+>;
+
+const documentsPath = () =>
+  `projects/${
+    firebaseFirestore().app.options.projectId
+  }/databases/(default)/documents`;
+const restUrl = () => `${FIRESTORE_ORIGIN}/v1/${documentsPath()}`;
+
+/** at hand for when a tab closes, as there's no time to ask for it then */
+let idToken: string | null = null;
+
+export const refreshIdToken = async () => {
+  idToken = (await firebaseAuth().currentUser?.getIdToken()) ?? null;
+};
 
 // -----------------------------------------------------------------------------
 // elements
@@ -317,6 +342,57 @@ export const createTransport = (uid: string): BoardTransport => ({
   isPermanentError: (error: any) => PERMANENT_ERRORS.has(error?.code),
 });
 
+/** what browsers accept for requests that outlive their page */
+const MAX_KEEPALIVE_BYTES = 60_000;
+
+/**
+ * Sends the last changes when a tab closes. If it doesn't work out they're
+ * still on this device, and go out with the next visit.
+ */
+export const commitOnUnload = (
+  uid: string,
+  boardId: string,
+  elements: readonly ExcalidrawElement[],
+) => {
+  if (!idToken || !elements.length) {
+    return;
+  }
+  const body = JSON.stringify({
+    writes: elements.map((element) => {
+      const fields: RestFields = {
+        v: { integerValue: String(element.version) },
+        n: { integerValue: String(element.versionNonce) },
+        ...(element.isDeleted
+          ? { x: { booleanValue: true } }
+          : { d: { stringValue: JSON.stringify(element) } }),
+      };
+      return {
+        update: {
+          name: `${documentsPath()}/users/${uid}/boards/${boardId}/elements/${toDocId(
+            element.id,
+          )}`,
+          fields,
+        },
+        updateTransforms: [
+          { fieldPath: "t", setToServerValue: "REQUEST_TIME" },
+        ],
+      };
+    }),
+  });
+  if (new Blob([body]).size > MAX_KEEPALIVE_BYTES) {
+    return;
+  }
+  void fetch(`${restUrl()}:commit`, {
+    method: "POST",
+    keepalive: true,
+    headers: {
+      Authorization: `Bearer ${idToken}`,
+      "Content-Type": "application/json",
+    },
+    body,
+  }).catch(() => {});
+};
+
 // -----------------------------------------------------------------------------
 // boards
 // -----------------------------------------------------------------------------
@@ -466,7 +542,7 @@ export const downloadImage = async (
 const MAX_VERSION_BYTES = 1_000_000;
 
 export const saveVersion = async (uid: string, version: BoardVersion) => {
-  if (version.data.length > MAX_VERSION_BYTES) {
+  if (!version.data || version.data.length > MAX_VERSION_BYTES) {
     return;
   }
   await setDoc(
@@ -481,24 +557,57 @@ export const saveVersion = async (uid: string, version: BoardVersion) => {
   );
 };
 
+/**
+ * Without the drawings: together they can be many megabytes. The SDK can't
+ * leave out fields, but the REST API can.
+ */
 export const listVersions = async (
   uid: string,
   boardId: string,
 ): Promise<BoardVersion[]> => {
-  const { docs } = await getDocs(
-    query(childRef(uid, boardId, "versions"), orderBy("at", "desc"), limit(60)),
+  await refreshIdToken();
+  const response = await fetch(
+    `${restUrl()}/users/${uid}/boards/${boardId}:runQuery`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: "versions" }],
+          select: {
+            fields: ["at", "device", "count", "label"].map((fieldPath) => ({
+              fieldPath,
+            })),
+          },
+          orderBy: [{ field: { fieldPath: "at" }, direction: "DESCENDING" }],
+          limit: 60,
+        },
+      }),
+    },
   );
-  return docs.map((entry) => {
-    const data = entry.data();
-    return {
-      boardId,
-      at: data.at,
-      device: data.device,
-      count: data.count,
-      label: data.label ?? null,
-      data: (data.z as Bytes).toUint8Array(),
-    };
-  });
+  if (!response.ok) {
+    throw new Error(`Listing versions failed: ${response.status}`);
+  }
+  const results: { document?: { fields: RestFields } }[] =
+    await response.json();
+  const documents = results.flatMap(({ document }) => document ?? []);
+  return documents.map(({ fields }) => ({
+    boardId,
+    at: Number(fields.at?.integerValue ?? 0),
+    device: fields.device?.stringValue ?? "",
+    count: Number(fields.count?.integerValue ?? 0),
+    label: fields.label?.stringValue ?? null,
+  }));
+};
+
+export const loadVersion = async (uid: string, boardId: string, at: number) => {
+  const snapshot = await getDoc(
+    doc(childRef(uid, boardId, "versions"), String(at)),
+  );
+  return (snapshot.data()?.z as Bytes | undefined)?.toUint8Array() ?? null;
 };
 
 export const deleteVersions = (
@@ -564,16 +673,7 @@ export const subscribeToPresence = (
     () => {},
   );
 
-let idToken: string | null = null;
-
-export const refreshIdToken = async () => {
-  idToken = (await firebaseAuth().currentUser?.getIdToken()) ?? null;
-};
-
-/**
- * Regular requests are cut off when a tab closes. `keepalive` ones aren't,
- * which makes our cursor disappear on other screens right away.
- */
+/** Regular requests are cut off when a tab closes. `keepalive` ones aren't. */
 export const clearPresenceOnUnload = (
   uid: string,
   boardId: string,
@@ -582,9 +682,8 @@ export const clearPresenceOnUnload = (
   if (!idToken) {
     return;
   }
-  const { projectId } = firebaseFirestore().app.options;
   void fetch(
-    `${FIRESTORE_ORIGIN}/v1/projects/${projectId}/databases/(default)/documents/users/${uid}/boards/${boardId}/presence/${clientId}`,
+    `${restUrl()}/users/${uid}/boards/${boardId}/presence/${clientId}`,
     {
       method: "DELETE",
       keepalive: true,

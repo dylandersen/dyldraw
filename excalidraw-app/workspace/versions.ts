@@ -66,12 +66,23 @@ export const listVersions = async (cloud: CloudHandle, boardId: string) => {
     }
   }
   const byTime = new Map(
-    [...local, ...remote].map((version) => [version.at, version]),
+    // what's on this device comes with its drawing
+    [...remote, ...local].map((version) => [version.at, version]),
   );
   return [...byTime.values()].sort((a, b) => b.at - a.at);
 };
 
 export const readVersion = async (
+  cloud: CloudHandle,
   version: BoardVersion,
-): Promise<{ elements: ExcalidrawElement[]; background: string | null }> =>
-  JSON.parse(await gunzipJSON(version.data));
+): Promise<{ elements: ExcalidrawElement[]; background: string | null }> => {
+  if (!version.data) {
+    version.data =
+      (await cloud?.api.loadVersion(cloud.uid, version.boardId, version.at)) ??
+      undefined;
+  }
+  if (!version.data) {
+    throw new Error("This version isn't available right now");
+  }
+  return JSON.parse(await gunzipJSON(version.data));
+};
