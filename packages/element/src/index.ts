@@ -1,6 +1,7 @@
 import { toIterable } from "@excalidraw/common";
 
 import { isInvisiblySmallElement } from "./sizeHelpers";
+import { isHiddenElement } from "./typeChecks";
 
 import type {
   ExcalidrawElement,
@@ -42,7 +43,8 @@ export const hashString = (s: string): number => {
 
 export const getVisibleElements = (elements: readonly ExcalidrawElement[]) =>
   elements.filter(
-    (el) => !el.isDeleted && !isInvisiblySmallElement(el),
+    (el) =>
+      !el.isDeleted && !isHiddenElement(el) && !isInvisiblySmallElement(el),
   ) as readonly NonDeletedExcalidrawElement[];
 
 export const getNonDeletedElements = <T extends ExcalidrawElement>(

@@ -237,7 +237,7 @@ const Card = ({
   );
 };
 
-const toView = (api: API, { x, y }: Point): Point => {
+export const toView = (api: API, { x, y }: Point): Point => {
   const appState = api.getAppState();
   const point = sceneCoordsToViewportCoords({ sceneX: x, sceneY: y }, appState);
   return {

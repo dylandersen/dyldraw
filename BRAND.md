@@ -114,6 +114,7 @@ The example is always the same: **someone draws glasses on the monster on their 
 | `.dd-input` | `styles/controls.scss` | 36px tall, with its label above |
 | Add panel | `features/AddPanel.tsx`, `styles/add.scss` | The plus in the toolbar, or `/`. Everything there is to add, seven to a row, without words under the pictures: each has a name and a tooltip. Press to add, drag to place |
 | Comments | `features/CommentLayer.tsx`, `styles/comments.scss` | A round pin with its tip at the spot. What's written opens next to it, at the top on a phone so the keyboard doesn't cover it. A `--color-fur` dot means there's something new. Never part of the drawing or an export |
+| Timer and vote | `features/WorkshopBar.tsx`, `styles/workshop.scss` | One bar each, in the middle at the bottom, at the top on a phone. Everybody on the board sees the same and can press the same. Votes are dots on the corner of a shape, and only your own show until the results do |
 | `.dd-choices` | `styles/diagram.scss` | One of two to four, all in view. The chosen one is yellow. Real radio buttons, so arrow keys work |
 | Plus on a shape | `features/QuickConnect.tsx` | One on each side of the selected shape, 24px and quiet until pointed at. Gone while anything is drawn, moved or written |
 | `FilledButton` | `packages/excalidraw/components` | Inside the editor's own dialogs. Filled once, otherwise `variant="outlined"` |
@@ -195,6 +196,7 @@ It should feel installed, not like a page in a browser.
 | Templates and their sketches | `excalidraw-app/features/templates.ts` |
 | Shapes beyond the basic three | `packages/element/src/outlinedShapes.ts`, `excalidraw-app/features/shapes.ts` |
 | Comments | `excalidraw-app/features/comments.ts`, `CommentLayer.tsx`, `CommentsPanel.tsx`, `styles/comments.scss` |
+| Timer and vote | `excalidraw-app/features/workshop.ts`, `WorkshopBar.tsx`, `WorkshopLayer.tsx`, `styles/workshop.scss` |
 | Diagrams: connecting, tidying, from text | `excalidraw-app/features/diagram.ts`, `layout.ts`, `outline.ts`, `styles/diagram.scss` |
 | Boards | `excalidraw-app/styles/boards.scss` |
 | Color of the page and the browser's bars | `excalidraw-app/pageColor.ts` |

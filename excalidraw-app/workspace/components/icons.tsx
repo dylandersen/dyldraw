@@ -123,6 +123,16 @@ export const printIcon = icon([
   "M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4",
   "M7 13m0 2a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2z",
 ]);
+export const timerIcon = icon([
+  "M12 13m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0",
+  "M14.5 10.5l-2.5 2.5",
+  "M17 8l1 -1",
+  "M14 3h-4",
+]);
+export const voteIcon = icon([
+  "M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0 -18 0",
+  "M12 12m-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
+]);
 export const mapIcon = icon([
   "M3 7l6 -3l6 3l6 -3v13l-6 3l-6 -3l-6 3v-13",
   "M9 4v13",

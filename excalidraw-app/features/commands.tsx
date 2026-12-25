@@ -36,6 +36,8 @@ import {
   boardsIcon,
   archiveIcon,
   commentIcon,
+  timerIcon,
+  voteIcon,
   diagramIcon,
   fileIcon,
   historyIcon,
@@ -58,6 +60,7 @@ import { workspace } from "../workspace/Workspace";
 
 import { minimapAtom } from "./Minimap";
 import { commentsShownAtom, isPlacingCommentAtom } from "./comments";
+import { openTimer, startVote } from "./workshop";
 import { addPanelAtom, diagramDialogAtom, replaceDialogAtom } from "./dialogs";
 import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
 import * as edit from "./edit";
@@ -326,6 +329,18 @@ export const useCommands = ({
         ["note", "feedback", "review", "discuss", "say"],
         () => store.set(isPlacingCommentAtom, true),
         { icon: commentIcon, shortcut: "C", viewMode: true },
+      ),
+      add(
+        "Timer",
+        ["clock", "countdown", "minutes", "workshop", "time"],
+        () => openTimer(api),
+        { icon: timerIcon },
+      ),
+      add(
+        "Vote",
+        ["dots", "poll", "choose", "workshop", "decide"],
+        () => startVote(api),
+        { icon: voteIcon },
       ),
       canvas(
         "Show or hide comments",

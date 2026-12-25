@@ -1,4 +1,4 @@
-import { isCommentElement } from "@excalidraw/element";
+import { isHiddenElement } from "@excalidraw/element";
 import {
   CaptureUpdateAction,
   getSceneVersion,
@@ -1200,7 +1200,7 @@ export class Workspace {
       if (!restored.has(element.id)) {
         next.push(
           // what people said since then is still worth reading
-          element.isDeleted || isCommentElement(element)
+          element.isDeleted || isHiddenElement(element)
             ? element
             : bumpVersion({ ...element, isDeleted: true }),
         );
