@@ -890,7 +890,7 @@ describe("textWysiwyg", () => {
 
       expect(h.state.editingTextElement).toBe(null);
 
-      expect(text.fontFamily).toEqual(FONT_FAMILY.Allo);
+      expect(text.fontFamily).toEqual(FONT_FAMILY["Cabinet Grotesk"]);
 
       fireEvent.click(screen.getByTitle(/code/i));
 
@@ -904,7 +904,7 @@ describe("textWysiwyg", () => {
       });
       expect(
         (h.elements[1] as ExcalidrawTextElementWithContainer).fontFamily,
-      ).toEqual(FONT_FAMILY.Allo);
+      ).toEqual(FONT_FAMILY["Cabinet Grotesk"]);
 
       //redo
       Keyboard.withModifierKeys({ ctrl: true, shift: true }, () => {
@@ -1323,7 +1323,7 @@ describe("textWysiwyg", () => {
       fireEvent.click(screen.getByTitle(/normal/i));
       expect(
         (h.elements[1] as ExcalidrawTextElementWithContainer).fontFamily,
-      ).toEqual(FONT_FAMILY.Allo);
+      ).toEqual(FONT_FAMILY["Cabinet Grotesk"]);
       expect(
         (h.elements[1] as ExcalidrawTextElementWithContainer).lineHeight,
       ).toEqual(1.25);

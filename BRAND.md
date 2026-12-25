@@ -64,16 +64,15 @@ Always use the variable, never the hex. Both themes come for free that way.
 
 | Role | Font | Size, weight, line height, tracking |
 | --- | --- | --- |
-| Question on the empty canvas | Bricolage Grotesque | 40px (32px on phones), 700, 1.1, -0.03em |
-| Dialog title | Bricolage Grotesque | 28px, 700, 1.15, -0.02em |
-| Title inside a dialog | Bricolage Grotesque | 22px, 700, 1.2, -0.015em |
-| Running text | Nunito UI | 15 to 16px, 400, 1.5 |
-| Buttons, labels, menus | Nunito UI | 14px, 600 |
-| Hints, shortcuts | Nunito UI | 12 to 13px, 400 |
-| New text on the canvas | Allo | 20px by default |
-| The one hint by the toolbar | Excalifont | 16px |
+| Question on the empty canvas | Cabinet Grotesk | 40px (32px on phones), 700, 1.1, -0.015em |
+| Dialog title | Cabinet Grotesk | 28px, 700, 1.15, -0.01em |
+| Title inside a dialog | Cabinet Grotesk | 22px, 700, 1.2, -0.005em |
+| Running text | Cabinet Grotesk | 15 to 16px, 400, 1.5 |
+| Buttons, labels, menus | Cabinet Grotesk | 14px, 600 |
+| Hints, shortcuts | Cabinet Grotesk | 12 to 13px, 400 |
+| New text on the canvas | Cabinet Grotesk | 20px by default, 500 |
 
-`--title-font` is for titles only and `--ui-font` for everything else. Handwriting fonts belong on the canvas; the interface doesn't pretend to be hand-drawn. Nothing people need to read is under 11 px on screen, and that includes words inside pictures.
+Cabinet Grotesk is the one font of Dyldraw: in the interface, and for new text on the canvas, so that a label on a board and a label on a button are the same hand. Titles stand out by size and weight, not by another typeface. It's drawn tight already, so titles need little tracking and small text none. `--title-font` is for titles and `--ui-font` for everything else. Handwriting fonts belong on the canvas; the interface doesn't pretend to be hand-drawn. Nothing people need to read is under 11 px on screen, and that includes words inside pictures.
 
 ## Layout
 

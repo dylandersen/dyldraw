@@ -48,6 +48,7 @@ import { BricolageGrotesqueFontFaces } from "./BricolageGrotesque";
 import { PacificoFontFaces } from "./Pacifico";
 import { CourierPrimeFontFaces } from "./CourierPrime";
 import { JetBrainsMonoFontFaces } from "./JetBrainsMono";
+import { CabinetGroteskFontFaces } from "./CabinetGrotesk";
 import { CascadiaFontFaces } from "./Cascadia";
 import { ComicShannsFontFaces } from "./ComicShanns";
 import { EmojiFontFaces } from "./Emoji";
@@ -467,6 +468,7 @@ export class Fonts {
     init("Courier Prime", ...CourierPrimeFontFaces);
     init("JetBrains Mono", ...JetBrainsMonoFontFaces);
     init("Allo", ...AlloFontFaces);
+    init("Cabinet Grotesk", ...CabinetGroteskFontFaces);
 
     // fallback font faces
     // (this one has hundreds, which are added by `loadCJKFallback`)

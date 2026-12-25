@@ -28,8 +28,7 @@ module.exports.woff2BrowserPlugin = () => {
           `<script>
         window.EXCALIDRAW_ASSET_PATH = "/";
       </script>
-      ${preload("Nunito/Nunito-UI-latin.woff2")}
-      ${preload("BricolageGrotesque/BricolageGrotesque-latin.woff2")}
+      ${preload("CabinetGrotesk/CabinetGrotesk-Variable.woff2")}
     `,
         );
       }

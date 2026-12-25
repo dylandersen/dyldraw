@@ -21,4 +21,6 @@ These families come from [Google Fonts](https://fonts.google.com), unmodified ex
 | Courier Prime         | SIL Open Font License 1.1 |
 | JetBrains Mono        | SIL Open Font License 1.1 |
 
-[Allo](https://github.com/joshpuckett/allo) by Josh Puckett, the default for new text, is included as released. It's under the SIL Open Font License 1.1 too; see [Allo/OFL.txt](./Allo/OFL.txt).
+[Allo](https://github.com/joshpuckett/allo) by Josh Puckett, is included as released. It's under the SIL Open Font License 1.1 too; see [Allo/OFL.txt](./Allo/OFL.txt).
+
+[Cabinet Grotesk](https://www.fontshare.com/fonts/cabinet-grotesk) by Indian Type Foundry is the font of the interface and the default for new text. It comes from Fontshare, unmodified. It's under the ITF Free Font License, see [CabinetGrotesk/FFL.txt](./CabinetGrotesk/FFL.txt), and used here with the foundry's approval. Unlike the others, it isn't open source: get your own copy from Fontshare if you want to use it elsewhere.

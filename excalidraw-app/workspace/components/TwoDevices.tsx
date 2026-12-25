@@ -168,7 +168,7 @@ const TwoDevices = () => {
       <g transform="translate(120 66)">
         <g className="two-devices__cursor">
           <path className="two-devices__arrow" d="M0 0V14L4 9L11 8Z" />
-          <rect x="8" y="15" width="109" height="20" rx="6" />
+          <rect x="8" y="15" width="100" height="20" rx="6" />
           <text x="15" y="29">
             Safari on iPhone
           </text>

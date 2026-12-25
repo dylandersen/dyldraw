@@ -206,7 +206,7 @@ export const SearchMenu = () => {
             ? FRAME_STYLE.nameFontSize
             : match.element.fontSize,
           fontFamily: isFrameLikeElement(match.element)
-            ? FONT_FAMILY.Nunito
+            ? FONT_FAMILY["Cabinet Grotesk"]
             : match.element.fontFamily,
         });
 
@@ -756,10 +756,10 @@ const getMatchInFrame = (
   const prefixText = text.slice(0, index);
   const font = getFontString({
     fontSize: FRAME_STYLE.nameFontSize,
-    fontFamily: FONT_FAMILY.Nunito,
+    fontFamily: FONT_FAMILY["Cabinet Grotesk"],
   });
 
-  const lineHeight = getLineHeight(FONT_FAMILY.Nunito);
+  const lineHeight = getLineHeight(FONT_FAMILY["Cabinet Grotesk"]);
 
   const offset = measureText(prefixText, font, lineHeight);
 

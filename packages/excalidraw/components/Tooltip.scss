@@ -2,7 +2,7 @@
 
 // container in body where the actual tooltip is appended to
 .excalidraw-tooltip {
-  --ui-font: Nunito, "Segoe UI", sans-serif;
+  --ui-font: "Cabinet Grotesk UI", "Nunito UI", "Segoe UI", sans-serif;
   font-family: var(--ui-font);
   position: fixed;
   z-index: var(--zIndex-popup);

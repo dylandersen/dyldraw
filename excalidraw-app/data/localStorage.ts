@@ -40,12 +40,14 @@ export const importUsernameFromLocalStorage = (): string | null => {
  * has been here before. Once, move those on the previous default over.
  */
 const adoptDefaultFont = () => {
-  if (localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_DEFAULT_FONT)) {
+  const adopted = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_DEFAULT_FONT);
+  if (adopted === String(DEFAULT_FONT_FAMILY)) {
     return;
   }
+  const previous = adopted ? Number(adopted) : FONT_FAMILY.Excalifont;
   const saved = localStorage.getItem(STORAGE_KEYS.LOCAL_STORAGE_APP_STATE);
   const state = saved && JSON.parse(saved);
-  if (state?.currentItemFontFamily === FONT_FAMILY.Excalifont) {
+  if (state?.currentItemFontFamily === previous) {
     localStorage.setItem(
       STORAGE_KEYS.LOCAL_STORAGE_APP_STATE,
       JSON.stringify({ ...state, currentItemFontFamily: DEFAULT_FONT_FAMILY }),
