@@ -17,6 +17,7 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import { atom } from "../app-jotai";
 import { store } from "../workspace/state";
 
+import { findFreeSpot, getSpot } from "./edit";
 import { saveBlob, toFileName } from "./files";
 import { createZip } from "./zip";
 
@@ -51,12 +52,11 @@ export const getSlideTitle = (slide: ExcalidrawFrameLikeElement) =>
 export const startPresentation = (api: API, slideId?: string) => {
   const slides = getSlides(api.getSceneElements());
   if (!slides.length) {
-    api.setToast({
-      message: "Draw a frame around each part you want to present first",
-      duration: 5000,
-    });
+    // the panel says what a slide is, and has a button to add one
+    api.toggleSidebar({ name: "default", tab: "slides", force: true });
     return;
   }
+  api.setToast(null);
   const { selectedElementIds } = api.getAppState();
   const first =
     slides.find((slide) => slide.id === slideId) ??
@@ -68,14 +68,12 @@ export const startPresentation = (api: API, slideId?: string) => {
 export const addSlide = (api: API) => {
   const slides = getSlides(api.getSceneElements());
   const last = slides[slides.length - 1];
-  const { scrollX, scrollY, width, height, zoom } = api.getAppState();
   const size = last ?? SLIDE;
+  const spot = findFreeSpot(api.getSceneElements(), getSpot(api, false), SLIDE);
   const frame = {
     ...newFrameElement({
-      x: last
-        ? last.x + last.width + 80
-        : -scrollX + width / zoom.value / 2 - SLIDE.width / 2,
-      y: last ? last.y : -scrollY + height / zoom.value / 2 - SLIDE.height / 2,
+      x: last ? last.x + last.width + 80 : spot.x - SLIDE.width / 2,
+      y: last ? last.y : spot.y - SLIDE.height / 2,
     }),
     width: size.width,
     height: size.height,

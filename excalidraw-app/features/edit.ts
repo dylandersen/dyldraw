@@ -7,6 +7,7 @@ import {
   getBoundTextElement,
   getCommonBounds,
   getContainerElement,
+  getElementBounds,
   isArrowElement,
   isBindableElement,
   isBoundToContainer,
@@ -648,7 +649,7 @@ export const trackPointer = () => {
 };
 
 /** Under the pointer if it's on the canvas, or else the middle of the view. */
-const getSpot = (api: API, atPointer: boolean) => {
+export const getSpot = (api: API, atPointer: boolean) => {
   const appState = api.getAppState();
   return viewportCoordsToSceneCoords(
     atPointer && pointer.at
@@ -661,15 +662,87 @@ const getSpot = (api: API, atPointer: boolean) => {
   );
 };
 
-/** Adds elements with the given spot at their center, and selects them. */
+type Point = { x: number; y: number };
+
+/**
+ * The spot closest to `spot` where something of this size covers nothing. It
+ * looks around in growing squares, so what's added stays in sight if there's
+ * any room.
+ */
+export const findFreeSpot = (
+  elements: readonly ExcalidrawElement[],
+  spot: Point,
+  { width, height }: { width: number; height: number },
+): Point => {
+  const map = arrayToMap(elements);
+  const taken = elements
+    .filter((element) => !element.isDeleted && !isFrameLikeElement(element))
+    .map((element) => getElementBounds(element, map));
+  const isFree = ({ x, y }: Point) => {
+    const [left, right] = [x - width / 2 - GAP, x + width / 2 + GAP];
+    const [top, bottom] = [y - height / 2 - GAP, y + height / 2 + GAP];
+    return taken.every(
+      ([x1, y1, x2, y2]) =>
+        x2 <= left || x1 >= right || y2 <= top || y1 >= bottom,
+    );
+  };
+  if (isFree(spot)) {
+    return spot;
+  }
+  const step = 60;
+  for (let ring = 1; ring <= 40; ring++) {
+    const around: Point[] = [];
+    for (let i = -ring; i <= ring; i++) {
+      around.push(
+        { x: spot.x + ring * step, y: spot.y + i * step },
+        { x: spot.x - ring * step, y: spot.y + i * step },
+        { x: spot.x + i * step, y: spot.y + ring * step },
+        { x: spot.x + i * step, y: spot.y - ring * step },
+      );
+    }
+    const distance = ({ x, y }: Point) => Math.hypot(x - spot.x, y - spot.y);
+    const free = around.sort((a, b) => distance(a) - distance(b)).find(isFree);
+    if (free) {
+      return free;
+    }
+  }
+  const [, y1, x2] = getCommonBounds(elements);
+  return { x: x2 + GAP + width / 2, y: y1 + height / 2 };
+};
+
+/** Scrolls just when something that was added is out of sight. */
+const reveal = (api: API, elements: readonly ExcalidrawElement[]) => {
+  const { scrollX, scrollY, width, height, zoom } = api.getAppState();
+  const [x1, y1, x2, y2] = getCommonBounds(elements);
+  if (
+    x1 < -scrollX ||
+    y1 < -scrollY ||
+    x2 > -scrollX + width / zoom.value ||
+    y2 > -scrollY + height / zoom.value
+  ) {
+    api.scrollToContent(elements, { animate: true, duration: 250 });
+  }
+};
+
+/**
+ * Adds elements and selects them: under the pointer, around `at`, or else in
+ * free space close to the middle of the view.
+ */
 export const insert = (
   api: API,
   skeletons: ExcalidrawElementSkeleton[],
-  { atPointer = false } = {},
+  { atPointer = false, at }: { atPointer?: boolean; at?: Point } = {},
 ) => {
   const elements = convertToExcalidrawElements(skeletons);
-  const spot = getSpot(api, atPointer);
   const [x1, y1, x2, y2] = getCommonBounds(elements);
+  const spot =
+    at ??
+    (atPointer
+      ? getSpot(api, true)
+      : findFreeSpot(api.getSceneElements(), getSpot(api, false), {
+          width: x2 - x1,
+          height: y2 - y1,
+        }));
   const [dx, dy] = [spot.x - (x1 + x2) / 2, spot.y - (y1 + y2) / 2];
   const moved = elements.map((element) => ({
     ...element,
@@ -690,6 +763,9 @@ export const insert = (
     },
     captureUpdate: CaptureUpdateAction.IMMEDIATELY,
   });
+  if (!at && !atPointer) {
+    reveal(api, moved);
+  }
   return moved;
 };
 
@@ -799,11 +875,9 @@ export const insertTable = (api: API, rows: number, columns: number) => {
 };
 
 export const insertText = (api: API, text: string, fontSize = 20) =>
-  insert(
-    api,
-    [{ type: "text", x: 0, y: 0, text, fontSize } as ExcalidrawElementSkeleton],
-    { atPointer: false },
-  );
+  insert(api, [
+    { type: "text", x: 0, y: 0, text, fontSize } as ExcalidrawElementSkeleton,
+  ]);
 
 export const STAMPS = [
   ["👍", "Like"],
@@ -820,7 +894,28 @@ export const STAMPS = [
   ["⚠️", "Careful"],
 ] as const;
 
-export const stamp = (api: API, emoji: string) => insertText(api, emoji, 64);
+/** On the corner of what's selected, or on its own. */
+export const stamp = (api: API, emoji: string) => {
+  const selected = getSelection(api);
+  if (!selected.length) {
+    insertText(api, emoji, 64);
+    return;
+  }
+  const [, y1, x2] = getCommonBounds(selected);
+  insert(
+    api,
+    [
+      {
+        type: "text",
+        x: 0,
+        y: 0,
+        text: emoji,
+        fontSize: 36,
+      } as ExcalidrawElementSkeleton,
+    ],
+    { at: { x: x2 - 8, y: y1 + 4 } },
+  );
+};
 
 // text out
 // -----------------------------------------------------------------------------
