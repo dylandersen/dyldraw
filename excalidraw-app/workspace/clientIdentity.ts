@@ -1,3 +1,5 @@
+import { IS_DESKTOP } from "../desktop/isDesktop";
+
 /**
  * Identifies this very tab. Two tabs in one browser are two clients: they each
  * have their own scene, cursor and undo stack.
@@ -21,6 +23,9 @@ export const createId = () => {
 
 /** e.g. "Chrome on Mac" – shown next to live cursors and in history. */
 export const getDeviceLabel = (ua = globalThis.navigator?.userAgent ?? "") => {
+  if (IS_DESKTOP) {
+    return "Dyldraw on Mac";
+  }
   const browser = /Edg\//.test(ua)
     ? "Edge"
     : /OPR\//.test(ua)

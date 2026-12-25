@@ -18,8 +18,12 @@ import type { Theme } from "@excalidraw/element/types";
 import { useAtom, useAtomValue } from "../app-jotai";
 import { LanguageList } from "../app-language/LanguageList";
 import { minimapAtom } from "../features/Minimap";
-import { PATTERNS, openSidebarTab } from "../features/commands";
-import { downloadBoard } from "../features/files";
+import {
+  NEW_BOARD_SHORTCUT,
+  downloadCurrentBoard,
+  openSidebarTab,
+} from "../features/boardActions";
+import { PATTERNS } from "../features/commands";
 import { startPresentation } from "../features/slides";
 import { signOutSafely } from "../workspace/components/AccountButton";
 import {
@@ -82,7 +86,7 @@ export const AppMainMenu: React.FC<{
         </MainMenu.Item>
         <MainMenu.Item
           icon={PlusIcon}
-          shortcut={getShortcutKey("Alt+N")}
+          shortcut={getShortcutKey(NEW_BOARD_SHORTCUT)}
           onSelect={() => void workspace.createBoard()}
         >
           New board
@@ -116,10 +120,7 @@ export const AppMainMenu: React.FC<{
           Version history
         </MainMenu.Item>
         <MainMenu.DefaultItems.SaveAsImage />
-        <MainMenu.Item
-          icon={downloadIcon}
-          onSelect={() => workspace.current && downloadBoard(workspace.current)}
-        >
+        <MainMenu.Item icon={downloadIcon} onSelect={downloadCurrentBoard}>
           Download a copy
         </MainMenu.Item>
         <MainMenu.Separator />

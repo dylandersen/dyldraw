@@ -7,6 +7,8 @@ import { MIME_TYPES } from "@excalidraw/common";
 import type { RestoredDataState } from "@excalidraw/excalidraw/data/restore";
 
 import { LocalData } from "../data/LocalData";
+import { nativePanels } from "../desktop/files";
+import { IS_DESKTOP } from "../desktop/isDesktop";
 import { store, boardsAtom } from "../workspace/state";
 import { workspace } from "../workspace/Workspace";
 
@@ -53,15 +55,33 @@ export const downloadBoard = async (board: LocalBoard) => {
   }
 };
 
-export const saveBlob = (blob: Blob, fileName: string) => {
+/** @returns false if the person canceled */
+export const saveBlob = async (blob: Blob, fileName: string) => {
+  if (IS_DESKTOP) {
+    // links can't download anything there
+    try {
+      await nativePanels.save(blob, { fileName, description: "Zip archive" });
+      return true;
+    } catch (error) {
+      if (isAbort(error)) {
+        return false;
+      }
+      throw error;
+    }
+  }
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
   link.download = fileName;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  return true;
 };
 
-/** One archive with a file for each board. */
+/**
+ * One archive with a file for each board.
+ *
+ * @returns how many, or null if the person canceled
+ */
 export const downloadAllBoards = async () => {
   const boards = store.get(boardsAtom).filter((board) => !board.trashedAt);
   const taken = new Set<string>();
@@ -79,8 +99,8 @@ export const downloadAllBoards = async () => {
     });
   }
   const day = new Date().toISOString().slice(0, 10);
-  saveBlob(createZip(files), `Dyldraw boards ${day}.zip`);
-  return files.length;
+  const isSaved = await saveBlob(createZip(files), `Dyldraw boards ${day}.zip`);
+  return isSaved ? files.length : null;
 };
 
 /** Files are never opened "in place of" something: they become boards. */

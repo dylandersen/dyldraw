@@ -37,6 +37,8 @@ import type {
 } from "@excalidraw/element/types";
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
+import { IS_DESKTOP } from "../desktop/isDesktop";
+
 import { stickyNoteSkeleton } from "./templates";
 
 import type { AddableShape } from "./shapes";
@@ -588,7 +590,17 @@ export const trackPointer = () => {
     };
   };
   window.addEventListener("pointermove", onMove, { passive: true });
-  return () => window.removeEventListener("pointermove", onMove);
+  // on the way to the menu bar, where it was last says nothing
+  const onLeave = () => (pointer.at = 0);
+  if (IS_DESKTOP) {
+    document.documentElement.addEventListener("mouseleave", onLeave);
+  }
+  return () => {
+    window.removeEventListener("pointermove", onMove);
+    if (IS_DESKTOP) {
+      document.documentElement.removeEventListener("mouseleave", onLeave);
+    }
+  };
 };
 
 /** Under the pointer if it's on the canvas, or else the middle of the view. */
@@ -789,8 +801,9 @@ export const readClipboard = async (api: API) => {
     return await navigator.clipboard.readText();
   } catch {
     api.setToast({
-      message:
-        "Your browser didn't share the clipboard. Allow it and try again.",
+      message: IS_DESKTOP
+        ? "There's nothing Dyldraw can read on the clipboard. Copy it again and try once more."
+        : "Your browser didn't share the clipboard. Allow it and try again.",
     });
     return null;
   }

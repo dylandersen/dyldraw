@@ -1,7 +1,15 @@
 import { getApp, getApps, initializeApp } from "firebase/app";
-import { connectAuthEmulator, getAuth } from "firebase/auth";
+import {
+  browserLocalPersistence,
+  connectAuthEmulator,
+  getAuth,
+  indexedDBLocalPersistence,
+  initializeAuth,
+} from "firebase/auth";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
+
+import { IS_DESKTOP } from "../desktop/isDesktop";
 
 import { getFirebaseConfig } from "./firebaseConfig";
 
@@ -31,7 +39,12 @@ let storage: FirebaseStorage | null = null;
 
 export const firebaseAuth = () => {
   if (!auth) {
-    auth = getAuth(app());
+    auth = IS_DESKTOP
+      ? // there are no pop-ups, so it doesn't need the script for them
+        initializeAuth(app(), {
+          persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+        })
+      : getAuth(app());
     if (USE_EMULATORS) {
       connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, {
         disableWarnings: true,

@@ -3,6 +3,7 @@ import { loadFromBlob } from "@excalidraw/excalidraw/data/blob";
 import { parseLibraryTokensFromUrl } from "@excalidraw/excalidraw/data/library";
 import { restoreElements } from "@excalidraw/excalidraw/data/restore";
 import { isInitializedImageElement } from "@excalidraw/element";
+import { getPublicHref } from "@excalidraw/common";
 
 import type { RemoteExcalidrawElement } from "@excalidraw/excalidraw/data/reconcile";
 import type { ExcalidrawElement } from "@excalidraw/element/types";
@@ -185,7 +186,7 @@ export const followLink = async (
   }
   const room = getCollaborationLinkData(window.location.href);
   if (room) {
-    if (!collabAPI || collabAPI.getActiveRoomLink() === window.location.href) {
+    if (!collabAPI || collabAPI.getActiveRoomLink() === getPublicHref()) {
       return;
     }
     if (collabAPI.isCollaborating()) {
@@ -208,7 +209,7 @@ export const followLink = async (
     }
     if (workspace.hasBoard(boardId)) {
       await workspace.openBoard(boardId, { keepUrl: true });
-    } else {
+    } else if (!workspace.waitForBoard(boardId)) {
       toast("That board isn't in your account");
       workspace.showBoardInUrl();
     }

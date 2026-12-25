@@ -3,6 +3,7 @@ import { useEffect } from "react";
 
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
+import { IS_DESKTOP } from "../desktop/isDesktop";
 import { store } from "../workspace/state";
 import { boardsDialogAtom, showBoards } from "../workspace/ui";
 import { workspace } from "../workspace/Workspace";
@@ -14,6 +15,24 @@ import { addPanelAtom } from "./dialogs";
 import { addStickyNote, tidyUp, trackPointer } from "./edit";
 import { presentationAtom, startPresentation } from "./slides";
 import { writeInNextCell } from "./tables";
+
+/**
+ * What the menu bar of the Mac app takes care of. It only hears about keys the
+ * page left alone, and the editor has other plans for some of these.
+ */
+const isForMenuBar = (event: KeyboardEvent) => {
+  if (!event.metaKey || event.altKey) {
+    return false;
+  }
+  if (event.ctrlKey) {
+    // like full screen, or the picker for emoji
+    return true;
+  }
+  const key = event.key.toLowerCase();
+  return event.shiftKey
+    ? key === KEYS.S || key === KEYS.O
+    : key === KEYS.P || key === "n";
+};
 
 /**
  * Handles a shortcut before the editor sees it. Returns whether it did
@@ -119,6 +138,10 @@ export const useAppShortcuts = (api: ExcalidrawImperativeAPI | null) => {
       return;
     }
     const onKeyDown = (event: KeyboardEvent) => {
+      if (IS_DESKTOP && isForMenuBar(event)) {
+        event.stopImmediatePropagation();
+        return;
+      }
       if (handleShortcut(event, api)) {
         event.preventDefault();
         event.stopImmediatePropagation();

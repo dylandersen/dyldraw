@@ -7,6 +7,7 @@ import {
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
+  signInWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
@@ -47,6 +48,9 @@ import {
   firebaseFirestore,
   firebaseStorage,
 } from "../data/firebaseApp";
+
+import { askGoogle } from "../desktop/googleSignIn";
+import { IS_DESKTOP } from "../desktop/isDesktop";
 
 import { gunzipJSON, gzipJSON } from "./compression";
 import { SHARED_BOARD_FIELDS } from "./types";
@@ -91,7 +95,14 @@ export const signUpWithEmail = async (
   return credential;
 };
 
-export const signInWithGoogle = () => {
+export const signInWithGoogle = async () => {
+  if (IS_DESKTOP) {
+    const { idToken, accessToken } = await askGoogle();
+    return signInWithCredential(
+      firebaseAuth(),
+      GoogleAuthProvider.credential(idToken, accessToken),
+    );
+  }
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
   return signInWithPopup(firebaseAuth(), provider);

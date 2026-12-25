@@ -79,6 +79,10 @@ import {
   LibraryLocalStorageMigrationAdapter,
   LocalData,
 } from "./data/LocalData";
+import { renderEmbeddable } from "./desktop/LinkCard";
+import { notePaint } from "./desktop/boot";
+import { IS_DESKTOP } from "./desktop/isDesktop";
+import { openLink, openPastedLink } from "./desktop/links";
 import { AddPanel } from "./features/AddPanel";
 import { CommentButton } from "./features/CommentButton";
 import { CommentLayer } from "./features/CommentLayer";
@@ -110,6 +114,9 @@ const AuthDialog = lazy(() => import("./workspace/components/AuthDialog"));
 const ReplaceDialog = lazy(() => import("./features/ReplaceDialog"));
 const DiagramDialog = lazy(() => import("./features/DiagramDialog"));
 const Presentation = lazy(() => import("./features/Presentation"));
+const DesktopBridge = IS_DESKTOP
+  ? lazy(() => import("./desktop/DesktopBridge"))
+  : null;
 
 polyfill();
 
@@ -268,6 +275,9 @@ const ExcalidrawWrapper = () => {
     workspace.onEditorChange(appState);
     LocalData.saveSettings(appState);
     matchPageToCanvas(appState, isPresenting);
+    if (IS_DESKTOP) {
+      notePaint(appState.isLoading);
+    }
 
     // Render the debug scene if the debug canvas is available
     if (debugCanvasRef.current && excalidrawAPI) {
@@ -390,7 +400,8 @@ const ExcalidrawWrapper = () => {
             excalidrawAPI &&
             !data.spreadsheet &&
             !data.elements &&
-            pasteTable(excalidrawAPI, data.text)
+            ((IS_DESKTOP && openPastedLink(data.text, excalidrawAPI)) ||
+              pasteTable(excalidrawAPI, data.text))
           )
         }
         // its server only works for excalidraw.com
@@ -443,7 +454,14 @@ const ExcalidrawWrapper = () => {
             </div>
           );
         }}
+        renderEmbeddable={IS_DESKTOP ? renderEmbeddable : undefined}
+        libraryReturnUrl={IS_DESKTOP ? "dyldraw://open/" : undefined}
         onLinkOpen={(element, event) => {
+          if (IS_DESKTOP && element.link && excalidrawAPI) {
+            event.preventDefault();
+            void openLink(element.link, excalidrawAPI);
+            return;
+          }
           if (element.link && isElementLink(element.link)) {
             event.preventDefault();
             excalidrawAPI?.scrollToContent(element.link, { animate: true });
@@ -516,6 +534,15 @@ const ExcalidrawWrapper = () => {
             <Presentation api={excalidrawAPI} />
           )}
         </Suspense>
+        {DesktopBridge && excalidrawAPI && (
+          <Suspense fallback={null}>
+            <DesktopBridge
+              api={excalidrawAPI}
+              theme={appTheme}
+              setTheme={setAppTheme}
+            />
+          </Suspense>
+        )}
         {isMinimapOpen && !isPresenting && excalidrawAPI && (
           <Minimap api={excalidrawAPI} />
         )}

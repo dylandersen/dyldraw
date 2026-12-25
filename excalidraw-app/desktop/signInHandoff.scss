@@ -1,0 +1,100 @@
+// It's shown instead of the editor, so it brings the colors and the button
+// along. The theme has the mixins, too.
+@import "../../packages/excalidraw/css/theme.scss";
+@import "../styles/controls.scss";
+
+.excalidraw.sign-in-handoff {
+  --ui-font: "Cabinet Grotesk UI", "Nunito UI", "Segoe UI", sans-serif;
+  --title-font: var(--ui-font);
+
+  display: flex;
+  height: 100%;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: max(2rem, var(--sat, 0px)) 1.5rem max(2rem, var(--sab, 0px));
+  background: var(--island-bg-color);
+  color: var(--color-on-surface);
+  font: 400 1rem/1.5 var(--ui-font);
+  text-align: center;
+
+  .sign-in-handoff__content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 22rem;
+    // in the middle, and from the top if it doesn't fit
+    margin: auto;
+  }
+
+  h2 {
+    margin: 0.75rem 0 0.375rem;
+    font: 700 1.75rem/1.15 var(--title-font);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .sign-in-handoff__intro {
+    margin-bottom: 1.5rem;
+    color: var(--color-gray-70);
+  }
+
+  // Google's colors need white behind them
+  .sign-in-handoff__google {
+    display: flex;
+    padding: 0.25rem;
+    border-radius: 50%;
+    background: #fff;
+
+    svg {
+      width: 1rem;
+      height: 1rem;
+    }
+  }
+
+  .sign-in-handoff__error {
+    color: var(--color-danger-readable);
+    font-size: 0.875rem;
+
+    &:not(:empty) {
+      margin-top: 0.75rem;
+    }
+  }
+
+  .sign-in-handoff__hint {
+    margin-top: 1.25rem;
+    color: var(--color-gray-60);
+    font-size: 0.875rem;
+  }
+
+  .sign-in-handoff__link {
+    @include tap-area(0.625rem);
+
+    position: relative;
+    border-radius: var(--border-radius-md);
+    color: var(--color-link);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 3px;
+    }
+  }
+
+  &.theme--dark {
+    .sign-in-handoff__intro {
+      color: var(--color-gray-30);
+    }
+
+    .sign-in-handoff__hint {
+      color: var(--color-gray-40);
+    }
+  }
+}

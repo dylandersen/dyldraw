@@ -1,3 +1,4 @@
+import fs from "fs";
 import path from "path";
 
 import { defineConfig, loadEnv } from "vite";
@@ -11,15 +12,46 @@ import Sitemap from "vite-plugin-sitemap";
 
 import { hoverOnlyWithMouse } from "../scripts/hoverOnlyWithMouse";
 import { woff2BrowserPlugin } from "../scripts/woff2/woff2-vite-plugins";
+
+import type { Plugin } from "vite";
+
+/** Of what's in `public`, the Mac app only needs the pictures on its screens. */
+const desktopPublicFiles = (): Plugin => ({
+  name: "desktop-public-files",
+  apply: "build",
+  generateBundle() {
+    const publicDir = path.resolve(__dirname, "../public");
+    const files = [
+      ...fs
+        .readdirSync(publicDir)
+        .filter((file) => /^(logo|mascot)/.test(file)),
+      ...fs.readdirSync(`${publicDir}/licenses`).map((it) => `licenses/${it}`),
+    ];
+    for (const fileName of files) {
+      this.emitFile({
+        type: "asset",
+        fileName,
+        source: fs.readFileSync(path.join(publicDir, fileName)),
+      });
+    }
+  },
+});
+
 export default defineConfig(({ mode }) => {
   // To load .env variables
   const envVars = loadEnv(mode, `../`);
+  // the native Mac app, see desktop/
+  const isDesktop = envVars.VITE_APP_DESKTOP === "true";
   // https://vitejs.dev/config/
   return {
     server: {
       port: Number(envVars.VITE_APP_PORT || 3000),
       // open the browser
-      open: true,
+      open: !isDesktop,
+    },
+    define: {
+      // always there, so that neither build has anything of the other
+      "import.meta.env.VITE_APP_DESKTOP": JSON.stringify(String(isDesktop)),
     },
     // We need to specify the envDir since now there are no
     //more located in parallel with the vite.config.ts file but in parent dir
@@ -83,7 +115,16 @@ export default defineConfig(({ mode }) => {
       ],
     },
     build: {
-      outDir: "build",
+      outDir: isDesktop ? "../desktop/dist" : "build",
+      ...(isDesktop && {
+        emptyOutDir: true,
+        copyPublicDir: false,
+        reportCompressedSize: false,
+        // what macOS 13 comes with
+        target: "safari16",
+        cssTarget: "safari16",
+        modulePreload: { polyfill: false },
+      }),
       rollupOptions: {
         output: {
           // Libraries that only a few features need are named so that the
@@ -130,19 +171,23 @@ export default defineConfig(({ mode }) => {
           },
         },
       },
-      sourcemap: true,
+      sourcemap: !isDesktop,
       // don't auto-inline small assets (i.e. fonts hosted on CDN)
       assetsInlineLimit: 0,
     },
     plugins: [
-      Sitemap({
-        hostname: "https://dyldraw.com",
-        outDir: "build",
-        changefreq: "monthly",
-        // its static in public folder
-        generateRobotsTxt: false,
-      }),
-      woff2BrowserPlugin(),
+      isDesktop
+        ? desktopPublicFiles()
+        : [
+            Sitemap({
+              hostname: "https://dyldraw.com",
+              outDir: "build",
+              changefreq: "monthly",
+              // its static in public folder
+              generateRobotsTxt: false,
+            }),
+            woff2BrowserPlugin(),
+          ],
       react(),
       checker({
         typescript: true,
@@ -158,6 +203,7 @@ export default defineConfig(({ mode }) => {
       svgrPlugin(),
       ViteEjsPlugin(),
       VitePWA({
+        disable: isDesktop,
         registerType: "autoUpdate",
         // the pictures on the screens that also show up without a connection
         includeAssets: ["logo.webp", "mascot*.webp"],

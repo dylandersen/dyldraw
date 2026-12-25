@@ -15,6 +15,8 @@ import type {
 import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 
 import { atom } from "../app-jotai";
+import { IS_DESKTOP } from "../desktop/isDesktop";
+import { printPages } from "../desktop/print";
 import { store } from "../workspace/state";
 
 import { findFreeSpot, getSpot } from "./edit";
@@ -145,7 +147,7 @@ export const downloadSlides = async (api: API, boardName: string) => {
     });
   }
   if (files.length) {
-    saveBlob(createZip(files), `${toFileName(boardName)} slides.zip`);
+    await saveBlob(createZip(files), `${toFileName(boardName)} slides.zip`);
   }
   return files.length;
 };
@@ -154,9 +156,11 @@ export const downloadSlides = async (api: API, boardName: string) => {
 export const printBoard = async (api: API, boardName: string) => {
   const slides = getSlides(api.getSceneElements());
   const iframe = document.createElement("iframe");
-  iframe.style.cssText = "position:fixed;width:0;height:0;border:0;";
-  document.body.appendChild(iframe);
-  const doc = iframe.contentDocument!;
+  if (!IS_DESKTOP) {
+    iframe.style.cssText = "position:fixed;width:0;height:0;border:0;";
+    document.body.appendChild(iframe);
+  }
+  const doc = IS_DESKTOP ? document : iframe.contentDocument!;
   const urls: string[] = [];
   let isWide = false;
   const pages = await Promise.all(
@@ -178,6 +182,9 @@ export const printBoard = async (api: API, boardName: string) => {
       return page;
     }),
   );
+  if (IS_DESKTOP) {
+    return printPages(pages, isWide);
+  }
   doc.title = boardName;
   const style = doc.createElement("style");
   style.textContent = `

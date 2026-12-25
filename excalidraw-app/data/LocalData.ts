@@ -26,13 +26,27 @@ import type { AppState, BinaryFileData } from "@excalidraw/excalidraw/types";
 import type { MaybePromise } from "@excalidraw/common/utility-types";
 
 import { SAVE_SETTINGS_TIMEOUT, STORAGE_KEYS } from "../app_constants";
+import { IS_DESKTOP } from "../desktop/isDesktop";
+import { libraryStore, pictureStore } from "../desktop/files";
 
 import { FileManager } from "./FileManager";
 
-const filesStore = createStore("files-db", "files-store");
+// creating it opens the database already, which the Mac app doesn't have
+const filesStore = IS_DESKTOP ? null! : createStore("files-db", "files-store");
+
+const loadFiles = (ids: FileId[]) =>
+  IS_DESKTOP
+    ? pictureStore.load(ids)
+    : getMany<BinaryFileData | undefined>(ids, filesStore);
+
+const saveFile = (id: FileId, file: BinaryFileData) =>
+  IS_DESKTOP ? pictureStore.save(id, file) : set(id, file, filesStore);
 
 class LocalFileManager extends FileManager {
   clearObsoleteFiles = async (opts: { currentFileIds: FileId[] }) => {
+    if (IS_DESKTOP) {
+      return pictureStore.tidy(opts.currentFileIds);
+    }
     await entries(filesStore).then((entries) => {
       for (const [id, imageData] of entries as [FileId, BinaryFileData][]) {
         // if image is unused (not on canvas) & is older than 1 day, delete it
@@ -84,7 +98,7 @@ export class LocalData {
 
   static fileStorage = new LocalFileManager({
     getFiles(ids) {
-      return getMany(ids, filesStore).then(
+      return loadFiles(ids).then(
         async (filesData: (BinaryFileData | undefined)[]) => {
           const loadedFiles: BinaryFileData[] = [];
           const erroredFiles = new Map<FileId, true>();
@@ -105,6 +119,11 @@ export class LocalData {
             }
           });
 
+          if (IS_DESKTOP) {
+            // reading them was noted already
+            return { loadedFiles, erroredFiles };
+          }
+
           try {
             // save loaded files back to storage with updated `lastRetrieved`
             setMany(filesToSave, filesStore);
@@ -123,7 +142,7 @@ export class LocalData {
       await Promise.all(
         [...addedFiles].map(async ([id, fileData]) => {
           try {
-            await set(id, fileData, filesStore);
+            await saveFile(id, fileData);
             savedFiles.set(id, fileData);
           } catch (error: any) {
             console.error(error);
@@ -142,12 +161,17 @@ export class LibraryIndexedDBAdapter {
   /** library data store key */
   private static key = "libraryData";
 
-  private static store = createStore(
-    `${LibraryIndexedDBAdapter.idb_name}-db`,
-    `${LibraryIndexedDBAdapter.idb_name}-store`,
-  );
+  private static store = IS_DESKTOP
+    ? null!
+    : createStore(
+        `${LibraryIndexedDBAdapter.idb_name}-db`,
+        `${LibraryIndexedDBAdapter.idb_name}-store`,
+      );
 
   static async load() {
+    if (IS_DESKTOP) {
+      return libraryStore.load();
+    }
     const IDBData = await get<LibraryPersistedData>(
       LibraryIndexedDBAdapter.key,
       LibraryIndexedDBAdapter.store,
@@ -157,6 +181,9 @@ export class LibraryIndexedDBAdapter {
   }
 
   static save(data: LibraryPersistedData): MaybePromise<void> {
+    if (IS_DESKTOP) {
+      return libraryStore.save(data);
+    }
     return set(
       LibraryIndexedDBAdapter.key,
       data,

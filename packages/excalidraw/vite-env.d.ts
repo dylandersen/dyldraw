@@ -48,6 +48,9 @@ interface ImportMetaEnv {
   VITE_APP_PLUS_LP: string;
   VITE_APP_PLUS_APP: string;
 
+  /** "true" in the native Mac app */
+  VITE_APP_DESKTOP: string;
+
   VITE_WORKER_ID: string;
   MODE: string;
   DEV: string;

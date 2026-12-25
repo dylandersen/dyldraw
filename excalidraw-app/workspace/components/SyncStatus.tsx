@@ -4,6 +4,7 @@ import { Popover } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 
 import { useAtomValue } from "../../app-jotai";
+import { IS_DESKTOP } from "../../desktop/isDesktop";
 import {
   accountAtom,
   devicesAtom,
@@ -68,13 +69,17 @@ const describe = (
       return {
         icon: alertIcon,
         label: "Not saving",
-        text: "This browser doesn't let Dyldraw store anything, so changes are lost when you close the tab. Allow site data for this page, or leave private browsing.",
+        text: IS_DESKTOP
+          ? "Dyldraw couldn't write to this Mac's disk, so your latest changes may be lost when you quit. Make some room on it, then open Dyldraw again."
+          : "This browser doesn't let Dyldraw store anything, so changes are lost when you close the tab. Allow site data for this page, or leave private browsing.",
       };
     case "local":
       return {
         icon: deviceIcon,
         label: "On this device",
-        text: "Everything you draw is saved in this browser. Sign in to see it on your other devices, live.",
+        text: `Everything you draw is saved ${
+          IS_DESKTOP ? "on this Mac" : "in this browser"
+        }. Sign in to see it on your other devices, live.`,
       };
     case "offline":
       return {
@@ -122,7 +127,9 @@ const describe = (
 
 /** Worth interrupting someone for, unlike every upload. */
 const TROUBLE: { [state in SyncState | "blocked"]?: string } = {
-  blocked: "This browser doesn't let Dyldraw save anything.",
+  blocked: IS_DESKTOP
+    ? "Dyldraw couldn't write to this Mac's disk."
+    : "This browser doesn't let Dyldraw save anything.",
   offline: "You're offline. Keep drawing, changes will sync later.",
   error: "The cloud didn't answer. Dyldraw keeps trying.",
 };

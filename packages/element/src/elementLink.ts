@@ -2,7 +2,12 @@
  * Create and link between shapes.
  */
 
-import { ELEMENT_LINK_KEY, normalizeLink } from "@excalidraw/common";
+import {
+  ELEMENT_LINK_KEY,
+  getPublicHref,
+  isOwnUrl,
+  normalizeLink,
+} from "@excalidraw/common";
 
 import type { AppProps, AppState } from "@excalidraw/excalidraw/types";
 
@@ -14,7 +19,7 @@ export const defaultGetElementLinkFromSelection: Exclude<
   AppProps["generateLinkForSelection"],
   undefined
 > = (id, type) => {
-  const url = window.location.href;
+  const url = getPublicHref();
 
   try {
     const link = new URL(url);
@@ -82,10 +87,7 @@ export const canCreateLinkFromElements = (
 export const isElementLink = (url: string) => {
   try {
     const _url = new URL(url);
-    return (
-      _url.searchParams.has(ELEMENT_LINK_KEY) &&
-      _url.host === window.location.host
-    );
+    return _url.searchParams.has(ELEMENT_LINK_KEY) && isOwnUrl(_url);
   } catch (error) {
     return false;
   }
