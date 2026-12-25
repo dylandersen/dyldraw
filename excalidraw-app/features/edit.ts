@@ -11,6 +11,7 @@ import {
   isArrowElement,
   isBindableElement,
   isBoundToContainer,
+  isCommentElement,
   isFrameLikeElement,
   isLinearElement,
   isTextElement,
@@ -561,7 +562,9 @@ export const colorEach = (api: API) =>
 export const setLocked = (api: API, locked: boolean) =>
   edit(api, (scene) => {
     for (const element of scene.getNonDeletedElements()) {
-      scene.mutateElement(element, { locked });
+      if (!isCommentElement(element)) {
+        scene.mutateElement(element, { locked });
+      }
     }
   });
 
@@ -610,7 +613,12 @@ export const findFreeSpot = (
 ): Point => {
   const map = arrayToMap(elements);
   const taken = elements
-    .filter((element) => !element.isDeleted && !isFrameLikeElement(element))
+    .filter(
+      (element) =>
+        !element.isDeleted &&
+        !isFrameLikeElement(element) &&
+        !isCommentElement(element),
+    )
     .map((element) => getElementBounds(element, map));
   const isFree = ({ x, y }: Point) => {
     const [left, right] = [x - width / 2 - GAP, x + width / 2 + GAP];

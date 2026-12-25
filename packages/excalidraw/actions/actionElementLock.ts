@@ -1,3 +1,4 @@
+import { isCommentElement } from "@excalidraw/element";
 import { KEYS, arrayToMap, randomId } from "@excalidraw/common";
 
 import {
@@ -162,14 +163,16 @@ export const actionUnlockAllElements = register({
     const selectedElements = getSelectedElements(elements, appState);
     return (
       selectedElements.length === 0 &&
-      elements.some((element) => element.locked)
+      elements.some((element) => element.locked && !isCommentElement(element))
     );
   },
   perform: (elements, appState) => {
-    const lockedElements = elements.filter((el) => el.locked);
+    const lockedElements = elements.filter(
+      (el) => el.locked && !isCommentElement(el),
+    );
 
     const nextElements = elements.map((element) => {
-      if (element.locked) {
+      if (element.locked && !isCommentElement(element)) {
         // remove the temporary groupId if it exists
         const nextGroupIds = element.groupIds.filter(
           (gid) => !appState.lockedMultiSelections[gid],

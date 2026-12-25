@@ -1,3 +1,4 @@
+import { isCommentElement } from "@excalidraw/element";
 import rough from "roughjs/bin/rough";
 
 import {
@@ -155,6 +156,7 @@ const prepareElementsForRender = ({
   exportWithDarkMode: AppState["exportWithDarkMode"];
 }) => {
   let nextElements: readonly ExcalidrawElement[];
+  elements = elements.filter((element) => !isCommentElement(element));
 
   if (exportingFrame) {
     nextElements = getElementsOverlappingFrame(elements, exportingFrame);

@@ -38,6 +38,7 @@ import {
   pointInsideBounds,
 } from "./bounds";
 import {
+  isCommentElement,
   hasBoundTextElement,
   isBindableElement,
   isFrameLikeElement,
@@ -122,6 +123,10 @@ export const hitElementItself = ({
   frameNameBound = null,
   overrideShouldTestInside = false,
 }: HitTestArgs) => {
+  if (isCommentElement(element)) {
+    return false;
+  }
+
   // Return cached result if the same point and element version is tested again
   if (
     cachedPoint &&

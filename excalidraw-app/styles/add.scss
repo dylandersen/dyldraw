@@ -1,5 +1,5 @@
 .excalidraw {
-  .add-panel__trigger {
+  .toolbar-button {
     @include pressable(0.94);
 
     display: flex;
@@ -36,7 +36,7 @@
   }
 
   .mobile-toolbar {
-    .add-panel__trigger {
+    .toolbar-button {
       width: 36px;
       height: 36px;
     }
@@ -46,7 +46,7 @@
       gap: 0;
 
       .ToolIcon .ToolIcon__icon,
-      .add-panel__trigger {
+      .toolbar-button {
         width: 2.125rem;
       }
     }

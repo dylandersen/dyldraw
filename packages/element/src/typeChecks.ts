@@ -63,6 +63,14 @@ export const isIframeLikeElement = (
   );
 };
 
+/**
+ * What somebody wrote about the drawing. It travels with the elements, so it
+ * syncs like them, but it isn't part of the picture: it's never drawn, hit or
+ * exported.
+ */
+export const isCommentElement = (element: ExcalidrawElement) =>
+  !!element.customData?.comment;
+
 export const isTextElement = (
   element: ExcalidrawElement | null,
 ): element is ExcalidrawTextElement => {

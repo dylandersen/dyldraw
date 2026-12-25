@@ -4,9 +4,10 @@ import { useUIAppState } from "@excalidraw/excalidraw/context/ui-appState";
 import { Suspense, lazy } from "react";
 
 import { useExcalidrawAPI } from "../features/api";
-import { historyIcon } from "../workspace/components/icons";
+import { commentIcon, historyIcon } from "../workspace/components/icons";
 
 const HistoryPanel = lazy(() => import("../workspace/components/HistoryPanel"));
+const CommentsPanel = lazy(() => import("../features/CommentsPanel"));
 const SlidesPanel = lazy(() => import("../features/SlidesPanel"));
 
 export const AppSidebar = () => {
@@ -16,6 +17,9 @@ export const AppSidebar = () => {
   return (
     <DefaultSidebar>
       <DefaultSidebar.TabTriggers>
+        <Sidebar.TabTrigger tab="comments" title="Comments">
+          {commentIcon}
+        </Sidebar.TabTrigger>
         <Sidebar.TabTrigger tab="slides" title="Slides">
           {presentationIcon}
         </Sidebar.TabTrigger>
@@ -23,6 +27,13 @@ export const AppSidebar = () => {
           {historyIcon}
         </Sidebar.TabTrigger>
       </DefaultSidebar.TabTriggers>
+      <Sidebar.Tab tab="comments">
+        <Suspense fallback={null}>
+          {api && openSidebar?.tab === "comments" && (
+            <CommentsPanel api={api} />
+          )}
+        </Suspense>
+      </Sidebar.Tab>
       <Sidebar.Tab tab="slides">
         <Suspense fallback={null}>
           {api && openSidebar?.tab === "slides" && <SlidesPanel api={api} />}

@@ -1,0 +1,405 @@
+.excalidraw {
+  .comments {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-canvasButtons);
+    overflow: hidden;
+    pointer-events: none;
+    font-family: var(--ui-font);
+
+    // while something is written, its card is above the tools
+    &:has(.comment-card, .comment-placer) {
+      z-index: calc(var(--zIndex-ui-top) + 1);
+    }
+  }
+
+  .comment-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    border-radius: 50%;
+    color: #1f2d3d;
+    font: 700 0.75rem/1 var(--ui-font);
+  }
+
+  // Its tip is where it points
+  .comment-pin {
+    @include tap-area(0.25rem);
+
+    position: absolute;
+    top: -2.125rem;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.125rem;
+    height: 2.125rem;
+    padding: 0;
+    box-sizing: border-box;
+    border: 0;
+    border-radius: 50% 50% 50% 3px;
+    background: var(--island-bg-color);
+    box-shadow: 0 0 0 1px var(--color-border-outline-variant),
+      0 2px 8px rgb(15 23 42 / 18%);
+    cursor: pointer;
+    pointer-events: auto;
+    touch-action: none;
+
+    &.is-open {
+      box-shadow: 0 0 0 3px var(--color-accent), 0 2px 8px rgb(15 23 42 / 18%);
+    }
+
+    &.is-unread::before {
+      content: "";
+      position: absolute;
+      top: -0.125rem;
+      left: -0.125rem;
+      width: 0.625rem;
+      height: 0.625rem;
+      border: 2px solid var(--island-bg-color);
+      border-radius: 50%;
+      background: var(--color-fur);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 2px;
+    }
+
+    &--ghost {
+      pointer-events: none;
+      opacity: 0.9;
+
+      &[hidden] {
+        display: none;
+      }
+    }
+  }
+
+  .comment-pin__count {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.25rem;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.1875rem;
+    box-sizing: border-box;
+    border-radius: 0.5rem;
+    background: var(--color-primary);
+    color: var(--color-icon-white);
+    font: 600 0.6875rem/1rem var(--ui-font);
+    text-align: center;
+  }
+
+  .comment-placer {
+    position: absolute;
+    inset: 0;
+    cursor: crosshair;
+    pointer-events: auto;
+  }
+
+  .comment-placer__hint {
+    position: absolute;
+    bottom: calc(1.5rem + var(--sab, 0px));
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.25rem 0.25rem 0.25rem 1rem;
+    border-radius: 1.5rem;
+    background: var(--notice-bg-color);
+    color: var(--notice-text-color);
+    font-size: 0.875rem;
+    white-space: nowrap;
+    transform: translateX(-50%);
+
+    button {
+      min-height: 2.25rem;
+      padding: 0 0.75rem;
+      border: 0;
+      border-radius: 1.25rem;
+      background: rgb(255 255 255 / 14%);
+      color: inherit;
+      font: 600 0.875rem var(--ui-font);
+      cursor: pointer;
+
+      @media (pointer: coarse) {
+        min-height: 2.75rem;
+      }
+    }
+  }
+
+  // above the tools
+  &.excalidraw--mobile .comment-placer__hint {
+    bottom: calc(5rem + var(--sab, 0px));
+  }
+
+  .comment-card {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 300px;
+    max-height: min(26rem, calc(100% - 5rem));
+    padding: 0.75rem;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background: var(--island-bg-color);
+    box-shadow: 0 0 0 1px var(--color-border-outline-variant),
+      0 12px 32px rgb(15 23 42 / 14%);
+    color: var(--color-on-surface);
+    transform: translate(var(--x), var(--y));
+    pointer-events: auto;
+
+    header {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin: -0.25rem -0.25rem 0 0;
+
+      strong {
+        flex: 1;
+        font-size: 0.875rem;
+        font-weight: 600;
+      }
+    }
+
+    header button,
+    li button {
+      @include pressable(0.92);
+      @include tap-area(0.375rem);
+
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 2rem;
+      height: 2rem;
+      padding: 0;
+      border: 0;
+      border-radius: var(--border-radius-md);
+      background: none;
+      color: var(--color-on-surface);
+      cursor: pointer;
+
+      svg {
+        width: 1.125rem;
+        height: 1.125rem;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-surface-high);
+        }
+      }
+    }
+
+    button:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 1px;
+    }
+
+    ol {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 0;
+      padding: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.875rem;
+      line-height: 1.5rem;
+
+      > div {
+        flex: 1;
+        min-width: 0;
+      }
+
+      button {
+        width: 1.5rem;
+        height: 1.5rem;
+        color: var(--color-gray-60);
+
+        svg {
+          width: 0.9375rem;
+          height: 0.9375rem;
+        }
+      }
+    }
+
+    li strong {
+      font-weight: 600;
+    }
+
+    p {
+      margin: 0;
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      user-select: text;
+    }
+  }
+
+  .comment-card,
+  .comments-panel {
+    small {
+      color: var(--color-gray-60);
+      font-size: 0.8125rem;
+    }
+  }
+
+  &.theme--dark :is(.comment-card, .comments-panel) small,
+  &.theme--dark .comment-card li button {
+    color: var(--color-gray-30);
+  }
+
+  // On a phone it's at the top, where the keyboard doesn't cover it
+  &.excalidraw--mobile .comment-card {
+    top: calc(4rem + var(--sat, 0px));
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: 45dvh;
+    transform: none;
+  }
+
+  .comment-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.5rem;
+
+    .dd-button {
+      flex: none;
+    }
+  }
+
+  // Grows with what's written: the copy behind it makes the room
+  .comment-composer__field {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    max-height: 9rem;
+    overflow: hidden;
+
+    &::after {
+      content: attr(data-text);
+      visibility: hidden;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    &::after,
+    textarea {
+      grid-area: 1 / 1;
+      min-height: var(--lg-button-size);
+      padding: 0.375rem 0.625rem;
+      box-sizing: border-box;
+      border: 1px solid transparent;
+      font: 400 0.9375rem/1.4 var(--ui-font);
+
+      @media (pointer: coarse) {
+        min-height: 2.75rem;
+        padding-block: 0.625rem;
+        font-size: 1rem;
+      }
+    }
+
+    textarea {
+      height: 100%;
+      border-color: var(--input-border-color);
+      resize: none;
+      overflow-y: auto;
+    }
+  }
+
+  // The list in the sidebar
+  // ---------------------------------------------------------------------------
+
+  .comments-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    height: 100%;
+    padding: 0.75rem;
+    box-sizing: border-box;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    font-family: var(--ui-font);
+    color: var(--color-on-surface);
+
+    > .dd-button {
+      flex: none;
+    }
+  }
+
+  .comments-panel__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    button {
+      display: flex;
+      gap: 0.625rem;
+      width: 100%;
+      padding: 0.625rem;
+      border: 0;
+      border-radius: var(--border-radius-lg);
+      background: none;
+      color: inherit;
+      font: 400 0.875rem/1.5rem var(--ui-font);
+      text-align: start;
+      cursor: pointer;
+
+      > span:last-child {
+        flex: 1;
+        min-width: 0;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--color-surface-high);
+        }
+      }
+
+      &:active {
+        background: var(--color-surface-high);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--focus-highlight-color);
+        outline-offset: -2px;
+      }
+    }
+
+    strong {
+      font-weight: 600;
+    }
+
+    b {
+      color: var(--color-link);
+      font-weight: 600;
+    }
+  }
+
+  .comments-panel__text {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+}
