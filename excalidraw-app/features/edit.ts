@@ -23,11 +23,13 @@ import {
   ROUGHNESS,
   ROUNDNESS,
   arrayToMap,
-  randomId,
   viewportCoordsToSceneCoords,
 } from "@excalidraw/common";
 
-import type { ExcalidrawElementSkeleton } from "@excalidraw/element";
+import type {
+  CaptureUpdateActionType,
+  ExcalidrawElementSkeleton,
+} from "@excalidraw/element";
 import type {
   ExcalidrawElement,
   ExcalidrawTextElement,
@@ -130,7 +132,11 @@ export const selectAllArrows = (api: API) =>
  * Runs `change` on a copy of the scene, so that everything it touches ends up
  * in a single undo step and nothing is mutated behind the editor's back.
  */
-export const edit = (api: API, change: (scene: Scene) => void) => {
+export const edit = (
+  api: API,
+  change: (scene: Scene) => void,
+  captureUpdate: CaptureUpdateActionType = CaptureUpdateAction.IMMEDIATELY,
+) => {
   const originals = api.getSceneElementsIncludingDeleted();
   const scene = new Scene(
     originals.map((element) => ({ ...element })) as ExcalidrawElement[],
@@ -143,7 +149,7 @@ export const edit = (api: API, change: (scene: Scene) => void) => {
       const original = before.get(element.id);
       return original?.version === element.version ? original : element;
     }),
-    captureUpdate: CaptureUpdateAction.IMMEDIATELY,
+    captureUpdate,
   });
 };
 
@@ -166,7 +172,7 @@ const editSelected = (
 };
 
 /** Moves an element with its label, and keeps its arrows attached. */
-const place = (
+export const place = (
   element: NonDeletedExcalidrawElement,
   {
     x,
@@ -724,12 +730,12 @@ const selectSelectionTool = (api: API) =>
   api.setActiveTool({ type: api.getAppState().preferredSelectionTool.type });
 
 /** Enter starts writing in the selected shape. */
-export const startWriting = () =>
-  requestAnimationFrame(() =>
-    document.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    ),
+export const pressEnter = () =>
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
   );
+
+export const startWriting = () => requestAnimationFrame(pressEnter);
 
 let noteCount = 0;
 
@@ -777,18 +783,22 @@ export const addNotes = (api: API, text: string) => {
   return notes.length;
 };
 
-export const pasteAsNotes = async (api: API) => {
-  let text = "";
+/** Its text, or null if the browser keeps it to itself. */
+export const readClipboard = async (api: API) => {
   try {
-    text = await navigator.clipboard.readText();
+    return await navigator.clipboard.readText();
   } catch {
     api.setToast({
       message:
         "Your browser didn't share the clipboard. Allow it and try again.",
     });
-    return;
+    return null;
   }
-  if (!addNotes(api, text)) {
+};
+
+export const pasteAsNotes = async (api: API) => {
+  const text = await readClipboard(api);
+  if (text !== null && !addNotes(api, text)) {
     api.setToast({ message: "There's no text on the clipboard" });
   }
 };
@@ -840,36 +850,6 @@ export const addShape = (
         ...(shape && { customData: { shape } }),
       } as ExcalidrawElementSkeleton,
     ],
-    { at },
-  );
-};
-
-export const insertTable = (
-  api: API,
-  rows: number,
-  columns: number,
-  at?: Point,
-) => {
-  const groupId = randomId();
-  const [width, height] = [160, 56];
-  insert(
-    api,
-    Array.from({ length: rows * columns }, (_, index) => {
-      const row = Math.floor(index / columns);
-      return {
-        type: "rectangle",
-        x: (index % columns) * width,
-        y: row * height,
-        width,
-        height,
-        roughness: 0,
-        roundness: null,
-        fillStyle: "solid",
-        strokeColor: COLOR_PALETTE.gray[4],
-        backgroundColor: row === 0 ? COLOR_PALETTE.gray[1] : "transparent",
-        groupIds: [groupId],
-      } as ExcalidrawElementSkeleton;
-    }),
     { at },
   );
 };

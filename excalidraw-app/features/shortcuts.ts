@@ -13,6 +13,7 @@ import { tidyDiagram } from "./diagram";
 import { addPanelAtom } from "./dialogs";
 import { addStickyNote, tidyUp, trackPointer } from "./edit";
 import { presentationAtom, startPresentation } from "./slides";
+import { writeInNextCell } from "./tables";
 
 /**
  * Handles a shortcut before the editor sees it. Returns whether it did
@@ -44,6 +45,14 @@ const handleShortcut = (event: KeyboardEvent, api: ExcalidrawImperativeAPI) => {
   }
 
   const appState = api.getAppState();
+  if (
+    event.key === KEYS.TAB &&
+    !event.isComposing &&
+    appState.editingTextElement &&
+    writeInNextCell(api, event.shiftKey ? -1 : 1)
+  ) {
+    return true;
+  }
   const isBusy =
     isWritableElement(event.target) ||
     !!appState.editingTextElement ||

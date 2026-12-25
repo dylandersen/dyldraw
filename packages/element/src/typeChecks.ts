@@ -63,6 +63,10 @@ export const isIframeLikeElement = (
   );
 };
 
+/** A rectangle that knows its row and column, see the app's tables. */
+export const isTableCell = (element: ExcalidrawElement) =>
+  !!element.customData?.table;
+
 /**
  * Comments, votes and the like. They travel with the elements, so they sync
  * like them, but aren't part of the picture: they're never drawn, hit or

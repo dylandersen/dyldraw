@@ -11,11 +11,11 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import {
   TEXT_CASES,
   countText,
-  insertTable,
   replaceText,
   tidyUp,
   toggleList,
 } from "../features/edit";
+import { insertTable } from "../features/tables";
 import { TEMPLATES, buildTemplate } from "../features/templates";
 import { createZip } from "../features/zip";
 import { getAutomaticName } from "../workspace/boardName";

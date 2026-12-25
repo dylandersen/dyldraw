@@ -117,6 +117,7 @@ The example is always the same: **someone draws glasses on the monster on their 
 | Timer and vote | `features/WorkshopBar.tsx`, `styles/workshop.scss` | One bar each, in the middle at the bottom, at the top on a phone. Everybody on the board sees the same and can press the same. Votes are dots on the corner of a shape, and only your own show until the results do |
 | `.dd-choices` | `styles/diagram.scss` | One of two to four, all in view. The chosen one is yellow. Real radio buttons, so arrow keys work |
 | Plus on a shape | `features/QuickConnect.tsx` | One on each side of the selected shape, 24px and quiet until pointed at. Gone while anything is drawn, moved or written |
+| Less and more on a table | `features/TableControls.tsx` | Columns on the right, rows below, and above it when there's no room on the right. They stay in reach when the table is larger than the view |
 | `FilledButton` | `packages/excalidraw/components` | Inside the editor's own dialogs. Filled once, otherwise `variant="outlined"` |
 | `Dialog` | `packages/excalidraw/components` | Closes with Escape and by clicking outside. Focus goes in and comes back |
 | `.starters` | `styles/welcome.scss` | Four at most, two columns on phones |
@@ -197,6 +198,7 @@ It should feel installed, not like a page in a browser.
 | Shapes beyond the basic three | `packages/element/src/outlinedShapes.ts`, `excalidraw-app/features/shapes.ts` |
 | Comments | `excalidraw-app/features/comments.ts`, `CommentLayer.tsx`, `CommentsPanel.tsx`, `styles/comments.scss` |
 | Timer and vote | `excalidraw-app/features/workshop.ts`, `WorkshopBar.tsx`, `WorkshopLayer.tsx`, `styles/workshop.scss` |
+| Tables | `excalidraw-app/features/tables.ts`, `TableControls.tsx`, `styles/diagram.scss` |
 | Diagrams: connecting, tidying, from text | `excalidraw-app/features/diagram.ts`, `layout.ts`, `outline.ts`, `styles/diagram.scss` |
 | Boards | `excalidraw-app/styles/boards.scss` |
 | Color of the page and the browser's bars | `excalidraw-app/pageColor.ts` |

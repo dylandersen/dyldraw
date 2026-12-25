@@ -151,6 +151,7 @@ import {
   isUsingAdaptiveRadius,
   isIframeElement,
   isIframeLikeElement,
+  isTableCell,
   isMagicFrameElement,
   isTextBindableContainer,
   isElbowArrow,
@@ -6302,7 +6303,18 @@ class App extends React.Component<AppProps, AppState> {
             this,
           ),
         }));
-        return;
+        const container =
+          getContainerElement(
+            hitElement as ExcalidrawTextElement,
+            this.scene.getNonDeletedElementsMap(),
+          ) ?? hitElement!;
+        // in a table one double click is enough to write in a cell
+        if (
+          !isTableCell(container) ||
+          container.groupIds[0] !== selectedGroupId
+        ) {
+          return;
+        }
       }
     }
 
