@@ -38,7 +38,7 @@ import {
   pointInsideBounds,
 } from "./bounds";
 import {
-  isCommentElement,
+  isHiddenElement,
   hasBoundTextElement,
   isBindableElement,
   isFrameLikeElement,
@@ -123,7 +123,7 @@ export const hitElementItself = ({
   frameNameBound = null,
   overrideShouldTestInside = false,
 }: HitTestArgs) => {
-  if (isCommentElement(element)) {
+  if (isHiddenElement(element)) {
     return false;
   }
 

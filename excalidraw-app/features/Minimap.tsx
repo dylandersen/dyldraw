@@ -1,6 +1,6 @@
 import {
   getCommonBounds,
-  isCommentElement,
+  isHiddenElement,
   isFrameLikeElement,
   isTextElement,
 } from "@excalidraw/element";
@@ -47,7 +47,7 @@ export const Minimap = ({ api }: { api: ExcalidrawImperativeAPI }) => {
     const draw = () => {
       const elements = api
         .getSceneElements()
-        .filter((element) => !isCommentElement(element));
+        .filter((element) => !isHiddenElement(element));
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, WIDTH, HEIGHT);
       if (!elements.length) {

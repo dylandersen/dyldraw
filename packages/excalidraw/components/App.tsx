@@ -2885,6 +2885,22 @@ class App extends React.Component<AppProps, AppState> {
           offsetLeft: this.state.offsetLeft,
         }),
       };
+      // when it's larger than the view, all of it instead of one shape
+      const { appState } = zoomToFit({
+        fitToViewport: false,
+        targetElements: restoredElements,
+        appState: {
+          ...restoredAppState,
+          width: this.state.width,
+          height: this.state.height,
+          offsetTop: this.state.offsetTop,
+          offsetLeft: this.state.offsetLeft,
+        },
+      });
+      if (appState.zoom.value < restoredAppState.zoom.value) {
+        const { scrollX, scrollY, zoom } = appState;
+        restoredAppState = { ...restoredAppState, scrollX, scrollY, zoom };
+      }
     }
 
     this.resetStore();

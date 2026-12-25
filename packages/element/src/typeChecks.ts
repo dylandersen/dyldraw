@@ -64,12 +64,12 @@ export const isIframeLikeElement = (
 };
 
 /**
- * What somebody wrote about the drawing. It travels with the elements, so it
- * syncs like them, but it isn't part of the picture: it's never drawn, hit or
+ * Comments, votes and the like. They travel with the elements, so they sync
+ * like them, but aren't part of the picture: they're never drawn, hit or
  * exported.
  */
-export const isCommentElement = (element: ExcalidrawElement) =>
-  !!element.customData?.comment;
+export const isHiddenElement = (element: ExcalidrawElement) =>
+  !!(element.customData?.comment || element.customData?.workshop);
 
 export const isTextElement = (
   element: ExcalidrawElement | null,

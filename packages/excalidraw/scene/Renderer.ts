@@ -1,4 +1,4 @@
-import { getElementBounds } from "@excalidraw/element";
+import { getElementBounds, isHiddenElement } from "@excalidraw/element";
 
 import {
   memoize,
@@ -99,7 +99,7 @@ export class Renderer {
       const elementsMap = toBrandedType<RenderableElementsMap>(new Map());
 
       for (const element of elements) {
-        if (newElementId === element.id) {
+        if (newElementId === element.id || isHiddenElement(element)) {
           continue;
         }
 

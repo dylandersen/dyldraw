@@ -1,12 +1,9 @@
-import { CaptureUpdateAction } from "@excalidraw/excalidraw";
 import {
-  bumpVersion,
   getElementAbsoluteCoords,
   isBindableElement,
   isBoundToContainer,
-  isCommentElement,
+  isHiddenElement,
   isTextElement,
-  newElement,
 } from "@excalidraw/element";
 import { atomWithStorage } from "jotai/utils";
 import { pointFrom, pointRotateRads } from "@excalidraw/math";
@@ -21,15 +18,15 @@ import { createId } from "../workspace/clientIdentity";
 import { accountAtom, store } from "../workspace/state";
 import { workspace } from "../workspace/Workspace";
 
+import { addHidden, changeHidden, removeHidden } from "./hidden";
+
 import type { Point } from "./edit";
 
 type API = ExcalidrawImperativeAPI;
 
 /**
- * Each message is an element of its own that nobody sees. That way comments
- * sync, work without a connection and stay encrypted like everything else on
- * the board, and two people can answer at the same time without one of the
- * answers getting lost.
+ * Each message is a hidden element of its own, so two people can answer at the
+ * same time without one of the answers getting lost.
  */
 type CommentData = {
   /** the first message of the thread, or null if this is it */
@@ -76,7 +73,7 @@ const PERSON_KEY = "dyldraw-person";
 let personId: string | null = null;
 
 /** The account, or this browser for those who don't have one. */
-const getAuthorId = () => {
+export const getAuthorId = () => {
   const account = store.get(accountAtom);
   if (account) {
     return account.uid;
@@ -111,7 +108,7 @@ const getData = (element: ExcalidrawElement) =>
 export const getThreads = (elements: readonly ExcalidrawElement[]) => {
   const threads = new Map<string, Thread>();
   const comments = elements.filter(
-    (element) => !element.isDeleted && isCommentElement(element),
+    (element) => !element.isDeleted && getData(element),
   );
   const toMessage = (id: string, data: CommentData): Message => ({
     id,
@@ -177,13 +174,14 @@ export const getThreadPosition = (
   return { x: px, y: py };
 };
 
-const findShape = (api: API, point: Point): CommentData["on"] => {
+/** The topmost shape there, and where on it. */
+export const findShape = (api: API, point: Point): CommentData["on"] => {
   const elements = api.getSceneElements();
   const map = api.getSceneElementsMapIncludingDeleted();
   for (let i = elements.length - 1; i >= 0; i--) {
     const element = elements[i];
     if (
-      isCommentElement(element) ||
+      isHiddenElement(element) ||
       !isBindableElement(element) ||
       (isTextElement(element) && isBoundToContainer(element))
     ) {
@@ -206,27 +204,8 @@ const findShape = (api: API, point: Point): CommentData["on"] => {
   return undefined;
 };
 
-const update = (api: API, elements: readonly ExcalidrawElement[]) =>
-  api.updateScene({
-    elements,
-    // undo is for the drawing
-    captureUpdate: CaptureUpdateAction.NEVER,
-  });
-
-const append = (api: API, point: Point, comment: CommentData) => {
-  const element = newElement({
-    type: "rectangle",
-    ...point,
-    width: 1,
-    height: 1,
-    opacity: 0,
-    strokeColor: "transparent",
-    locked: true,
-    customData: { comment },
-  });
-  update(api, [...api.getSceneElementsIncludingDeleted(), element]);
-  return element.id;
-};
+const append = (api: API, point: Point, comment: CommentData) =>
+  addHidden(api, { comment }, point);
 
 export const MAX_LENGTH = 4000;
 
@@ -262,46 +241,29 @@ export const answer = (api: API, thread: Thread, text: string) => {
 const change = (
   api: API,
   id: string,
-  updates: Partial<ExcalidrawElement>,
-  comment?: Partial<CommentData>,
-) =>
-  update(
-    api,
-    api.getSceneElementsIncludingDeleted().map((element) =>
-      element.id === id
-        ? bumpVersion({
-            ...element,
-            ...updates,
-            customData: {
-              ...element.customData,
-              comment: { ...getData(element)!, ...comment },
-            },
-          } as ExcalidrawElement)
-        : element,
-    ),
-  );
+  updates: Partial<CommentData>,
+  point?: Point,
+) => {
+  const element = api.getSceneElements().find((one) => one.id === id);
+  const data = element && getData(element);
+  if (data) {
+    changeHidden(api, id, { comment: { ...data, ...updates } }, point);
+  }
+};
 
 export const setResolved = (api: API, id: string, resolved: boolean) =>
-  change(api, id, {}, { resolved });
+  change(api, id, { resolved });
 
 export const moveThread = (api: API, id: string, point: Point) =>
-  change(api, id, point, { on: findShape(api, point) });
+  change(api, id, { on: findShape(api, point) }, point);
 
 /** The first message takes the whole thread with it. */
-export const deleteMessage = (api: API, thread: Thread, message: Message) => {
-  const ids = new Set(
-    message.id === thread.id
-      ? thread.messages.map(({ id }) => id)
-      : [message.id],
-  );
-  update(
+export const deleteMessage = (api: API, thread: Thread, message: Message) =>
+  removeHidden(
     api,
-    api
-      .getSceneElementsIncludingDeleted()
-      .map((element) =>
-        ids.has(element.id)
-          ? bumpVersion({ ...element, isDeleted: true })
-          : element,
-      ),
+    new Set(
+      message.id === thread.id
+        ? thread.messages.map(({ id }) => id)
+        : [message.id],
+    ),
   );
-};

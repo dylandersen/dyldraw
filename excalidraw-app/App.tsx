@@ -82,6 +82,7 @@ import {
 import { AddPanel } from "./features/AddPanel";
 import { CommentButton } from "./features/CommentButton";
 import { CommentLayer } from "./features/CommentLayer";
+import { WorkshopLayer } from "./features/WorkshopLayer";
 import { Minimap, minimapAtom } from "./features/Minimap";
 import { QuickConnect } from "./features/QuickConnect";
 import { diagramDialogAtom, replaceDialogAtom } from "./features/dialogs";
@@ -510,6 +511,9 @@ const ExcalidrawWrapper = () => {
 
         {!isPresenting && excalidrawAPI && <QuickConnect api={excalidrawAPI} />}
         {!isPresenting && excalidrawAPI && <CommentLayer api={excalidrawAPI} />}
+        {!isPresenting && excalidrawAPI && (
+          <WorkshopLayer api={excalidrawAPI} />
+        )}
 
         <CommandPalette customCommandPaletteItems={commands} />
         {isVisualDebuggerEnabled() && excalidrawAPI && (

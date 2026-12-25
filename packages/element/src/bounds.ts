@@ -42,6 +42,7 @@ import {
   isArrowElement,
   isBoundToContainer,
   isFreeDrawElement,
+  isHiddenElement,
   isLinearElement,
   isLineElement,
   isTextElement,
@@ -1007,6 +1008,9 @@ export const getCommonBounds = (
   const _elementsMap = elementsMap || arrayToMap(elements);
 
   elements.forEach((element) => {
+    if (isHiddenElement(element)) {
+      return;
+    }
     const [x1, y1, x2, y2] = getElementBounds(element, _elementsMap);
     minX = Math.min(minX, x1);
     minY = Math.min(minY, y1);
@@ -1014,7 +1018,7 @@ export const getCommonBounds = (
     maxY = Math.max(maxY, y2);
   });
 
-  return [minX, minY, maxX, maxY];
+  return minX === Infinity ? [0, 0, 0, 0] : [minX, minY, maxX, maxY];
 };
 
 export const getDraggedElementsBounds = (

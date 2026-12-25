@@ -15,6 +15,8 @@ import {
   commentIcon,
   diagramIcon,
   templateIcon,
+  timerIcon,
+  voteIcon,
 } from "../workspace/components/icons";
 import { store } from "../workspace/state";
 import { showBoards } from "../workspace/ui";
@@ -32,6 +34,7 @@ import {
   startWriting,
 } from "./edit";
 import { SHAPES, getShapePath } from "./shapes";
+import { openTimer, startVote } from "./workshop";
 
 import type { AddableShape } from "./shapes";
 import type { Point } from "./edit";
@@ -430,6 +433,31 @@ export const AddPanel = ({
                       Tidy diagram
                     </button>
                   )}
+                </div>
+              </section>
+              <section>
+                <h3>Together</h3>
+                <div className="add-panel__actions">
+                  <button
+                    type="button"
+                    className="dd-button"
+                    onClick={() => {
+                      close();
+                      openTimer(api);
+                    }}
+                  >
+                    {timerIcon} Timer
+                  </button>
+                  <button
+                    type="button"
+                    className="dd-button"
+                    onClick={() => {
+                      close();
+                      startVote(api);
+                    }}
+                  >
+                    {voteIcon} Vote
+                  </button>
                 </div>
               </section>
             </>

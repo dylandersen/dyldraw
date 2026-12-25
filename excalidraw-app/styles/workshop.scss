@@ -1,0 +1,165 @@
+.excalidraw {
+  .workshop {
+    @include appear;
+
+    position: absolute;
+    bottom: calc(1rem + var(--sab, 0px));
+    left: 50%;
+    z-index: var(--zIndex-canvasButtons);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    max-width: calc(100% - 1.5rem);
+    width: max-content;
+    translate: -50% 0;
+    font-family: var(--ui-font);
+    pointer-events: none;
+  }
+
+  // the tools are at the bottom on a phone
+  &.excalidraw--mobile .workshop {
+    top: calc(4rem + var(--sat, 0px));
+    bottom: auto;
+  }
+
+  // there's no room for it on a phone
+  &.excalidraw--mobile .workshop__hint {
+    display: none;
+  }
+
+  .workshop__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.375rem 0.375rem 0.75rem;
+    border-radius: 12px;
+    background: var(--island-bg-color);
+    box-shadow: 0 0 0 1px var(--color-border-outline-variant),
+      0 4px 16px rgb(15 23 42 / 12%);
+    color: var(--color-on-surface);
+    font-size: 0.875rem;
+    pointer-events: auto;
+
+    // the first button is as close to the edge as the last
+    &:has(> .workshop__stepper:first-child) {
+      padding-left: 0.375rem;
+    }
+
+    strong {
+      font-weight: 600;
+    }
+  }
+
+  // Less, what it is, more
+  .workshop__stepper {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+
+    > :last-child {
+      order: 1;
+      min-width: 3.25rem;
+      text-align: center;
+    }
+
+    button:nth-child(2) {
+      order: 2;
+    }
+  }
+
+  .workshop__time {
+    font-size: 1.125rem;
+    font-variant-numeric: tabular-nums;
+
+    &.is-ending {
+      color: var(--color-danger);
+    }
+  }
+
+  .workshop__stepper button,
+  .workshop__close {
+    @include pressable(0.92);
+    @include tap-area(0.25rem);
+
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-lg);
+    background: none;
+    color: inherit;
+    font: 500 1.125rem/1 var(--ui-font);
+    cursor: pointer;
+
+    svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    &[aria-disabled="true"] {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      &:hover:not([aria-disabled="true"]) {
+        background: var(--color-surface-high);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 1px;
+    }
+  }
+
+  .workshop-votes {
+    position: absolute;
+    inset: 0;
+    z-index: var(--zIndex-canvasButtons);
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .workshop-votes__dot {
+    @include tap-area(0.5rem);
+
+    position: absolute;
+    top: 0;
+    left: 0;
+    min-width: 1.75rem;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    box-sizing: border-box;
+    border: 2px solid var(--island-bg-color);
+    border-radius: 0.875rem;
+    background: var(--color-primary);
+    color: var(--color-icon-white);
+    font: 700 0.8125rem/1.5rem var(--ui-font);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+
+    &.is-other {
+      border-color: var(--color-border-outline-variant);
+      background: var(--island-bg-color);
+      color: var(--color-on-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus-highlight-color);
+      outline-offset: 1px;
+    }
+  }
+
+  button.workshop-votes__dot {
+    cursor: pointer;
+    pointer-events: auto;
+  }
+}
