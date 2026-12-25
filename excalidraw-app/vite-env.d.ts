@@ -31,6 +31,9 @@ interface ImportMetaEnv {
 
   VITE_APP_GIT_SHA: string;
 
+  // "true" in the native Mac app
+  VITE_APP_DESKTOP: string;
+
   MODE: string;
 
   DEV: string;

@@ -237,7 +237,13 @@ export const HelpDialog = ({ onClose }: { onClose?: () => void }) => {
             />
             <Shortcut
               label={t("helpDialog.newBoard")}
-              shortcuts={[getShortcutKey("Alt+N")]}
+              shortcuts={[
+                getShortcutKey(
+                  import.meta.env.VITE_APP_DESKTOP === "true"
+                    ? "CtrlOrCmd+N"
+                    : "Alt+N",
+                ),
+              ]}
             />
             <Shortcut label={t("helpDialog.stickyNote")} shortcuts={["N"]} />
             <Shortcut

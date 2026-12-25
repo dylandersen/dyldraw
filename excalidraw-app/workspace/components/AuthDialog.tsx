@@ -5,10 +5,21 @@ import { useEffect, useRef, useState } from "react";
 import { useSetAtom } from "../../app-jotai";
 import { DyldrawLogoIcon } from "../../components/DyldrawLogo";
 import { GoogleLogoIcon } from "../../components/GoogleLogoIcon";
+import { stopAskingGoogle } from "../../desktop/googleSignIn";
+import { IS_DESKTOP } from "../../desktop/isDesktop";
 import { authDialogAtom } from "../ui";
 import { loadCloud, workspace } from "../Workspace";
 
 const getErrorMessage = (error: any): string | null => {
+  if (IS_DESKTOP) {
+    // from google_sign_in
+    switch (error?.message) {
+      case "canceled":
+        return null;
+      case "timeout":
+        return "Nothing came back from your browser. Continue with Google to try again.";
+    }
+  }
   switch (error?.code as string | undefined) {
     case "auth/popup-closed-by-user":
     case "auth/cancelled-popup-request":
@@ -69,6 +80,8 @@ const AuthDialog = () => {
   const [password, setPassword] = useState("");
   const [isPasswordShown, setIsPasswordShown] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  /** the Mac app only: Google asks for the account in the browser */
+  const [isInBrowser, setIsInBrowser] = useState(false);
   const [error, setError] = useState<{
     message: string;
     field: Field | null;
@@ -106,6 +119,13 @@ const AuthDialog = () => {
     }
     isFirstModeRef.current = false;
   }, [mode]);
+
+  useEffect(() => {
+    if (IS_DESKTOP && isInBrowser) {
+      // when the dialog is closed, too
+      return () => void stopAskingGoogle();
+    }
+  }, [isInBrowser]);
 
   const run = async (
     action: (cloud: Awaited<ReturnType<typeof loadCloud>>) => Promise<unknown>,
@@ -179,15 +199,33 @@ const AuthDialog = () => {
             className="dd-button dd-button--large"
             aria-disabled={isBusy}
             onClick={async () => {
-              if (await run((cloud) => cloud.signInWithGoogle())) {
+              const done = await run((cloud) => {
+                if (IS_DESKTOP) {
+                  setIsInBrowser(true);
+                }
+                return cloud.signInWithGoogle();
+              });
+              setIsInBrowser(false);
+              if (done) {
                 setOpen(false);
               }
             }}
           >
             <GoogleLogoIcon size={18} />
-            Continue with Google
+            {IS_DESKTOP && isInBrowser
+              ? "Waiting for your browser…"
+              : "Continue with Google"}
           </button>
-          <div className="auth-dialog__divider">or with your email</div>
+          {IS_DESKTOP && isInBrowser ? (
+            <div className="auth-dialog__switch auth-dialog__in-browser">
+              <span role="status">Sign in on the page that opened</span>
+              <button type="button" onClick={() => void stopAskingGoogle()}>
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="auth-dialog__divider">or with your email</div>
+          )}
         </>
       )}
       <form

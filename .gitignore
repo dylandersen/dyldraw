@@ -29,3 +29,6 @@ html
 meta*.json
 .claude
 .env*.local
+/desktop/dist
+/desktop/src-tauri/target
+/desktop/src-tauri/gen

@@ -146,6 +146,22 @@ It should feel installed, not like a page in a browser.
 - The bars around the page have the color of the canvas, in either theme, and the color of a dialog while one fills the screen (`pageColor.ts`).
 - The words on a button can't be selected. Anything someone may want to copy can.
 
+## On the Mac
+
+The app (`desktop/`) is the same Dyldraw with the system around it. It should feel like a Mac app, not like a page in a window.
+
+- The traffic lights are in the row of the app's own buttons, with their middle in line with those (34px from the top). There's no title bar and no second bar above it. The menu button starts 88px from the left (`--traffic-lights`), in px, because the traffic lights don't grow with larger text.
+- They stay on the left in languages that read from the right, so there the other end of the row makes room. In full screen they're gone, and the row starts at 16px again.
+- The tools stay in the middle of the window all the same. The room for the traffic lights counts like a docked sidebar: what's next to the tools gets smaller earlier.
+- The window is moved by a strip of 14px along the top, and by the room around the traffic lights. A double click there zooms it. No control reaches into the strip, and what opens goes over it. Everywhere else you can draw.
+- Menus are native and in sentence case: "New board", "Open recent". What the system names itself keeps its name, like "Hide Others". "…" means that something opens first. An item does exactly what the button in the app does, and is called the same.
+- A shortcut in the menu is the one the app has already. No single letters: they're for the tools, and for typing.
+- The pointer stays an arrow on buttons and menus. The hand is for links in a text.
+- The interface can't be selected. Addresses, links and messages about what went wrong can.
+- When the window changes its size, everything is in its new place at once.
+- The icon is the monster's head on the navy desk (`--color-primary`), with the white edge its drawing has. At 16 and 32 pixels it has thicker lines and no fur. The glasses are the only yellow. A `.excalidraw` file is the same head on a white page.
+- What only a browser needs isn't there: nothing about blocked pop-ups, installing or reloading. Signing in with Google does happen in the browser, on a page that says who's asking (`SignInHandoff.tsx`).
+
 ## Motion
 
 - Use the mixins in `variables.module.scss`: `appear` for what opens (160 ms, from 97%), `pressable` for what's pressed (140 ms, to 97%).
@@ -206,6 +222,10 @@ It should feel installed, not like a page in a browser.
 | Hover only for a mouse | `scripts/hoverOnlyWithMouse.js` |
 | Share dialog | `excalidraw-app/share/` |
 | Editor wording | `packages/excalidraw/locales/en.json` |
+| The Mac app: traffic lights, strip, pointer | `excalidraw-app/desktop/TitleBar.tsx`, `excalidraw-app/desktop/desktop.scss` |
+| The Mac app: menus | `desktop/src-tauri/src/menu.rs` |
+| The Mac app: icons | `desktop/src-tauri/icons/source/build.mjs` |
+| Google sign-in for the Mac app | `excalidraw-app/desktop/SignInHandoff.tsx`, `signInHandoff.scss` |
 | Mascot | `public/mascot.webp`, `public/mascot-*.webp`, `public/logo.webp` |
 
 ## References

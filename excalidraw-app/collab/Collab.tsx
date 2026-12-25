@@ -11,6 +11,7 @@ import {
   ACTIVE_THRESHOLD,
   UserIdleState,
   assertNever,
+  getPublicHref,
   isDevEnv,
   isTestEnv,
   preventUnload,
@@ -376,6 +377,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
   /**
    * The drawing stays: it has been a regular board of this person all along.
+   * Resolves once the others can get the last of it.
    */
   stopCollaboration = (updateUrl = true) => {
     this.queueBroadcastChanges.flush();
@@ -383,7 +385,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
     this.loadImageFiles.cancel();
     this.resetErrorIndicator(true);
 
-    this.saveCollabRoomToFirebase(
+    const saved = this.saveCollabRoomToFirebase(
       getSyncableElements(
         this.excalidrawAPI.getSceneElementsIncludingDeleted(),
       ),
@@ -400,6 +402,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
     if (updateUrl) {
       workspace.showBoardInUrl();
     }
+    return saved;
   };
 
   private destroySocketClient = (opts?: { isUnload: boolean }) => {
@@ -492,7 +495,10 @@ class Collab extends PureComponent<CollabProps, CollabState> {
       window.history.pushState(
         {},
         APP_NAME,
-        getCollaborationLink({ roomId, roomKey }),
+        // the link itself can be to another address, which isn't allowed here
+        `${window.location.pathname}${
+          new URL(getCollaborationLink({ roomId, roomKey })).hash
+        }`,
       );
     }
 
@@ -704,7 +710,7 @@ class Collab extends PureComponent<CollabProps, CollabState> {
 
     this.initializeIdleDetector();
 
-    this.setActiveRoomLink(window.location.href);
+    this.setActiveRoomLink(getPublicHref());
 
     return scenePromise;
   };

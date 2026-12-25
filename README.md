@@ -54,11 +54,23 @@ It opens on [localhost:3001](http://localhost:3001). Everything but accounts, sy
 
 To work without touching real data, start the emulators in `firebase-project/` with `firebase emulators:start --project <the projectId in your config>` and run `VITE_APP_FIREBASE_EMULATORS=true yarn start`.
 
+## On the Mac
+
+There's also a Mac app, with native menus and windows and with your drawings in a file on your Mac. There's no download yet, so you build it yourself. That takes Rust and Apple's command line tools:
+
+```bash
+yarn && yarn --cwd desktop
+yarn build:desktop && yarn --cwd desktop build
+```
+
+[`desktop/README.md`](desktop/README.md) says where the app ends up, how to turn on accounts, and how it's put together.
+
 ## Work on it
 
 | Folder | What's in it |
 | --- | --- |
 | [`excalidraw-app/`](excalidraw-app) | The app: boards, sync, sharing, and everything in `features/` |
+| [`desktop/`](desktop) | The Mac app around it: windows, menus, files and storage, in Rust |
 | [`packages/`](packages) | The editor: canvas, elements, math |
 | [`BRAND.md`](BRAND.md) | How Dyldraw looks, moves and talks. Read it before changing anything people see |
 

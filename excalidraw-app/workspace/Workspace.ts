@@ -30,6 +30,9 @@ import type {
 } from "@excalidraw/excalidraw/types";
 
 import { LibraryIndexedDBAdapter, LocalData } from "../data/LocalData";
+import { afterFirstPaint } from "../desktop/boot";
+import { IS_DESKTOP } from "../desktop/isDesktop";
+import { mark } from "../desktop/native";
 import {
   importFromLocalStorage,
   importUsernameFromLocalStorage,
@@ -83,6 +86,8 @@ const PREVIEW_DELAY = 3500;
 const PREVIEW_LOAD = 1 / 60;
 const CLOUD_PREVIEW_INTERVAL = 5 * 60_000;
 const BACKGROUND_SYNC_TIMEOUT = 45_000;
+/** how long other windows get to answer */
+const PEER_PATIENCE = 300;
 /** boards kept ready for offline use without having been opened here */
 const PREFETCHED_BOARDS = 12;
 
@@ -136,7 +141,8 @@ const whenIdle = (run: () => void, timeout = 4000) => {
   if (typeof requestIdleCallback === "function") {
     requestIdleCallback(run, { timeout });
   } else {
-    setTimeout(run, 200);
+    // the Mac app draws its first board around that time
+    setTimeout(run, IS_DESKTOP ? 2000 : 200);
   }
 };
 
@@ -147,6 +153,8 @@ type PeerMessage =
   | { type: "elements"; boardId: string; elements: ExcalidrawElement[] }
   | { type: "boards"; boards: LocalBoard[] }
   | { type: "removed"; boardId: string }
+  | { type: "what's open?" }
+  | { type: "open"; boardId: string }
   | { type: "signed-out"; uid: string };
 
 /**
@@ -211,6 +219,9 @@ export class Workspace {
           console.error(error);
           this.onStorageError();
         }
+        if (IS_DESKTOP) {
+          mark("boards loaded");
+        }
         this.publish();
         this.listen();
       })();
@@ -244,7 +255,12 @@ export class Workspace {
     // Only fetch Firebase right away for people who were signed in last time
     const session = readStorage(SESSION_KEY);
     if (session) {
-      void this.connectAccount();
+      if (IS_DESKTOP) {
+        // the board is here already, so nobody waits for Firebase
+        void afterFirstPaint().then(() => this.connectAccount());
+      } else {
+        void this.connectAccount();
+      }
     } else if (session === null) {
       // first visit with this version: we don't know, so have a look
       void hasSignedInBefore().then((hasAccount) => {
@@ -268,6 +284,18 @@ export class Workspace {
   /** whether the link points to a board that hasn't arrived here yet */
   isWaitingForBoard() {
     return !!this.wantedBoardId;
+  }
+
+  /**
+   * Opens a board as soon as the list from the account is here. Returns `false`
+   * if there's nothing to wait for.
+   */
+  waitForBoard(boardId: string) {
+    if (this.boardsKnown || !this.isSignedIn()) {
+      return false;
+    }
+    this.wantedBoardId = boardId;
+    return true;
   }
 
   /** The board to show first. */
@@ -415,8 +443,9 @@ export class Workspace {
     if (this.api && !this.hasWarned && store.get(storageErrorAtom)) {
       this.hasWarned = true;
       this.api.setToast({
-        message:
-          "Your drawing isn't being saved. Allow site data for this page, or leave private browsing.",
+        message: IS_DESKTOP
+          ? "Your drawing isn't being saved. Make some room on this Mac's disk, then open Dyldraw again."
+          : "Your drawing isn't being saved. Allow site data for this page, or leave private browsing.",
         duration: Infinity,
         closable: true,
       });
@@ -1722,11 +1751,32 @@ export class Workspace {
 
   /** blank pages nobody did anything with */
   private async removeUntouched() {
-    for (const board of [...this.boards.values()]) {
-      if (board.id !== this.currentId && this.isUntouched(board)) {
+    const blank = () =>
+      [...this.boards.values()].filter(
+        (board) => board.id !== this.currentId && this.isUntouched(board),
+      );
+    if (!blank().length) {
+      return;
+    }
+    // someone may be about to draw on it in another window
+    const open = await this.askWhatIsOpen();
+    for (const board of blank()) {
+      if (!open.has(board.id)) {
         await this.removeLocal(board.id);
       }
     }
+  }
+
+  private openElsewhere = new Set<string>();
+
+  /** the boards that other windows show */
+  private async askWhatIsOpen() {
+    if (this.channel) {
+      this.openElsewhere.clear();
+      this.tellPeers({ type: "what's open?" });
+      await new Promise((resolve) => setTimeout(resolve, PEER_PATIENCE));
+    }
+    return this.openElsewhere;
   }
 
   private isUntouched(board: LocalBoard) {
@@ -1879,10 +1929,22 @@ export class Workspace {
         break;
       case "removed":
         if (message.boardId === this.currentId) {
-          void this.leaveRemovedBoard("This board was deleted in another tab");
+          void this.leaveRemovedBoard(
+            IS_DESKTOP
+              ? "This board was deleted in another window"
+              : "This board was deleted in another tab",
+          );
         }
         this.boards.delete(message.boardId);
         this.publish();
+        break;
+      case "what's open?":
+        if (this.currentId) {
+          this.tellPeers({ type: "open", boardId: this.currentId });
+        }
+        break;
+      case "open":
+        this.openElsewhere.add(message.boardId);
         break;
       case "signed-out":
         // Firebase tells every tab about the account itself
@@ -1911,6 +1973,40 @@ export class Workspace {
   flush() {
     this.saveView();
     void this.engine?.flushLocal();
+  }
+
+  /** Resolves once everything on the canvas is stored on this device. */
+  async saveEverything() {
+    this.saveView();
+    await this.engine?.flushLocal();
+    // which can change their elements
+    await this.images?.flush();
+    await this.engine?.flushLocal();
+  }
+
+  /**
+   * The app is about to close, and there's a moment for what's still on its way
+   * to the cloud. What doesn't make it goes out the next time.
+   */
+  async sendEverything(timeout: number) {
+    this.presence?.leave();
+    this.engine?.sendNow();
+    await Promise.all([
+      this.getSyncStatus().state === "syncing" && this.waitUntilSynced(timeout),
+      Promise.race([
+        Promise.all([
+          this.pushBoardsLater.flush(),
+          this.pushBoardsSoon.flush(),
+        ]),
+        new Promise((resolve) => setTimeout(resolve, timeout)),
+      ]),
+    ]);
+  }
+
+  /** Also right after the start, while the account is still being looked up. */
+  isSignedIn() {
+    const account = store.get(accountAtom);
+    return account === undefined ? !!readStorage(SESSION_KEY) : !!account;
   }
 
   /** Whatever waits for a good moment to be sent to the cloud. */

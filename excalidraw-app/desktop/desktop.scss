@@ -1,0 +1,223 @@
+// The Mac app only: everything here is below `html[data-desktop]`.
+
+@mixin belowTheTools {
+  --tools: calc(var(--lg-button-size) + 1rem);
+
+  margin-top: var(--tools);
+
+  .Island {
+    // as LayerUI.tsx has it, less the row above
+    max-height: calc(100dvh - 166px - var(--tools)) !important;
+  }
+}
+
+html[data-desktop] {
+  // From the left edge to where the first button starts. In px like the traffic
+  // lights, which don't grow with larger text. In full screen they're gone.
+  --traffic-lights: 88px;
+  --title-strip: 14px;
+
+  &[data-fullscreen] {
+    --traffic-lights: 0px;
+  }
+
+  // What moves the window
+  // ---------------------------------------------------------------------------
+
+  // Above the canvas, and below the first row of buttons with everything that
+  // opens over it. It ends before that row starts.
+  .title-bar__strip {
+    position: fixed;
+    inset: 0 0 auto;
+    height: var(--title-strip);
+    z-index: var(--zIndex-canvasButtons);
+  }
+
+  // Nothing of the app is here, but the box around its first row is, so this
+  // one is right above that
+  .title-bar__lights {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: var(--traffic-lights);
+    height: calc(1rem + 2.25rem);
+    z-index: calc(var(--zIndex-layerUI) + 1);
+  }
+
+  // There's no window to move in full screen. While presenting, a click up
+  // there is for the slide.
+  &[data-fullscreen] .title-bar,
+  &:has(.excalidraw-app.is-presenting) .title-bar {
+    display: none;
+  }
+
+  // Room for the traffic lights
+  // ---------------------------------------------------------------------------
+
+  .excalidraw {
+    // the narrow layout has the same first row as the wide one, or the traffic
+    // lights would be out of line with it
+    --editor-container-padding: 1rem;
+  }
+
+  // In the wide layout it's taken on both sides, so the tools stay in the
+  // middle of the window. That way `useRoom` counts it, too, and the name and
+  // the status make way in time. The other end of the row and what hangs below
+  // it take their side back.
+  .excalidraw {
+    --lights-room: max(
+      0px,
+      calc(var(--traffic-lights) - var(--editor-container-padding))
+    );
+
+    .App-menu_top {
+      padding: 0 var(--lights-room);
+    }
+
+    .layer-ui__wrapper__top-right {
+      width: calc(100% + var(--lights-room));
+      margin-right: calc(-1 * var(--lights-room));
+    }
+
+    .selected-shape-actions-container {
+      margin-left: calc(-1 * var(--lights-room));
+    }
+
+    // When the tools have a row of their own, this starts next to them, and with
+    // the traffic lights that happens in windows where both don't fit
+    .App-menu_top[data-room="little"] {
+      .selected-shape-actions-container:not(.selected-shape-actions-container--compact) {
+        @include belowTheTools;
+      }
+
+      @media (max-width: 46rem) {
+        .selected-shape-actions-container--compact {
+          @include belowTheTools;
+        }
+      }
+    }
+
+    // there's only the canvas in the middle, so the name can have the room
+    &.excalidraw--view-mode .App-menu_top__left {
+      flex: none;
+      max-width: 60%;
+    }
+
+    .App-top-bar .App-toolbar-content {
+      padding-left: var(--lights-room);
+    }
+  }
+
+  // They're on the left in every language, and there the other end of the row is
+  &[dir="rtl"] .excalidraw {
+    .layer-ui__wrapper__top-right {
+      width: 100%;
+      margin-right: 0;
+    }
+
+    .App-menu_top__left {
+      margin-right: calc(-1 * var(--lights-room));
+    }
+
+    .selected-shape-actions-container {
+      margin-left: 0;
+    }
+
+    // a sidebar that's docked there has them instead
+    &:has(.sidebar--docked) {
+      --lights-room: 0px;
+    }
+  }
+
+  &[dir="rtl"]:not([data-fullscreen]) .excalidraw .sidebar,
+  &:not([data-fullscreen]) .excalidraw .Dialog--fullscreen {
+    --sat: 2rem;
+  }
+
+  // Feels like a Mac app
+  // ---------------------------------------------------------------------------
+
+  // The hand is for links in a text
+  body:not(.excalidraw-cursor-resize) .excalidraw {
+    button,
+    label,
+    summary,
+    select,
+    input:is([type="checkbox"], [type="radio"], [type="range"]),
+    [role="button"],
+    [role="tab"],
+    [role="option"],
+    [role^="menuitem"],
+    a.dropdown-menu-item,
+    .ToolIcon,
+    .Checkbox,
+    .Switch input,
+    .RadioGroup__choice input,
+    .UnlockPopup,
+    .command-item,
+    .layer-ui__result-item,
+    .library-unit__active,
+    .library-unit__checkbox-container,
+    .sidebar-trigger,
+    .minimap {
+      &,
+      &:active,
+      &:hover {
+        cursor: default !important;
+      }
+    }
+
+    .range-input::-webkit-slider-thumb {
+      cursor: default;
+    }
+  }
+
+  #root,
+  .excalidraw .Dialog {
+    -webkit-user-select: none;
+    user-select: none;
+    cursor: default;
+  }
+
+  // What someone may want to copy: links, addresses, and what went wrong
+  .excalidraw :is(input, textarea, [contenteditable="true"]),
+  .excalidraw .ErrorSplash-details,
+  .excalidraw .account-menu__who span,
+  .excalidraw .sync-panel__detail,
+  .excalidraw .auth-dialog__message,
+  .excalidraw .comment-card li p {
+    -webkit-user-select: text;
+    user-select: text;
+    cursor: text;
+  }
+
+  // While the window changes its size, or goes to full screen, everything is
+  // where it belongs at once. See TitleBar.tsx.
+  &[data-resizing] .excalidraw,
+  &[data-resizing] .excalidraw *,
+  &[data-resizing] .excalidraw *::before,
+  &[data-resizing] .excalidraw *::after {
+    transition: none !important;
+  }
+}
+
+// Stands in for a post that can't be shown here, see LinkCard.tsx
+html[data-desktop] .excalidraw .link-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: 1rem;
+  box-sizing: border-box;
+  background: var(--island-bg-color);
+  color: var(--color-on-surface);
+  font: 400 0.9375rem/1.5 var(--ui-font);
+  text-align: center;
+
+  span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+}

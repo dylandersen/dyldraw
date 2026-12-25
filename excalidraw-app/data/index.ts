@@ -11,7 +11,7 @@ import { serializeAsJSON } from "@excalidraw/excalidraw/data/json";
 import { isInvisiblySmallElement } from "@excalidraw/element";
 import { isInitializedImageElement } from "@excalidraw/element";
 import { t } from "@excalidraw/excalidraw/i18n";
-import { bytesToHexString } from "@excalidraw/common";
+import { bytesToHexString, getPublicUrl } from "@excalidraw/common";
 
 import type { UserIdleState } from "@excalidraw/common";
 import type { ImportedDataState } from "@excalidraw/excalidraw/data/types";
@@ -163,7 +163,7 @@ export const getCollaborationLink = (data: {
   roomId: string;
   roomKey: string;
 }) => {
-  return `${window.location.origin}${window.location.pathname}#room=${data.roomId},${data.roomKey}`;
+  return `${getPublicUrl()}#room=${data.roomId},${data.roomKey}`;
 };
 
 /**
@@ -297,7 +297,7 @@ export const exportToBackend = async (
       }),
     ]);
 
-    const url = new URL(window.location.origin + window.location.pathname);
+    const url = new URL(getPublicUrl());
     // The key is in the hash, which browsers never send to a server
     url.hash = `json=${id},${encryptionKey}`;
     return { url: url.toString(), errorMessage: null };

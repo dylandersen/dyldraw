@@ -29,9 +29,10 @@ import type { ExcalidrawImperativeAPI } from "@excalidraw/excalidraw/types";
 import type { Theme } from "@excalidraw/element/types";
 
 import { useAtomValue } from "../app-jotai";
+import { IS_DESKTOP } from "../desktop/isDesktop";
+import { openExternal } from "../desktop/native";
 import { shareDialogStateAtom } from "../share/ShareDialog";
 import { signOutSafely } from "../workspace/components/AccountButton";
-import { renameEvents } from "../workspace/components/BoardHeader";
 import {
   boardsIcon,
   archiveIcon,
@@ -71,7 +72,17 @@ import { openTimer, startVote } from "./workshop";
 import { addPanelAtom, diagramDialogAtom, replaceDialogAtom } from "./dialogs";
 import { connectSelected, hasDiagram, tidyDiagram } from "./diagram";
 import * as edit from "./edit";
-import { downloadAllBoards, downloadBoard, importFiles } from "./files";
+import {
+  NEW_BOARD_SHORTCUT,
+  copyBoardLink,
+  downloadCurrentBoard,
+  downloadEverything,
+  duplicateCurrentBoard,
+  openFiles,
+  openSidebarTab,
+  renameCurrentBoard,
+  trashCurrentBoard,
+} from "./boardActions";
 import { SHAPES } from "./shapes";
 import {
   addSlide,
@@ -113,11 +124,10 @@ window.addEventListener("beforeinstallprompt", (event: Event) => {
 
 const capitalize = (text: string) => text[0].toUpperCase() + text.slice(1);
 
-export const openSidebarTab = (api: ExcalidrawImperativeAPI, tab: string) =>
-  api.toggleSidebar({ name: "default", tab, force: true });
-
 const openLink = (url: string) =>
-  window.open(url, "_blank", "noopener noreferrer");
+  IS_DESKTOP
+    ? openExternal(url)
+    : window.open(url, "_blank", "noopener noreferrer");
 
 export const useCommands = ({
   excalidrawAPI: api,
@@ -202,7 +212,7 @@ export const useCommands = ({
         () => workspace.createBoard(),
         {
           icon: PlusIcon,
-          shortcut: getShortcutKey("Alt+N"),
+          shortcut: getShortcutKey(NEW_BOARD_SHORTCUT),
         },
       ),
       board(
@@ -211,24 +221,12 @@ export const useCommands = ({
         () => showBoards("templates"),
         { icon: templateIcon },
       ),
-      board(
-        "Rename board",
-        ["title", "name"],
-        () => renameEvents.dispatchEvent(new Event("rename")),
-        { icon: pencilIcon },
-      ),
-      board(
-        "Duplicate board",
-        ["copy", "clone"],
-        async () => {
-          const { id } = current() ?? {};
-          if (id) {
-            await workspace.duplicateBoard(id);
-            say("Made a copy. It's in All boards.");
-          }
-        },
-        { icon: DuplicateIcon },
-      ),
+      board("Rename board", ["title", "name"], renameCurrentBoard, {
+        icon: pencilIcon,
+      }),
+      board("Duplicate board", ["copy", "clone"], duplicateCurrentBoard, {
+        icon: DuplicateIcon,
+      }),
       board("Pin or unpin board", ["favorite", "star", "top"], () => {
         const { id, pinned } = current() ?? {};
         if (id) {
@@ -239,23 +237,12 @@ export const useCommands = ({
       board(
         "Copy link to this board",
         ["url", "share", "devices"],
-        async () => {
-          await copyTextToSystemClipboard(window.location.href);
-          say("Copied. The link opens this board when you're signed in.");
-        },
+        copyBoardLink,
         { icon: share },
       ),
-      board(
-        "Move board to trash",
-        ["delete", "remove"],
-        async () => {
-          const { id, name } = current() ?? {};
-          if (id && (await workspace.trashBoard(id))) {
-            say(`"${name}" is in the trash. You can restore it from there.`);
-          }
-        },
-        { icon: TrashIcon },
-      ),
+      board("Move board to trash", ["delete", "remove"], trashCurrentBoard, {
+        icon: TrashIcon,
+      }),
       board(
         "Open the trash",
         ["deleted", "restore", "recover"],
@@ -267,32 +254,19 @@ export const useCommands = ({
       board(
         "Open files",
         ["import", "load", "excalidraw", "upload"],
-        async () => {
-          try {
-            const imported = await importFiles();
-            if (imported > 1) {
-              say(`Added ${imported} boards`);
-            }
-          } catch (error) {
-            console.warn(error);
-            say("That file isn't a Dyldraw or Excalidraw drawing");
-          }
-        },
+        openFiles,
         { icon: fileIcon },
       ),
       board(
         "Download board",
         ["save", "export", "file", "disk", "excalidraw"],
-        () => {
-          const board = current();
-          return board && downloadBoard(board);
-        },
+        downloadCurrentBoard,
         { icon: downloadIcon },
       ),
       board(
         "Download all boards",
         ["backup", "export", "zip", "archive"],
-        async () => say(`Downloaded ${await downloadAllBoards()} boards`),
+        downloadEverything,
         { icon: archiveIcon },
       ),
       board(

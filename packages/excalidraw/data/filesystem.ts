@@ -16,6 +16,27 @@ type FILE_EXTENSION = Exclude<keyof typeof MIME_TYPES, "binary">;
 
 const INPUT_CHANGE_INTERVAL_MS = 5000;
 
+/** Both reject with an `AbortError` if the person cancels. */
+export interface FileSystemAdapter {
+  open(opts: {
+    /** with the dot. None means any file */
+    extensions?: string[];
+    description: string;
+    multiple: boolean;
+  }): Promise<File[]>;
+  save(
+    blob: Blob | Promise<Blob>,
+    opts: { fileName: string; description: string },
+  ): Promise<void>;
+}
+
+let adapter: FileSystemAdapter | null = null;
+
+/** For host apps with file dialogs of their own, instead of the browser's. */
+export const setFileSystemAdapter = (next: FileSystemAdapter | null) => {
+  adapter = next;
+};
+
 export const fileOpen = async <M extends boolean | undefined = false>(opts: {
   extensions?: FILE_EXTENSION[];
   description: string;
@@ -36,6 +57,19 @@ export const fileOpen = async <M extends boolean | undefined = false>(opts: {
     }
     return acc.concat(`.${ext}`);
   }, [] as string[]);
+
+  if (adapter) {
+    const files = await Promise.all(
+      (
+        await adapter.open({
+          extensions,
+          description: opts.description,
+          multiple: opts.multiple ?? false,
+        })
+      ).map((file) => normalizeFile(file)),
+    );
+    return (opts.multiple ? files : files[0]) as RetType;
+  }
 
   const files = await _fileOpen({
     description: opts.description,
@@ -98,7 +132,15 @@ export const fileSave = (
     /** existing FileSystemHandle */
     fileHandle?: FileSystemHandle | null;
   },
-) => {
+): Promise<FileSystemHandle | null> => {
+  if (adapter) {
+    return adapter
+      .save(blob, {
+        fileName: `${opts.name}.${opts.extension}`,
+        description: opts.description,
+      })
+      .then(() => null);
+  }
   return _fileSave(
     blob,
     {

@@ -88,6 +88,16 @@ export class ImageSync {
     }
   }
 
+  /** Pictures that were just added, without waiting for the next check. */
+  async flush() {
+    const elements = this.api
+      .getSceneElements()
+      .filter((element) => isInitializedImageElement(element));
+    if (elements.length) {
+      await this.store(elements);
+    }
+  }
+
   private async store(elements: readonly ExcalidrawElement[]) {
     await LocalData.fileStorage.saveFiles({
       elements,
