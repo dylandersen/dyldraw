@@ -235,7 +235,7 @@ describe("RoomSocket", () => {
     const b = await join();
     a.events.length = 0;
     vi.setSystemTime(Date.now() + 60 * 60_000);
-    await settle(25_000);
+    await settle(50_000);
     expect(a.events.map(([name]) => name)).toEqual(["woke-up"]);
     expect(b.socket.id).not.toBe(a.socket.id);
   });

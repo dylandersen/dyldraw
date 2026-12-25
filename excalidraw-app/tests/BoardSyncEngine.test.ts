@@ -266,6 +266,48 @@ describe("BoardSyncEngine", () => {
     expect(cloud.writes).toBeLessThan(20);
   });
 
+  it("sends far less while nobody is watching", async () => {
+    const draw = async (watched: boolean) => {
+      const cloud = new FakeCloud();
+      const a = new Client(cloud).start().connect();
+      a.engine.setWatched(watched);
+      await settle(200);
+      a.add(makeElement("stroke"));
+      for (let i = 0; i < 100; i++) {
+        a.edit("stroke", { width: 10 + i });
+        await settle(30);
+      }
+      await settle(3000);
+      expect(cloud.docs.get("stroke")?.version).toBe(a.get("stroke")?.version);
+      return cloud.writes;
+    };
+    expect(await draw(true)).toBeGreaterThan(10);
+    expect(await draw(false)).toBeLessThanOrEqual(3);
+  });
+
+  it("hurries once somebody starts watching, or the page may close", async () => {
+    const cloud = new FakeCloud();
+    const a = new Client(cloud).start().connect();
+    a.engine.setWatched(false);
+    await settle(200);
+
+    a.add(makeElement("one"));
+    await settle(300);
+    expect(cloud.writes).toBe(0);
+    // and says so
+    expect(a.status).toMatchObject({ state: "syncing", pending: 1 });
+    a.engine.setWatched(true);
+    await settle(100);
+    expect(cloud.writes).toBe(1);
+    expect(a.status).toMatchObject({ state: "synced", pending: 0 });
+
+    a.engine.setWatched(false);
+    a.add(makeElement("two"));
+    a.engine.sendNow();
+    await settle(100);
+    expect(cloud.writes).toBe(2);
+  });
+
   it("sends only the elements that changed", async () => {
     const cloud = new FakeCloud();
     const a = new Client(cloud).start().connect();

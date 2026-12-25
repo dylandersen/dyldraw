@@ -9,7 +9,6 @@ import { useAtomValue } from "../../app-jotai";
 import { LocalData } from "../../data/LocalData";
 import { currentBoardIdAtom } from "../state";
 import { formatDay, formatTime } from "../ui";
-import { readVersion } from "../versions";
 import { workspace } from "../Workspace";
 
 import type { BoardVersion } from "../localStore";
@@ -20,7 +19,7 @@ const VersionPreview = ({ version }: { version: BoardVersion }) => {
   useEffect(() => {
     let isCurrent = true;
     void (async () => {
-      const { elements, background } = await readVersion(version);
+      const { elements, background } = await workspace.readVersion(version);
       const ids = elements.flatMap((element) =>
         element.type === "image" && element.fileId ? [element.fileId] : [],
       );

@@ -21,8 +21,11 @@ import type { Device } from "./state";
 import type * as Cloud from "./cloud";
 import type { PresenceData } from "./cloud";
 
-const POINTER_INTERVAL = 110;
+const POINTER_INTERVAL = 130;
+/** only sent while someone else is there */
 const HEARTBEAT_INTERVAL = 20_000;
+/** what was sent so recently, newcomers have seen */
+const JUST_SENT = 5000;
 /** missing two heartbeats means the other side is gone */
 const STALE_AFTER = 50_000;
 const IDLE_AFTER = 60_000;
@@ -67,6 +70,7 @@ export class Presence {
   private lastFrameAt = 0;
   private cleanup: (() => void)[] = [];
   private lastSent = "";
+  private lastSentAt = 0;
   private stopped = false;
   private following: string | null = null;
 
@@ -76,6 +80,8 @@ export class Presence {
       uid: string;
       boardId: string;
       api: ExcalidrawImperativeAPI;
+      /** when the first one shows up, and once the last one is gone */
+      onWatched: (watched: boolean) => void;
     },
   ) {}
 
@@ -86,6 +92,7 @@ export class Presence {
       cloud.subscribeToPresence(uid, boardId, (changes) => {
         const now = Date.now();
         const isInitial = isFirst;
+        let hasNewcomer = false;
         isFirst = false;
         for (const { id, data, serverTime } of changes) {
           if (id === CLIENT_ID) {
@@ -104,6 +111,7 @@ export class Presence {
             continue;
           }
           const known = this.peers.get(id);
+          hasNewcomer = hasNewcomer || (!known && !isInitial);
           this.peers.set(id, {
             data,
             seenAt: now,
@@ -114,8 +122,11 @@ export class Presence {
             this.followView(data);
           }
         }
-        this.publishDevices();
-        this.animate();
+        this.onPeersChange();
+        if (hasNewcomer && Date.now() - this.lastSentAt > JUST_SENT) {
+          // there was no point in showing up before
+          this.sendAgain();
+        }
       }),
       api.onUserFollow(({ userToFollow, action }) => {
         this.following = action === "FOLLOW" ? userToFollow.socketId : null;
@@ -165,6 +176,13 @@ export class Presence {
       api.updateScene({ collaborators: new Map() });
     }
     store.set(devicesAtom, []);
+    this.opts.onWatched(false);
+  }
+
+  private onPeersChange() {
+    this.publishDevices();
+    this.animate();
+    this.opts.onWatched(this.peers.size > 0);
   }
 
   /** the tab is closing */
@@ -209,15 +227,18 @@ export class Presence {
       }
     }
     if (changed) {
-      this.publishDevices();
-      this.animate();
+      this.onPeersChange();
     }
     void this.opts.cloud.refreshIdToken().catch(() => {});
-    if (!document.hidden) {
-      this.lastSent = "";
-      this.send();
+    if (!document.hidden && this.peers.size) {
+      this.sendAgain();
     }
   };
+
+  private sendAgain() {
+    this.lastSent = "";
+    this.send();
+  }
 
   private send = () => {
     if (this.stopped) {
@@ -245,6 +266,7 @@ export class Presence {
       return;
     }
     this.lastSent = signature;
+    this.lastSentAt = Date.now();
     void cloud.writePresence(uid, boardId, CLIENT_ID, data).catch(() => {});
   };
 

@@ -23,8 +23,8 @@ import {
 
 import type { SyncState, SyncStatus as Status } from "../types";
 
-/** Uploads take a blink; only mention them if they take longer than that. */
-const PATIENCE = 900;
+/** Uploads take a moment; only mention them if they take longer than that. */
+const PATIENCE = 4000;
 
 const useCalmState = (state: SyncState): SyncState => {
   const [calm, setCalm] = useState(state);
