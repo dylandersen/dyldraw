@@ -117,7 +117,7 @@ class BoardClipboard(
         pasteText(value)
     }
 
-    fun pasteText(value: String) {
+    fun pasteText(value: String, dropAt: Pt? = null) {
         if (value.isBlank()) {
             ws.say("Copy a drawing, picture or text first.")
             return
@@ -129,15 +129,24 @@ class BoardClipboard(
         try {
             val drawing = readClipboardScene(value)
             if (drawing != null) {
-                e.paste(drawing)
+                e.paste(drawing, dropAt)
                 return
             }
             val cells = clipboardTable(value, e.measure)
             val target = e.single
             when {
-                cells != null -> e.insert(cells)
-                target?.cell != null -> e.setLabel(target, value)
-                else -> e.insert(listOf(writing(value, e.camera.center, e.style, e.measure)))
+                cells != null -> e.insert(cells, dropAt = dropAt)
+                target?.cell != null && dropAt == null -> e.setLabel(target, value)
+                else -> {
+                    val link =
+                        value.trim().takeIf {
+                            it.length <= 4096 &&
+                                it.none(Char::isWhitespace) &&
+                                (it.startsWith("https://") || it.startsWith("http://"))
+                        }
+                    val item = writing(value, e.camera.center, e.style, e.measure).copy(link = link)
+                    e.insert(listOf(item), dropAt = dropAt)
+                }
             }
         } catch (_: RuntimeException) {
             ws.say("Couldn't read that selection. Copy it again or open a drawing.")

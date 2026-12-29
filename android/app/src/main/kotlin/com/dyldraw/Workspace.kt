@@ -24,7 +24,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     private val io = Dispatchers.IO.limitedParallelism(1)
     private val saves = SupervisorJob()
     private val writer = CoroutineScope(saves + io)
-    val accounts = Accounts(app, viewModelScope, ::say, ::profileChanged)
+    val accounts = Accounts(app, viewModelScope, ::say, ::profileChanged, ::disconnectAccount)
     private var store = BoardStore(root, accounts.profile?.uid)
     var sync by mutableStateOf<SyncSession?>(null)
         private set
@@ -90,20 +90,28 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         return Author(id, name)
     }
 
+    /** Let the flows unregister their listeners while the account still has read access. */
+    private suspend fun disconnectAccount() {
+        snapshotFlow { !busy }.first { it }
+        flush()
+        val previous = sync
+        sync = null
+        sharing.disconnect()
+        previous?.disconnect()
+    }
+
     private fun profileChanged(profile: Profile?) {
         viewModelScope.launch {
             snapshotFlow { !busy && !accounts.busy }.first { it }
             if (profile != accounts.profile) return@launch
             editor.defaultAuthor = author(profile)
             if (store.owner == profile?.uid) return@launch
-            flush()
-            sharing.leave()
-            sharing.close()
-            sync?.close()
-            sync = null
+            disconnectAccount()
+            if (profile != accounts.profile) return@launch
             store = BoardStore(root, profile?.uid)
             pendingExport = null
             editor.clipboard = null
+            editor.copiedStyle = null
             editor.open(Board())
             localEntries = emptyList()
             library = emptyMap()
@@ -583,13 +591,13 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     }
 
     /** Stream each drawing to its own board. Keep pictures together on the starting board. */
-    fun importDocuments(read: ((Import) -> Unit) -> Unit) {
-        if (busy || !ready) return
+    fun importDocuments(dropAt: Pt? = null, read: ((Import) -> Unit) -> Unit): Job? {
+        if (busy || !ready) return null
         busy = true
         editor.panel = null
         val target = store
         val initial = editor.snapshot()
-        viewModelScope.launch {
+        return viewModelScope.launch {
             val added = mutableListOf<Entry>()
             val pictures = mutableListOf<Import.Image>()
             val shapes = mutableMapOf<String, List<Item>>()
@@ -645,7 +653,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                     }
                     val files = pictures.associate { it.picture.id to it.picture }
                     val combined = Scene(items, files).copyTo(editor.scene.files)
-                    editor.insert(combined.items, files = combined.files)
+                    editor.insert(combined.items, files = combined.files, dropAt = dropAt)
                 }
                 if (shapes.isNotEmpty()) {
                     libraryChange(library + shapes)

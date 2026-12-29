@@ -344,6 +344,12 @@ fun SharePanel(ws: Workspace, docs: Documents) {
                 )
         return Export(parts, format, editable, transparent, scale)
     }
+    val cropped = e.scene.visible.any { it.type == "image" && it.sourceCrop != fullImage }
+    if (cropped && ws.accounts.services != null) {
+        Hint(
+            "Live sessions and shared board links include the original pictures, even the parts you cropped out."
+        )
+    }
     ShareLinks(ws, docs)
     Section("Send a copy")
     val choices = listOf(Format.Drawing, Format.Png, Format.Svg, Format.Pdf)
@@ -363,6 +369,19 @@ fun SharePanel(ws: Workspace, docs: Documents) {
         }
     }
     if (format == Format.Png) Stepper("Scale", scale, 1..4) { scale = it }
+    val keepsSource =
+        format == Format.Drawing || editable && (format == Format.Png || format == Format.Svg)
+    if (
+        keepsSource &&
+            cropped &&
+            export().board.scene.visible.any { it.type == "image" && it.sourceCrop != fullImage }
+    ) {
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "The editable copy includes the parts of pictures you cropped out.",
+            style = type.bodyMedium,
+        )
+    }
     Spacer(Modifier.height(12.dp))
     Hint(
         when (format) {

@@ -78,6 +78,7 @@ fun Item.arrowTips(): List<ArrowTip> {
         val kind = head(first) ?: return@mapNotNull null
         val p = if (first) points.first() else points.last()
         val v = p - (if (first) points[1] else points[points.lastIndex - 1])
+        if (v.length < .01f) return@mapNotNull null
         ArrowTip(p, atan2(v.y, v.x), min(16f + style.width * 2, v.length * .45f), kind)
     }
 }
@@ -91,10 +92,47 @@ fun ArrowTip.path(): String {
             "M0 0 A$y $y 0 1 1 ${-2*y} 0 A$y $y 0 1 1 0 0 Z"
         kind.startsWith("diamond") -> "M0 0 L${x/2} $y L$x 0 L${x/2} -$y Z"
         kind.startsWith("triangle") -> "M$x -$y L0 0 L$x $y Z"
-        kind.startsWith("crowfoot") -> "M0 -$y L$x 0 L0 $y"
+        kind == "crowfoot_one" -> "M${x*.5f} -$y V$y"
+        kind == "crowfoot_one_or_many" -> "M0 -$y L${x*.7f} 0 L0 $y M$x -$y V$y"
+        kind == "crowfoot_many" -> "M0 -$y L$x 0 L0 $y"
         else -> "M$x -$y L0 0 L$x $y"
     }
 }
 
 val ArrowTip.filled
     get() = kind in listOf("dot", "circle", "diamond", "triangle")
+
+/** Shared pressure outline for interactive rendering and vector export. */
+internal inline fun Item.tracePen(
+    dot: (Pt, Float) -> Unit,
+    move: (Pt) -> Unit,
+    curve: (Pt, Pt) -> Unit,
+) {
+    if (points.isEmpty()) return
+    if (points.size == 1 || (points.size == 2 && (points.last() - points.first()).length < .2f)) {
+        dot(points.first(), style.width * .8f)
+        return
+    }
+    val left = ArrayList<Pt>(points.size)
+    val right = ArrayList<Pt>(points.size)
+    var radius = style.width * .75f
+    for (i in points.indices) {
+        val p = points[i]
+        val d = points[min(i + 1, points.lastIndex)] - points[max(0, i - 1)]
+        val pressure = pressures.getOrNull(i) ?: (.75f - d.length * .008f).coerceIn(.32f, .78f)
+        radius = radius * .6f + style.width * (.35f + pressure * .95f) * .4f
+        val n = Pt(-d.y, d.x) * (radius / max(.01f, d.length))
+        left.add(p + n)
+        right.add(p - n)
+    }
+    val outline = left + right.asReversed()
+    move(points.first())
+    for (i in outline.indices) {
+        val p = outline[i]
+        val next = outline[(i + 1) % outline.size]
+        curve(p, (p + next) / 2f)
+    }
+}
+
+val Item.hatchGap
+    get() = max(max(5f, style.width * 4), (rect.width + rect.height) / 1800f)

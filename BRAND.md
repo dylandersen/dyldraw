@@ -170,6 +170,8 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 - The tools have 48 dp touch targets. Yellow shows the current tool. A pen can draw while a finger pans. Give commands a touch target as well as a keyboard shortcut.
 - Use the same Cabinet Grotesk, mascot and two-device drawing as the site. The launcher uses the mascot on the navy desk. In a themed icon the horns, round glasses and smile carry the shape.
 - Let Android handle files, the share sheet, printing and choosing a Google account. Boards keep changes as you draw. Export makes a separate copy.
+- A circle on a line moves a point. A plus between points makes a bend when dragged. A picture crop shows the whole picture, dims the part outside the crop and keeps the original. In a split layout, put the crop controls on the tool side of the hinge.
+- When someone drops text or a picture, mark the drop point on the canvas and keep the view where it is.
 
 ## Motion
 
@@ -233,6 +235,7 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 | Editor wording | `packages/excalidraw/locales/en.json` |
 | Android colors, type and controls | `android/app/src/main/kotlin/com/dyldraw/ui/Design.kt`, `Controls.kt` |
 | Android window and hinge layout | `android/app/src/main/kotlin/com/dyldraw/ui/WorkspaceLayout.kt`, `DrawingWindow.kt` |
+| Android line and picture editing | `android/app/src/main/kotlin/com/dyldraw/ui/ConnectorTools.kt`, `ImageTools.kt` |
 | Android first screen and drawings | `android/app/src/main/kotlin/com/dyldraw/ui/Welcome.kt`, `excalidraw-app/tests/androidCatalog.test.ts` |
 | The Mac app: traffic lights, strip, pointer | `excalidraw-app/desktop/TitleBar.tsx`, `excalidraw-app/desktop/desktop.scss` |
 | The Mac app: menus | `desktop/src-tauri/src/menu.rs` |

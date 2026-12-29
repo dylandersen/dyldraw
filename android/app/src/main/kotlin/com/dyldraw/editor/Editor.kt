@@ -83,6 +83,9 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
     var multiSelect by mutableStateOf(false)
     var style by mutableStateOf(Style())
     var penOnly by mutableStateOf(false)
+    var panHeld = false
+    var copiedStyle by mutableStateOf<Style?>(null)
+    var openLink: (String) -> Unit = {}
     var snap by mutableStateOf(false)
     var showMap by mutableStateOf(false)
     var showComments by mutableStateOf(true)
@@ -91,6 +94,15 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
     var showBoards by mutableStateOf(false)
     var panel by mutableStateOf<Panel?>(null)
     var prompt by mutableStateOf<Prompt?>(null)
+    var cropping by mutableStateOf<Item?>(null)
+
+    fun cropImage() {
+        if (readOnly) return
+        val image = single?.takeIf { it.type == "image" && !it.locked } ?: return
+        panel = null
+        cropping = image
+    }
+
     var confirm by mutableStateOf<Confirm?>(null)
     var presenting by mutableStateOf<String?>(null)
     var thread by mutableStateOf<String?>(null)
@@ -132,8 +144,10 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
         canRedo = false
         clearSelection()
         readOnly = false
+        panHeld = false
         zen = false
         prompt = null
+        cropping = null
         panel = null
         confirm = null
         thread = null
@@ -312,12 +326,13 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
         items: List<Item>,
         center: Pt = camera.center,
         files: Map<String, Picture> = scene.files,
+        dropAt: Pt? = null,
     ) {
         val box = items.bounds() ?: return
-        val delta = freeSpace(box, center) - box.center
+        val delta = (dropAt ?: freeSpace(box, center)) - box.center
         val placed = items.map { it.move(delta) }
         add(placed, files = files)
-        reveal(placed)
+        if (dropAt == null) reveal(placed)
         panel = null
     }
 
@@ -370,6 +385,53 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
             }
     }
 
+    fun copyStyle() {
+        copiedStyle = currentStyle
+        notify("Style copied")
+    }
+
+    fun pasteStyle() {
+        val source = copiedStyle ?: return notify("Copy a style first.")
+        if (readOnly) return
+        if (selection.isEmpty()) style = source
+        else
+            changeSelection { item ->
+                when {
+                    item.type == "image" ->
+                        item.copy(style = item.style.copy(opacity = source.opacity))
+                    item.type == "text" && item.container != null -> item
+                    item.type == "text" ->
+                        item.copy(
+                            style = source.copy(fill = CLEAR),
+                            rect = writing(item.text, item.rect.center, source, measure).rect,
+                        )
+                    item.isPath && !item.extra.bool("polygon") ->
+                        item.copy(style = source.copy(fill = CLEAR))
+                    else -> item.copy(style = source)
+                }
+            }
+    }
+
+    fun editLink() {
+        val target = single?.takeUnless { it.locked || readOnly } ?: return
+        prompt =
+            Prompt(
+                "Link",
+                target.link.orEmpty(),
+                "https://",
+                singleLine = true,
+                allowEmpty = true,
+            ) { value ->
+                val url = value.trim().takeIf { it.isNotEmpty() }
+                edit(
+                    scene.items.map {
+                        if (it.id == target.id && it.visible && !it.locked) it.copy(link = url)
+                        else it
+                    }
+                )
+            }
+    }
+
     fun copy() {
         val items = scene.visible.filter { it.id in selection }
         val files = items.fileIds()
@@ -377,19 +439,19 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
         clipboardToken = newId()
     }
 
-    fun paste(source: Scene) {
+    fun paste(source: Scene, dropAt: Pt? = null) {
         val singleCell =
             source.visible.singleOrNull { it.container == null }?.takeIf { it.cell != null }
         if (singleCell != null) {
             val value = source.label(singleCell.id)?.text.orEmpty()
             val cell = single
-            if (cell?.cell != null) setLabel(cell, value)
+            if (cell?.cell != null && dropAt == null) setLabel(cell, value)
             else if (value.isNotBlank())
-                insert(listOf(writing(value, camera.center, style, measure)))
+                insert(listOf(writing(value, camera.center, style, measure)), dropAt = dropAt)
             return
         }
         val duplicate = source.copyTo(scene.files)
-        insert(duplicate.items, files = duplicate.files)
+        insert(duplicate.items, files = duplicate.files, dropAt = dropAt)
     }
 
     fun duplicate() {

@@ -8,6 +8,7 @@ private enum class Mode {
     Draw,
     Move,
     Resize,
+    Vertex,
     Rotate,
     Pan,
     Select,
@@ -38,6 +39,7 @@ class Gesture(private val editor: Editor) {
     private var hit: Item? = null
     private var bounds: Box? = null
     private var corner = 0
+    private var vertex: PointHandle? = null
     private var moving = false
     private var time = 0L
     private var lastTap: Pair<Pt, Long>? = null
@@ -86,7 +88,7 @@ class Gesture(private val editor: Editor) {
         moving = false
         selectionAtDown = editor.selection
         extend = shift || editor.multiSelect
-        hit = original.hit(start, tolerance)
+        hit = original.hit(start, tolerance, includeLocked = editor.readOnly)
         bounds = editor.selectionBox.takeUnless { editor.single?.cell != null }
         comment =
             if (editor.showComments)
@@ -94,7 +96,15 @@ class Gesture(private val editor: Editor) {
                     (original.pin(it) - start).length < 19f / editor.camera.zoom
                 }
             else null
-        val b = bounds
+        val line = editor.single?.takeIf { it.isConnector && !it.locked }
+        vertex =
+            if (extend) null
+            else
+                line
+                    ?.pointHandles(editor.camera.zoom)
+                    ?.minByOrNull { (it.point - start).length }
+                    ?.takeIf { (it.point - start).length * editor.camera.zoom <= 20f }
+        val b = bounds.takeIf { line == null }
         corner = b?.corners?.indexOfFirst { (it - start).length < 15f / editor.camera.zoom } ?: -1
         val rotate =
             b != null &&
@@ -109,6 +119,10 @@ class Gesture(private val editor: Editor) {
                 comment != null && tool == Tool.Select -> Mode.Tap
                 !manipulate || tool == Tool.Hand -> Mode.Pan
                 erase || tool == Tool.Eraser -> Mode.Erase
+                tool == Tool.Select && vertex != null -> {
+                    hit = line
+                    Mode.Vertex
+                }
                 tool == Tool.Select && rotate -> Mode.Rotate
                 tool == Tool.Select && corner >= 0 -> Mode.Resize
                 tool == Tool.Select && hit != null && hit?.locked != true -> Mode.Move
@@ -175,6 +189,7 @@ class Gesture(private val editor: Editor) {
                     preview = original.copy(items = original.items.filterNot { it.id in erased })
             }
             Mode.Select -> if (moving) marquee = Box.between(start, p)
+            Mode.Vertex -> if (moving) moveVertex(p, constrain)
             Mode.Move,
             Mode.Rotate,
             Mode.Resize -> if (moving) transform(p, constrain)
@@ -231,6 +246,21 @@ class Gesture(private val editor: Editor) {
         erased += original.expandSelection(setOf(target.container ?: target.id))
     }
 
+    private fun moveVertex(p: Pt, constrain: Boolean) {
+        val item = hit ?: return
+        val handle = vertex ?: return
+        val d = p - start
+        val offset =
+            when {
+                !constrain -> d
+                abs(d.x) > abs(d.y) -> Pt(d.x, 0f)
+                else -> Pt(0f, d.y)
+            }
+        val next = original.dragPoint(item, handle, grid(handle.point + offset), tolerance)
+        val items = original.items.map { if (it.id == item.id) next else it }
+        preview = original.copy(items = rebind(original, items, editor.measure))
+    }
+
     private fun transform(p: Pt, constrain: Boolean) {
         val target = hit
         if (
@@ -259,7 +289,14 @@ class Gesture(private val editor: Editor) {
                 if (e.deleted || e.id !in editor.selection || e.locked) e
                 else
                     when (mode) {
-                        Mode.Move -> e.move(d)
+                        Mode.Move ->
+                            if (e.type == "arrow" && d != Pt.Zero) {
+                                e.move(d)
+                                    .copy(
+                                        start = e.start?.takeIf { it in editor.selection },
+                                        end = e.end?.takeIf { it in editor.selection },
+                                    )
+                            } else e.move(d)
                         Mode.Resize ->
                             e.resize(Box.between(resized(e.rect.start), resized(e.rect.end)))
                         Mode.Rotate ->
@@ -288,6 +325,7 @@ class Gesture(private val editor: Editor) {
                     if (comment != null) editor.thread = comment?.id
                     else if (target != null && editor.scene.openBallot() != null)
                         editor.castVote(target.id, at - time > 500)
+                    else if (editor.readOnly && target?.link != null) editor.openLink(target.link)
                     else if (doubleTap) editor.fit()
                 }
             Mode.Draw ->
@@ -324,7 +362,9 @@ class Gesture(private val editor: Editor) {
             }
             Mode.Move,
             Mode.Rotate,
+            Mode.Vertex,
             Mode.Resize -> {
+                if (mode == Mode.Vertex && moving) moveVertex(p, constrain)
                 val changed = preview?.byId
                 if (changed != null && moving) {
                     editor.edit(
@@ -333,8 +373,23 @@ class Gesture(private val editor: Editor) {
                             if (next != null && e == original.byId[e.id]) next else e
                         }
                     )
-                } else if (mode == Mode.Move) {
+                } else if (mode == Mode.Move || mode == Mode.Vertex) {
                     val item = hit ?: return cancel()
+                    val handle = vertex
+                    if (
+                        mode == Mode.Vertex &&
+                            handle != null &&
+                            !handle.insert &&
+                            handle.index in 1 until item.points.lastIndex &&
+                            at - time > 480L
+                    ) {
+                        editor.changeSelection {
+                            if (it.id == item.id && it == item)
+                                editor.scene.removeBend(it, handle.index)
+                            else it
+                        }
+                        return cancel()
+                    }
                     if (
                         doubleTap &&
                             (item.isShape || item.type in listOf("text", "arrow") || item.isFrame)

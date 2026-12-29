@@ -389,6 +389,13 @@ class Collaboration(private val ws: Workspace, private val scope: CoroutineScope
         }
     }
 
+    suspend fun disconnect() {
+        val previous = connection
+        leave()
+        close()
+        previous?.join()
+    }
+
     fun close() {
         connection?.cancel()
         writing?.cancel()

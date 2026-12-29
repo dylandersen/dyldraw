@@ -80,7 +80,11 @@ fun fitLabel(label: Item, target: Item, measure: Measure): Item {
     val h = lines.size * label.style.fontSize * 1.25f
     val center =
         if (target.type == "arrow" && target.points.size > 2) {
-            target.points[target.points.size / 2]
+            val mid = target.points.size / 2
+            val p =
+                if (target.points.size % 2 == 0) (target.points[mid - 1] + target.points[mid]) / 2f
+                else target.points[mid]
+            p.rotate(target.rect.center, target.angle)
         } else target.rect.center
     return label.copy(
         rect = Box.around(center, w, h),
@@ -125,31 +129,17 @@ fun rebind(old: Scene, items: List<Item>, measure: Measure): List<Item> {
     val byId = items.associateByTo(mutableMapOf()) { it.id }
     fun changed(e: Item): Boolean {
         val previous = old.byId[e.id] ?: return false
-        return previous.rect != e.rect || previous.angle != e.angle || previous.deleted != e.deleted
+        return previous.rect != e.rect ||
+            previous.angle != e.angle ||
+            previous.deleted != e.deleted ||
+            previous.points != e.points
     }
     for (item in items) {
         if (item.deleted || item.type != "arrow" || item.points.size < 2) continue
         val a = byId[item.start]
         val b = byId[item.end]
         if (a?.let(::changed) != true && b?.let(::changed) != true) continue
-        val points = item.points.toMutableList()
-        if (a != null && !a.deleted)
-            points[0] =
-                edgePoint(a, if (points.size == 2 && b != null) b.rect.center else points[1])
-        if (b != null && !b.deleted)
-            points[points.lastIndex] =
-                edgePoint(
-                    b,
-                    if (points.size == 2 && a != null) a.rect.center
-                    else points[points.lastIndex - 1],
-                )
-        byId[item.id] =
-            item.copy(
-                rect = Box.enclosing(points),
-                points = points,
-                start = a?.takeUnless { it.deleted }?.id,
-                end = b?.takeUnless { it.deleted }?.id,
-            )
+        byId[item.id] = item.anchoredTo(byId)
     }
     for (item in items) {
         if (item.deleted || item.container == null) continue

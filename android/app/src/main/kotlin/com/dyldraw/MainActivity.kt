@@ -64,6 +64,11 @@ class MainActivity : ComponentActivity() {
         pendingIntent = intent
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (!hasFocus) workspace.editor.panHeld = false
+    }
+
     override fun onStart() {
         super.onStart()
         workspace.sharing.foreground(true)

@@ -39,6 +39,24 @@ it.runIf(process.env.DYLDRAW_INTEROP === "true")(
         ).toBe(true);
         const arrows = elements.filter((el) => el.type === "arrow");
         expect(arrows).toHaveLength(2);
+        expect(arrows).toContainEqual(
+          expect.objectContaining({
+            endArrowhead: "diamond_outline",
+            points: expect.arrayContaining([expect.any(Array)]),
+          }),
+        );
+        expect(elements.find((el) => el.type === "image")).toMatchObject({
+          scale: [-1, 1],
+          crop: {
+            x: 14,
+            y: 0,
+            width: 28,
+            height: 77,
+            naturalWidth: 56,
+            naturalHeight: 77,
+          },
+        });
+        expect(Object.values(scene.files ?? {})).toHaveLength(1);
         expect(
           arrows.every(
             (el) => el.type === "arrow" && el.startBinding && el.endBinding,
@@ -50,7 +68,7 @@ it.runIf(process.env.DYLDRAW_INTEROP === "true")(
         scene.elements ?? [],
         scene.appState ?? {},
         scene.files ?? {},
-        "database",
+        "local",
       );
       const encryptionKey = await generateEncryptionKey("string");
       const packed = await compressData(new TextEncoder().encode(serialized), {

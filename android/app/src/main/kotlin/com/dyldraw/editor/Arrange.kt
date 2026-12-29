@@ -46,6 +46,8 @@ enum class Arrange(val label: String) {
     Match("Make the same size"),
     Width("Make the same width"),
     Height("Make the same height"),
+    Forward("Bring forward"),
+    Backward("Send backward"),
     Front("Bring to front"),
     Back("Send to back"),
     Group("Group"),
@@ -101,10 +103,17 @@ fun Editor.arrange(command: Arrange) {
     val changes = mutableMapOf<String, Item>()
     val first = list.first().rect
     when (command) {
+        Arrange.Forward,
+        Arrange.Backward,
         Arrange.Front,
         Arrange.Back -> {
-            val (a, b) = original.partition { it.id in selection }
-            edit((if (command == Arrange.Front) b + a else a + b).map { it.copy(index = null) })
+            edit(
+                scene.reorderLayers(
+                    selection,
+                    forward = command == Arrange.Front || command == Arrange.Forward,
+                    all = command == Arrange.Front || command == Arrange.Back,
+                )
+            )
         }
         Arrange.Group,
         Arrange.Ungroup,

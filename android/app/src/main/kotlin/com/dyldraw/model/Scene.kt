@@ -43,7 +43,7 @@ data class Stamp(val version: Int = 1, val nonce: Int = nonce(), val updated: Lo
 
 /**
  * The scene keeps the site's element IDs and relationships. [extra] contains fields that this
- * editor doesn't own (for example an image crop or an arrow's routing metadata). Treat it as
+ * editor retains in the website's format, including crops and connector metadata. Treat it as
  * immutable and copy it before editing, just like the other parts of a history entry.
  */
 data class Item(

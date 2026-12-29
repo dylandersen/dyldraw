@@ -35,6 +35,21 @@ class Touch(private val editor: Editor, private val density: Float) {
                         stylus = false
                     }
                     if (stylus && !pen(i)) return true
+                    if (
+                        getToolType(i) == MotionEvent.TOOL_TYPE_MOUSE &&
+                            buttonState and MotionEvent.BUTTON_SECONDARY != 0
+                    ) {
+                        gesture.cancel()
+                        if (editor.presenting == null && !editor.readOnly) {
+                            val at = editor.camera.world(point(i), editor.size)
+                            val target = editor.scene.hit(at, 9f / editor.camera.zoom)
+                            if (target == null) editor.clearSelection()
+                            else if (target.id !in editor.selection)
+                                editor.select(setOf(target.id), groups = target.cell == null)
+                            editor.panel = Panel.Arrange
+                        }
+                        return true
+                    }
                     if (pointerCount >= 2 && !pen(i)) {
                         gesture.cancel()
                         pinching = true
@@ -47,7 +62,8 @@ class Touch(private val editor: Editor, private val density: Float) {
                     pinching = false
                     last = point(i)
                     val pan =
-                        (editor.penOnly && getToolType(i) == MotionEvent.TOOL_TYPE_FINGER) ||
+                        editor.panHeld ||
+                            (editor.penOnly && getToolType(i) == MotionEvent.TOOL_TYPE_FINGER) ||
                             buttonState and MotionEvent.BUTTON_TERTIARY != 0
                     val erase =
                         getToolType(i) == MotionEvent.TOOL_TYPE_ERASER ||

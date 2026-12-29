@@ -1,11 +1,15 @@
 package com.dyldraw.ui
 
 import android.view.KeyEvent as K
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R.drawable as I
@@ -71,6 +75,52 @@ private fun commands(ws: Workspace, docs: Documents): List<Command> = buildList 
         }
     )
     add(Command("Copy", I.lucide_ic_copy, "Ctrl + C") { docs.clipboard.copy() })
+    add(Command("Copy style", I.lucide_ic_pipette, "Ctrl + Alt + C", e::copyStyle))
+    add(Command("Paste style", I.lucide_ic_paintbrush, "Ctrl + Alt + V", e::pasteStyle))
+    val single = e.single
+    if (single != null) {
+        add(
+            Command(
+                if (single.link == null) "Add a link" else "Edit link",
+                I.lucide_ic_link,
+                "Ctrl + K",
+                e::editLink,
+            )
+        )
+        single.link?.let { url ->
+            add(Command("Open link", I.lucide_ic_external_link) { e.openLink(url) })
+        }
+        if (single.type == "image") {
+            add(Command("Crop image", I.lucide_ic_crop, run = e::cropImage))
+            add(
+                Command("Flip horizontally", I.lucide_ic_flip_horizontal) {
+                    e.changeSelection { it.flip(true) }
+                }
+            )
+            add(
+                Command("Flip vertically", I.lucide_ic_flip_vertical) {
+                    e.changeSelection { it.flip(false) }
+                }
+            )
+        }
+        if (single.isConnector) {
+            add(
+                Command("Swap ends", I.lucide_ic_arrow_left_right) {
+                    e.changeSelection { it.swapHeads() }
+                }
+            )
+        }
+        if (single.cell != null) {
+            for (row in listOf(true, false)) for (add in listOf(true, false)) {
+                val name = if (row) "row" else "column"
+                add(
+                    Command(if (add) "Add a $name" else "Remove $name", I.lucide_ic_table) {
+                        e.changeTable(single, row, add)
+                    }
+                )
+            }
+        }
+    }
     add(Command("Cut", I.lucide_ic_scissors, "Ctrl + X") { docs.clipboard.copy(cut = true) })
     add(Command("Paste", I.lucide_ic_clipboard, "Ctrl + V", docs.clipboard::paste))
     add(Command("Paste as sticky notes", I.lucide_ic_sticky_note, run = docs.clipboard::pasteNotes))
@@ -135,6 +185,21 @@ private fun commands(ws: Workspace, docs: Documents): List<Command> = buildList 
     add(Command("Next frame", I.lucide_ic_chevron_right) { e.stepSlide(1) })
     add(Command("Previous frame", I.lucide_ic_chevron_left) { e.stepSlide(-1) })
     add(Command("Rename board", I.lucide_ic_pencil, run = ws::rename))
+    val meta = e.board.meta
+    add(
+        Command(if (meta.pinned) "Unpin board" else "Pin board", I.lucide_ic_pin) {
+            e.setMeta(meta.copy(pinned = !meta.pinned))
+        }
+    )
+    add(Command("Move board to trash", I.lucide_ic_trash_2, run = ws::trash))
+    if (ws.accounts.profile != null)
+        add(
+            Command("Copy link to this board", I.lucide_ic_link) {
+                if (docs.copyLink("https://dyldraw.com/#board=${meta.id}"))
+                    ws.say("Board link copied")
+                else ws.say("Couldn’t copy this board link.")
+            }
+        )
     add(Command("Duplicate board", I.lucide_ic_copy, run = ws::duplicate))
     add(Command("Version history", I.lucide_ic_history) { ws.showHistory() })
     add(Command("Add slide", I.lucide_ic_frame, run = e::addSlide))
@@ -169,7 +234,17 @@ private fun commands(ws: Workspace, docs: Documents): List<Command> = buildList 
         }
     )
     for (action in Arrange.entries.filter { it !in setOf(Arrange.Tidy, Arrange.Diagram) }) {
-        add(Command(action.label, I.lucide_ic_layers) { e.arrange(action) })
+        val key =
+            when (action) {
+                Arrange.Forward -> "Ctrl + ]"
+                Arrange.Backward -> "Ctrl + ["
+                Arrange.Front -> "Ctrl + Shift + ]"
+                Arrange.Back -> "Ctrl + Shift + ["
+                Arrange.Group -> "Ctrl + G"
+                Arrange.Ungroup -> "Ctrl + Shift + G"
+                else -> ""
+            }
+        add(Command(action.label, I.lucide_ic_layers, key) { e.arrange(action) })
     }
     add(
         Command("Select everything like this", I.lucide_ic_square_dashed) {
@@ -231,6 +306,11 @@ fun handleKey(ws: Workspace, docs: Documents, event: KeyEvent): Boolean {
     )
         return false
     val k = event.nativeKeyEvent.keyCode
+    if (e.cropping != null) {
+        if (k != K.KEYCODE_ESCAPE) return false
+        e.cropping = null
+        return true
+    }
     if (k == K.KEYCODE_ESCAPE) {
         when {
             e.panel != null -> e.panel = null
@@ -262,8 +342,7 @@ fun handleKey(ws: Workspace, docs: Documents, event: KeyEvent): Boolean {
             ws.say("Changes are kept automatically.")
         }
         event.isAltPressed && k == K.KEYCODE_N -> ws.create()
-        cmd && k == K.KEYCODE_G ->
-            e.arrange(if (event.isShiftPressed) Arrange.Ungroup else Arrange.Group)
+        cmd && k == K.KEYCODE_Y -> e.redo()
         cmd && k == K.KEYCODE_EQUALS -> e.zoom(1.25f)
         cmd && k == K.KEYCODE_MINUS -> e.zoom(.8f)
         cmd && k == K.KEYCODE_0 -> e.camera = e.camera.copy(zoom = 1f)
@@ -304,7 +383,12 @@ fun handleKey(ws: Workspace, docs: Documents, event: KeyEvent): Boolean {
         }
         else -> {
             val key =
-                if (k == K.KEYCODE_SLASH) "/" else K.keyCodeToString(k).removePrefix("KEYCODE_")
+                when (k) {
+                    K.KEYCODE_SLASH -> "/"
+                    K.KEYCODE_LEFT_BRACKET -> "["
+                    K.KEYCODE_RIGHT_BRACKET -> "]"
+                    else -> K.keyCodeToString(k).removePrefix("KEYCODE_")
+                }
             val shortcut =
                 (if (cmd) "Ctrl + " else "") +
                     (if (event.isAltPressed) "Alt + " else "") +
@@ -320,15 +404,63 @@ fun handleKey(ws: Workspace, docs: Documents, event: KeyEvent): Boolean {
 @Composable
 fun CommandPanel(ws: Workspace, docs: Documents, help: Boolean) {
     var query by rememberSaveable { mutableStateOf("") }
-    Field(query, { query = it }, "Search tools, boards and actions")
+    val focus = remember { FocusRequester() }
+    val state = rememberLazyListState()
     val matches =
         commands(ws, docs).filter {
-            (!help || it.shortcut.isNotEmpty()) && it.name.contains(query.trim(), true)
+            (!help || it.shortcut.isNotEmpty()) &&
+                (it.name.contains(query.trim(), true) ||
+                    it.shortcut.isNotEmpty() && it.shortcut.contains(query.trim(), true))
         }
-    if (matches.isEmpty()) Hint("No matches. Try another word.")
-    for (entry in matches) Option(entry.icon, entry.name, hint = entry.shortcut) {
+    var chosen by remember(query) { mutableIntStateOf(0) }
+    fun run(entry: Command) {
         ws.editor.panel = null
         entry.run()
+    }
+    LaunchedEffect(help) { if (!help) focus.requestFocus() }
+    LaunchedEffect(chosen, query) {
+        if (matches.isNotEmpty() && state.layoutInfo.visibleItemsInfo.none { it.index == chosen }) {
+            state.scrollToItem(chosen.coerceAtMost(matches.lastIndex))
+        }
+    }
+    Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+        Field(
+            query,
+            { query = it },
+            "Search tools, boards and actions",
+            Modifier.padding(vertical = 12.dp).focusRequester(focus).onPreviewKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || matches.isEmpty())
+                    return@onPreviewKeyEvent false
+                when (event.key) {
+                    Key.DirectionDown -> chosen = (chosen + 1) % matches.size
+                    Key.DirectionUp -> chosen = (chosen - 1 + matches.size) % matches.size
+                    Key.Enter,
+                    Key.NumPadEnter -> run(matches[chosen.coerceAtMost(matches.lastIndex)])
+                    else -> return@onPreviewKeyEvent false
+                }
+                true
+            },
+        )
+        if (matches.isEmpty()) Hint("No matches. Try another word.")
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(),
+            state = state,
+            contentPadding = PaddingValues(bottom = 16.dp),
+        ) {
+            itemsIndexed(matches) { i, entry ->
+                val selected = i == chosen && (!help || query.isNotEmpty())
+                Option(
+                    entry.icon,
+                    entry.name,
+                    modifier =
+                        if (selected) Modifier.background(colors.surfaceContainer, control)
+                        else Modifier,
+                    hint = entry.shortcut.takeIf { it.isNotEmpty() },
+                ) {
+                    run(entry)
+                }
+            }
+        }
     }
 }
 

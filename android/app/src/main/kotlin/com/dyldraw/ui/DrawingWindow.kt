@@ -44,6 +44,13 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
         }
     }
     val e = ws.editor
+    DisposableEffect(e, docs) {
+        e.openLink = docs::openLink
+        onDispose {
+            e.openLink = {}
+            e.panHeld = false
+        }
+    }
     LaunchedEffect(e.board.meta.id) {
         snapshotFlow { e.camera }
             .collectLatest {
@@ -55,6 +62,7 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
     BackHandler(
         enabled =
             e.panel != null ||
+                e.cropping != null ||
                 e.selection.isNotEmpty() ||
                 e.presenting != null ||
                 e.zen ||
@@ -78,12 +86,21 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
                 .onGloballyPositioned { origin = it.positionInWindow() }
                 .onPreviewKeyEvent { event -> handleKey(ws, docs, event) }
         ) {
-            val layout = workspaceLayout(maxWidth.value, maxHeight.value, hinge, e.panel != null)
+            val crop = e.cropping
+            val layout =
+                workspaceLayout(
+                    maxWidth.value,
+                    maxHeight.value,
+                    hinge,
+                    e.panel != null || crop != null,
+                )
             val split = layout.posture == Posture.Tabletop || layout.posture == Posture.Book
-            if (ws.ready) {
+            if (ws.ready && crop != null) {
+                CropScreen(ws, crop, layout)
+            } else if (ws.ready) {
                 val frame = layout.canvas
                 Box(Modifier.region(frame).clipToBounds()) {
-                    BoardCanvas(ws, Modifier.fillMaxSize())
+                    BoardCanvas(ws, Modifier.fillMaxSize().boardDrop(ws, docs))
                     if (
                         e.scene.visible.isEmpty() &&
                             !e.gesture.down &&
@@ -154,11 +171,12 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
     }
 }
 
-private fun Modifier.region(r: Bounds) =
+internal fun Modifier.region(r: Bounds) =
     absoluteOffset(r.left.dp, r.top.dp).size(r.width.dp, r.height.dp)
 
 private fun Editor.back() {
     when {
+        cropping != null -> cropping = null
         thread != null -> thread = null
         panel != null -> panel = null
         presenting != null -> exitSlides()
@@ -238,6 +256,10 @@ private fun PanelBody(ws: Workspace, docs: Documents, panel: Panel, pinned: Bool
             if (!pinned) KeyButton(I.lucide_ic_x, "Close panel") { e.panel = null }
         }
         HorizontalDivider()
+        if (panel == Panel.Commands || panel == Panel.Help) {
+            key(panel) { CommandPanel(ws, docs, panel == Panel.Help) }
+            return
+        }
         key(panel) {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
                 when (panel) {
@@ -257,7 +279,7 @@ private fun PanelBody(ws: Workspace, docs: Documents, panel: Panel, pinned: Bool
                     Panel.Slides -> SlidePanel(e)
                     Panel.Library -> LibraryPanel(ws, docs)
                     Panel.Commands,
-                    Panel.Help -> CommandPanel(ws, docs, panel == Panel.Help)
+                    Panel.Help -> Unit
                     Panel.Comments -> CommentsPanel(e)
                     Panel.Workshop -> WorkshopPanel(e)
                     Panel.Account -> AccountPanel(ws)

@@ -7,6 +7,7 @@ import androidx.core.graphics.PathParser
 import androidx.core.graphics.toColorInt
 import androidx.core.graphics.withSave
 import com.dyldraw.model.*
+import com.dyldraw.storage.visiblePixels
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -142,35 +143,11 @@ class Renderer(val art: Artwork) {
 
     private fun penPath(e: Item): Path =
         Path().apply {
-            val points = e.points
-            if (points.isEmpty()) return@apply
-            if (
-                points.size == 1 ||
-                    (points.size == 2 && (points.last() - points.first()).length < .2f)
-            ) {
-                addCircle(points[0].x, points[0].y, e.style.width * .8f, Path.Direction.CW)
-                return@apply
-            }
-            val left = ArrayList<Pt>(points.size)
-            val right = ArrayList<Pt>(points.size)
-            var radius = e.style.width * .75f
-            for (i in points.indices) {
-                val p = points[i]
-                val d = points[min(i + 1, points.lastIndex)] - points[max(0, i - 1)]
-                val pressure =
-                    e.pressures.getOrNull(i) ?: (.75f - d.length * .008f).coerceIn(.32f, .78f)
-                radius = radius * .6f + e.style.width * (.35f + pressure * .95f) * .4f
-                val n = Pt(-d.y, d.x) * (radius / max(.01f, d.length))
-                left.add(p + n)
-                right.add(p - n)
-            }
-            val outline = left + right.asReversed()
-            moveTo(points.first().x, points.first().y)
-            for (i in outline.indices) {
-                val p = outline[i]
-                val next = outline[(i + 1) % outline.size]
-                quadTo(p.x, p.y, (p.x + next.x) / 2f, (p.y + next.y) / 2f)
-            }
+            e.tracePen(
+                dot = { p, r -> addCircle(p.x, p.y, r, Path.Direction.CW) },
+                move = { p -> moveTo(p.x, p.y) },
+                curve = { p, end -> quadTo(p.x, p.y, end.x, end.y) },
+            )
             close()
         }
 
@@ -238,6 +215,7 @@ class Renderer(val art: Artwork) {
         images: Map<String, Bitmap> = emptyMap(),
         omitFrames: Boolean = false,
         background: String = "#ffffff",
+        flattenCrops: Boolean = false,
     ) {
         for (item in scene.visible) {
             if (item.isFrame && omitFrames || !view.intersects(item.bounds.expand(32f))) continue
@@ -247,7 +225,25 @@ class Renderer(val art: Artwork) {
                 if (item.container != null && scene.byId[item.container]?.type == "arrow") {
                     drawRect(item.rect.expand(4f).toRect(), brush(color(background, dark)))
                 }
-                drawItem(this, item, dark, images[item.fileId])
+                val bitmap = images[item.fileId]
+                if (
+                    flattenCrops &&
+                        item.type == "image" &&
+                        bitmap != null &&
+                        item.sourceCrop != fullImage
+                ) {
+                    val pixels = bitmap.visiblePixels(item.sourceCrop)
+                    try {
+                        drawItem(
+                            this,
+                            item.copy(extra = item.extra.updated("crop" to null)),
+                            dark,
+                            pixels,
+                        )
+                    } finally {
+                        if (pixels !== bitmap) pixels.recycle()
+                    }
+                } else drawItem(this, item, dark, bitmap)
             }
         }
     }
@@ -287,29 +283,19 @@ class Renderer(val art: Artwork) {
                 lines.forEachIndexed { i, textLine -> drawText(textLine, x, y + line * i, p) }
             }
             e.type == "image" && bitmap != null -> {
-                val scale = e.extra.array("scale")
-                if (scale.size() == 2)
-                    scale(scale[0].asFloat, scale[1].asFloat, b.center.x, b.center.y)
-                val src =
-                    e.extra.obj("crop")?.let { crop ->
-                        val sx =
-                            bitmap.width /
-                                crop.float("naturalWidth", bitmap.width.toFloat()).coerceAtLeast(1f)
-                        val sy =
-                            bitmap.height /
-                                crop
-                                    .float("naturalHeight", bitmap.height.toFloat())
-                                    .coerceAtLeast(1f)
-                        val x = crop.float("x") * sx
-                        val y = crop.float("y") * sy
-                        Rect(
-                            x.toInt(),
-                            y.toInt(),
-                            (x + crop.float("width") * sx).toInt(),
-                            (y + crop.float("height") * sy).toInt(),
-                        )
-                    }
-                drawBitmap(bitmap, src, b.toRect(), brush(Color.WHITE, opacity = s.opacity))
+                scale(if (e.flipX) -1f else 1f, if (e.flipY) -1f else 1f, b.center.x, b.center.y)
+                val crop = e.sourceCrop
+                val w = b.width / crop.width
+                val h = b.height / crop.height
+                val x = b.left - crop.left * w
+                val y = b.top - crop.top * h
+                clipRect(b.toRect())
+                drawBitmap(
+                    bitmap,
+                    null,
+                    RectF(x, y, x + w, y + h),
+                    brush(Color.WHITE, opacity = s.opacity),
+                )
             }
             e.isFrame -> {
                 val border = color("#8290a4", dark)
@@ -333,7 +319,7 @@ class Renderer(val art: Artwork) {
                         withSave {
                             clipPath(g.path)
                             val hatch = brush(fill, max(1f, s.width), s.opacity)
-                            val gap = max(max(5f, s.width * 4), (b.width + b.height) / 1800f)
+                            val gap = e.hatchGap
                             for (i in 0..((b.width + b.height) / gap).toInt()) {
                                 val x = b.left + i * gap
                                 drawLine(x, b.top, x - b.height, b.bottom, hatch)

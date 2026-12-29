@@ -1,15 +1,30 @@
 package com.dyldraw
 
+import android.content.ClipData
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.core.graphics.createBitmap
 import androidx.lifecycle.ViewModelProvider
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.action.GeneralLocation
+import androidx.test.espresso.action.GeneralSwipeAction
+import androidx.test.espresso.action.Press
+import androidx.test.espresso.action.Swipe
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.window.layout.FoldingFeature.Orientation
 import androidx.window.layout.FoldingFeature.State
 import androidx.window.testing.layout.FoldingFeature
@@ -46,6 +61,167 @@ class EditorDeviceTest {
         }
         ui.waitUntil(10_000) { !workspace.busy && editor.scene.items.isEmpty() }
         ui.waitForIdle()
+    }
+
+    @Test
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    fun platformDropLandsOnTheBoardAtTheCorrectZoomAcrossAHinge() {
+        val feature = ui.runOnUiThread {
+            FoldingFeature(
+                ui.activity,
+                size = 24,
+                state = State.HALF_OPENED,
+                orientation = Orientation.VERTICAL,
+            )
+        }
+        folds.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        ui.waitUntil(5_000) {
+            canvas().fetchSemanticsNode().boundsInWindow.left >= feature.bounds.right - 1f
+        }
+        val view = Camera(Pt(-155f, 92f), 1.75f)
+        val value = "https://dyldraw.com"
+        val source = ui.runOnIdle {
+            editor.camera = view
+            val text = TextView(ui.activity)
+            text.text = "Drag test link"
+            text.setOnTouchListener { v, event ->
+                if (event.action == MotionEvent.ACTION_DOWN) {
+                    v.startDragAndDrop(
+                        ClipData.newPlainText("Link", value),
+                        View.DragShadowBuilder(v),
+                        null,
+                        0,
+                    )
+                }
+                true
+            }
+            val params =
+                FrameLayout.LayoutParams(160, 120, Gravity.START or Gravity.CENTER_VERTICAL)
+            params.leftMargin = 60
+            ui.activity.addContentView(text, params)
+            text
+        }
+        val rect = canvas().fetchSemanticsNode().boundsInWindow
+        val target = rect.center + Offset(rect.width * .1f, -rect.height * .12f)
+        try {
+            onView(withText("Drag test link"))
+                .perform(
+                    GeneralSwipeAction(
+                        Swipe.SLOW,
+                        GeneralLocation.CENTER,
+                        { floatArrayOf(target.x, target.y) },
+                        Press.FINGER,
+                    )
+                )
+            ui.waitUntil(5_000) { editor.scene.visible.any { it.link == value } }
+            ui.runOnIdle {
+                val placed = editor.scene.visible.single()
+                val expected =
+                    view.center + Pt(editor.size.x * .1f, -editor.size.y * .12f) / view.zoom
+                assertEquals(
+                    "Drop at $expected, found ${placed.rect.center}",
+                    0f,
+                    (placed.rect.center - expected).length,
+                    3f,
+                )
+                assertEquals(view, editor.camera)
+            }
+        } finally {
+            ui.runOnUiThread { (source.parent as android.view.ViewGroup).removeView(source) }
+        }
+    }
+
+    @Test
+    fun keyboardPanDoesNotLeaveMarksOrChangeToolsAndRightClickSelects() {
+        val box = Item("rectangle", Box.around(Pt.Zero, 200f, 120f))
+        ui.runOnIdle {
+            editor.add(listOf(box), selectAfter = false)
+            editor.pick(Tool.Pen)
+            editor.camera = Camera()
+        }
+        canvas().performKeyInput { keyDown(Key.Spacebar) }
+        canvas().performTouchInput { swipe(center, center + Offset(87f, 46f)) }
+        canvas().performKeyInput { keyUp(Key.Spacebar) }
+        ui.runOnIdle {
+            assertFalse(editor.panHeld)
+            assertEquals(Tool.Pen, editor.tool)
+            assertTrue(editor.camera.center.x < 0)
+            assertEquals(1, editor.scene.visible.size)
+            editor.camera = Camera()
+        }
+        canvas().performMouseInput {
+            moveTo(center)
+            press(MouseButton.Secondary)
+            release(MouseButton.Secondary)
+        }
+        ui.runOnIdle {
+            assertEquals(Panel.Arrange, editor.panel)
+            assertEquals(box.id, editor.single?.id)
+            assertEquals(1, editor.scene.visible.size)
+        }
+    }
+
+    @Test
+    fun keyboardStyleAndCommandSearchLeaveTextAndLinksIntact() {
+        val first = Item("rectangle", Box(-130f, -50f, -10f, 50f), style = Style(fill = "#ffec99"))
+        val last = Item("diamond", Box(10f, -50f, 130f, 50f), link = "https://dyldraw.com")
+        ui.runOnIdle {
+            editor.add(listOf(first, last, labelFor(last, "Reviewed")))
+            editor.select(setOf(first.id))
+        }
+        canvas().performKeyInput {
+            withKeyDown(Key.CtrlLeft) { withKeyDown(Key.AltLeft) { pressKey(Key.C) } }
+        }
+        ui.runOnIdle {
+            assertEquals(first.style, editor.copiedStyle)
+            editor.select(setOf(last.id))
+        }
+        canvas().performKeyInput {
+            withKeyDown(Key.CtrlLeft) { withKeyDown(Key.AltLeft) { pressKey(Key.V) } }
+        }
+        ui.runOnIdle {
+            assertEquals(first.style, editor.single?.style)
+            assertEquals(last.link, editor.single?.link)
+            assertEquals("Reviewed", editor.scene.label(last.id)?.text)
+        }
+        canvas().performKeyInput { withKeyDown(Key.CtrlLeft) { pressKey(Key.Slash) } }
+        val search = ui.onNode(hasSetTextAction())
+        search.assertIsFocused().performTextReplacement("Send backward")
+        search.performKeyInput { pressKey(Key.Enter) }
+        ui.runOnIdle {
+            assertNull(editor.panel)
+            assertEquals(last.id, editor.scene.visible.first().id)
+            assertEquals(first.id, editor.scene.visible.last().id)
+        }
+    }
+
+    @Test
+    fun dragBendEditHeadsAndUndoOnCanvas() {
+        val anchor = Item("rectangle", Box.around(Pt(-114f, 0f), 48f, 48f))
+        val end = Item("ellipse", Box.around(Pt(114f, 0f), 48f, 48f))
+        val arrow = connector(anchor, end)
+        ui.runOnIdle {
+            editor.camera = Camera()
+            editor.add(listOf(anchor, end, arrow, labelFor(arrow, "Status")))
+            editor.select(setOf(arrow.id))
+        }
+        canvas().performTouchInput { swipe(center, center + Offset(0f, height * .14f)) }
+        ui.runOnIdle {
+            val edited = editor.scene.byId.getValue(arrow.id)
+            assertEquals(3, edited.points.size)
+            assertTrue(edited.points[1].y > 0f)
+            assertEquals(edited.points[1].y, editor.scene.label(arrow.id)!!.rect.center.y, .1f)
+        }
+        button("Edit style").performClick()
+        button("End · Diamond").performScrollTo().performClick()
+        ui.runOnIdle {
+            assertEquals("diamond", editor.single?.head(false))
+            editor.panel = null
+        }
+        button("Undo").performClick()
+        ui.runOnIdle { assertEquals("arrow", editor.scene.byId.getValue(arrow.id).head(false)) }
+        button("Undo").performClick()
+        ui.runOnIdle { assertEquals(arrow.points, editor.scene.byId.getValue(arrow.id).points) }
     }
 
     @Test
@@ -231,6 +407,148 @@ class EditorDeviceTest {
             assertEquals(8, editor.scene.visible.count { it.cell != null })
             assertTrue(editor.selection.intersect(scene.visible.ids()).isEmpty())
         }
+    }
+
+    private fun stripedPicture(): Picture {
+        val png = ByteArrayOutputStream()
+        val source = createBitmap(240, 120)
+        val colors = listOf(Color.RED, Color.GREEN, Color.BLUE, Color.MAGENTA)
+        for (x in 0 until source.width) for (y in 0 until source.height) source.setPixel(
+            x,
+            y,
+            colors[x / 60],
+        )
+        source.compress(Bitmap.CompressFormat.PNG, 100, png)
+        source.recycle()
+        return newPicture(png.toByteArray(), "image/png")
+    }
+
+    @Test
+    fun croppingUsesTheWholeSourceAndKeepsAnUndoStepAcrossHinges() {
+        val file = stripedPicture()
+        val picture = Item("image", Box.around(Pt.Zero, 240f, 120f), fileId = file.id)
+        ui.runOnIdle { editor.add(listOf(picture), files = mapOf(file.id to file)) }
+        ui.waitUntil(5_000) { workspace.images.containsKey(file.id) }
+        button("Crop image").performClick()
+        button("Crop 1:1").performClick()
+        val preview = button("Crop preview")
+        ui.waitUntil(5_000) {
+            ui.onAllNodesWithContentDescription("Crop preview").fetchSemanticsNodes().isNotEmpty()
+        }
+        preview.assert(
+            SemanticsMatcher.expectValue(
+                androidx.compose.ui.semantics.SemanticsProperties.StateDescription,
+                "120 by 120 pixels",
+            )
+        )
+        val feature = ui.runOnUiThread {
+            FoldingFeature(
+                ui.activity,
+                size = 24,
+                state = State.HALF_OPENED,
+                orientation = Orientation.VERTICAL,
+            )
+        }
+        folds.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(feature)))
+        ui.waitUntil(5_000) {
+            preview.fetchSemanticsNode().boundsInWindow.left >= feature.bounds.right - 1f
+        }
+        assertTrue(
+            ui.onNodeWithText("Apply").fetchSemanticsNode().boundsInWindow.right <=
+                feature.bounds.left + 1f
+        )
+        preview.performTouchInput { swipe(center, center + Offset(width * .12f, 0f)) }
+        ui.onNodeWithText("Apply").performClick()
+        ui.runOnIdle {
+            val crop = editor.single!!.sourceCrop
+            assertEquals(.5f, crop.width, .001f)
+            assertTrue("Crop $crop should have moved to the right", crop.left > .25f)
+            assertEquals(file, editor.scene.files[file.id])
+            assertEquals(120f, editor.single!!.rect.width, .01f)
+        }
+        folds.overrideWindowLayoutInfo(TestWindowLayoutInfo(emptyList()))
+        button("Edit style").performClick()
+        ui.onNodeWithText("Flip horizontally").performClick()
+        ui.runOnIdle {
+            assertTrue(editor.single!!.flipX)
+            editor.panel = null
+        }
+        button("Crop image").performClick()
+        button("Reset crop").performClick()
+        button("Cancel crop").performClick()
+        ui.runOnIdle { assertNotEquals(fullImage, editor.single!!.sourceCrop) }
+        button("Undo").performClick()
+        button("Undo").performClick()
+        ui.runOnIdle {
+            val original = editor.scene.byId.getValue(picture.id)
+            assertFalse(original.flipX)
+            assertEquals(picture.rect, original.rect)
+            assertEquals(fullImage, original.sourceCrop)
+        }
+    }
+
+    @Test
+    fun croppedAndFlippedPngAndSvgRenderTheSamePixelsAndRetainTheEditableSource() {
+        val file = stripedPicture()
+        val picture =
+            Item("image", Box.around(Pt.Zero, 240f, 120f), fileId = file.id)
+                .cropped(Box(.5f, 0f, 1f, 1f), file.naturalSize())
+                .flip(true)
+        val board = Board(scene = Scene(listOf(picture), mapOf(file.id to file)))
+        for (format in listOf(Format.Png, Format.Svg)) {
+            val bytes = ByteArrayOutputStream()
+            runBlocking {
+                Export(board, format, editable = true, scale = 1).writeTo(bytes, workspace)
+            }
+            val imported =
+                readDocument(bytes.toByteArray(), "Crop.${format.ext}", format.mime)
+                    as Import.Drawing
+            val restored = imported.board.scene.visible.single()
+            assertEquals(picture.sourceCrop, restored.sourceCrop)
+            assertTrue(restored.flipX)
+            assertEquals(file.dataUrl, imported.board.scene.files[file.id]?.dataUrl)
+            val rendered =
+                requireNotNull(decodePicture(newPicture(bytes.toByteArray(), format.mime)))
+            fun at(x: Float) = rendered.getPixel((x * rendered.width).toInt(), rendered.height / 2)
+            assertEquals("$format at the left", Color.MAGENTA, at(.33f))
+            assertEquals("$format at the right", Color.BLUE, at(.67f))
+            assertEquals("$format outside the crop", Color.WHITE, at(.89f))
+            rendered.recycle()
+        }
+    }
+
+    @Test
+    fun plainExportsOmitThePixelsOutsideTheCrop() {
+        val file = stripedPicture()
+        val image =
+            Item("image", Box.around(Pt.Zero, 240f, 120f), fileId = file.id)
+                .cropped(Box(.5f, 0f, 1f, 1f), file.naturalSize())
+                .flip(true)
+        val board = Board(scene = Scene(listOf(image), mapOf(file.id to file)))
+        fun output(format: Format) =
+            ByteArrayOutputStream()
+                .also { stream ->
+                    runBlocking {
+                        Export(board, format, editable = false, scale = 1)
+                            .writeTo(stream, workspace)
+                    }
+                }
+                .toByteArray()
+        val svg = output(Format.Svg).decodeToString()
+        assertNull(Embedded.readSvg(svg))
+        assertFalse(file.dataUrl in svg)
+        val href = svg.substringAfter("xlink:href=\"").substringBefore('"')
+        val raster = requireNotNull(decodePicture(Picture("raster", "image/png", href)))
+        assertEquals(120, raster.width)
+        assertEquals(120, raster.height)
+        assertEquals(Color.BLUE, raster.getPixel(3, 40))
+        assertEquals(Color.MAGENTA, raster.getPixel(117, 40))
+        raster.recycle()
+        val pdf = output(Format.Pdf).toString(Charsets.ISO_8859_1)
+        assertTrue(Regex("/Width\\s+120\\b").containsMatchIn(pdf))
+        assertFalse(Regex("/Width\\s+240\\b").containsMatchIn(pdf))
+        val png = output(Format.Png)
+        assertNull(Embedded.readPng(png))
     }
 
     @Test

@@ -288,12 +288,18 @@ fun SelectionButtons(e: Editor) {
     Row(Modifier.horizontalScroll(rememberScrollState())) {
         KeyButton(I.lucide_ic_x, "Deselect") { e.clearSelection() }
         val item = e.single
+        item?.link?.let { url ->
+            KeyButton(I.lucide_ic_external_link, "Open link") { e.openLink(url) }
+        }
         if (
             item != null && (item.isShape || item.isFrame || item.type in listOf("text", "arrow"))
         ) {
             KeyButton(I.lucide_ic_text_cursor_input, "Edit text") {
                 e.textAt(item.rect.center, item)
             }
+        }
+        if (item?.type == "image") {
+            KeyButton(I.lucide_ic_crop, "Crop image", click = e::cropImage)
         }
         if (item?.cell != null) {
             KeyButton(I.lucide_ic_rows_3, "Add a row") {

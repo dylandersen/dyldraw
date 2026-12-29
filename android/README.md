@@ -22,20 +22,26 @@ Draw straight away. Tap a tool to choose it, or open **Shapes, stamps and more**
 
 Select a shape and tap a plus to extend the diagram. Double-tap a shape to label it. Select a table cell to change its row or column. When writing in a cell, use the arrows, Tab or Shift+Tab to move. Moving past the last cell adds a row.
 
-The board menu includes **Find anything**, **All boards**, **Version history**, **Share and export** and **Keyboard shortcuts**. A keyboard can use Ctrl or Cmd with `/` to search commands. Press `?` for the shortcut list. Android Back closes the current panel or selection before leaving the app.
+Select a line or arrow and drag an end to move it. Drop an arrow end on a shape to attach it. Drag a plus on the line to make a bend, or hold an existing bend to remove it. **Edit style** lets you change the ends, swap them, straighten the line or turn on elbow routing.
+
+Select a picture and choose **Crop image**. Drag the edges or move the crop, then tap **Apply**. In a wider window or across a hinge, use the sliders for finer changes. Flip a picture or remove a crop from **Edit style** or **Arrange**. The original stays in the board, including the parts outside the crop. An editable drawing or image, a live session or a shared board link includes the original. For a copy with the crop applied, use a PDF or turn off **Include editable drawing** for PNG and SVG.
+
+Drag text, links, pictures or spreadsheet cells onto the canvas from another window. Dropped drawing files open as separate boards. With a mouse, right-click an object for actions, scroll to pan or use Ctrl and the wheel to zoom. Hold Space while dragging to pan temporarily.
+
+The board menu includes **Find anything**, **All boards**, **Version history**, **Share and export** and **Keyboard shortcuts**. A keyboard can use Ctrl or Cmd with `/` to search commands. Type part of a command or shortcut, use the arrows to select it and press Enter. Ctrl+Alt+C and Ctrl+Alt+V copy and paste a style. Ctrl+[ and Ctrl+] move the selection by one layer. Add Shift to send it to the back or front. Press `?` for the shortcut list. Android Back closes the current panel or selection before leaving the app.
 
 ## Feature status
 
 | Area | Available in this build |
 | --- | --- |
-| Drawing | Pressure-sensitive strokes, erasing, text, pictures, frames, lines, arrows, bound labels and connectors, selection, moving, rotating, resizing, grouping, alignment, locking, undo and redo |
+| Drawing | Pressure-sensitive strokes, erasing, text, image crops and flips, frames, editable lines and arrows, bound labels, moving, rotating, resizing, grouping, layers, alignment, locking, undo and redo |
 | Layout | Phone controls and sheets, wider tablet tools, docked panels when space allows, separated book and tabletop postures, dark and light themes |
 | Diagrams | The site's starter drawings, templates and shape gallery, stamps, sticky notes, layout, flowcharts and mind maps from text, CSV and spreadsheet tables |
 | Boards | Private local storage, automatic names, search, pins, duplicates, trash, recovery, named and automatic versions, shape libraries |
 | Sharing files | Android file picker and share sheet, drawing and library files, PNG and SVG with optional embedded scenes, PDF, printing, slide images and board archives |
 | Working together | Comments and replies, timer, voting, slides and laser pointer. Configured builds also support account sync, live rooms, following a collaborator, copy links and QR codes |
 
-Parity is being built in stages. The native renderer has its own stroke and font metrics. An imported board can wrap text or draw a rough edge differently. Some imported data is retained without a complete editing UI, including web embeds and advanced connector routing. Android uses the system file picker and shares copies. A local board is independent of the file it came from.
+Parity is being built in stages. The native renderer has its own stroke and font metrics. An imported board can wrap text or draw a rough edge differently. Web embeds show a link on the canvas and open outside the app. The automatic elbow uses the longer axis between the ends. Editing a bend switches to a manual path. Custom segment pins from imported drawings are retained until the route changes. Android uses the system file picker and shares copies. A local board is independent of the file it came from.
 
 ## Accounts and live sessions
 
@@ -60,7 +66,7 @@ From this directory, run the JVM suite, Android lint and the isolated UI tests. 
 ./gradlew connectedQaAndroidTest
 ```
 
-The Compose tests exercise drawing, zoom, undo, typing, table traversal, board switching, recreation, exports and imports. AndroidX Window test fixtures inject separating hinges in both orientations and check the canvas and tool bounds.
+The device tests exercise drawing, zoom, undo, typing, table traversal, board switching, recreation, pointer and keyboard input, platform drag and drop, connector edits, crops, exports and imports. They compare rendered PNG and SVG pixels and check the embedded originals. AndroidX Window test fixtures inject separating hinges in both orientations and check the canvas and tool bounds.
 
 For the full suite, run the Firebase emulators with the checked-in rules in a separate terminal. Use the Firebase CLI and a compatible JDK.
 

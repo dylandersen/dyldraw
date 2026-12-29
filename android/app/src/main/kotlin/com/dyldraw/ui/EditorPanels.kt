@@ -125,8 +125,27 @@ fun Swatches(palette: List<String>, current: String, change: (String) -> Unit) {
 }
 
 @Composable
+private fun Opacity(e: Editor, s: Style) {
+    Section("Opacity")
+    val opacity = key(s.opacity) { rememberSliderState(s.opacity.toFloat(), 0, 0f..100f) }
+    Slider(
+        state = opacity,
+        onValueChange = { opacity.value = it },
+        onValueChangeFinished = { e.restyle { it.copy(opacity = opacity.value.toInt()) } },
+        modifier = Modifier.semantics { contentDescription = "Opacity" },
+    )
+}
+
+@Composable
 fun StylePanel(e: Editor) {
     val s = e.currentStyle
+    if (e.single?.type == "image") {
+        ImageTools(e)
+        Opacity(e, s)
+        Option(I.lucide_ic_layers, "Arrange") { e.panel = Panel.Arrange }
+        return
+    }
+    e.single?.takeIf { it.isConnector }?.let { ConnectorTools(e, it) }
     Section("Line")
     Swatches(inks + CLEAR, s.stroke) { shade -> e.restyle { it.copy(stroke = shade) } }
     Section("Fill")
@@ -163,14 +182,7 @@ fun StylePanel(e: Editor) {
     Choices(listOf("Sharp", "Round"), if (s.rounded) 1 else 0) { i ->
         e.restyle { it.copy(rounded = i == 1) }
     }
-    Section("Opacity")
-    val opacity = key(s.opacity) { rememberSliderState(s.opacity.toFloat(), 0, 0f..100f) }
-    Slider(
-        state = opacity,
-        onValueChange = { opacity.value = it },
-        onValueChangeFinished = { e.restyle { it.copy(opacity = opacity.value.toInt()) } },
-        modifier = Modifier.semantics { contentDescription = "Opacity" },
-    )
+    Opacity(e, s)
     Section("Text size")
     val sizes = listOf(16f, 20f, 28f, 36f)
     Choices(listOf("16", "20", "28", "36"), sizes.indexOf(s.fontSize)) { i ->
@@ -380,6 +392,10 @@ fun ArrangePanel(ws: Workspace, docs: Documents) {
     val e = ws.editor
     val one = e.single
     val available = e.selected.size
+    if (one?.type == "image") {
+        ImageTools(e)
+        HorizontalDivider()
+    }
     if (one?.cell != null) {
         Section("Table")
         for (row in listOf(true, false)) for (add in listOf(true, false)) {
@@ -419,20 +435,18 @@ fun ArrangePanel(ws: Workspace, docs: Documents) {
             }
         }
         if (one != null)
-            Option(I.lucide_ic_link, if (one.link == null) "Add a link" else "Edit link") {
-                e.prompt =
-                    Prompt(
-                        "Link",
-                        one.link.orEmpty(),
-                        "https://",
-                        singleLine = true,
-                        allowEmpty = true,
-                    ) { value ->
-                        e.changeSelection {
-                            it.copy(link = value.trim().takeIf { url -> url.isNotEmpty() })
-                        }
-                    }
-            }
+            Option(
+                I.lucide_ic_link,
+                if (one.link == null) "Add a link" else "Edit link",
+                click = e::editLink,
+            )
+        Option(I.lucide_ic_pipette, "Copy style", click = e::copyStyle)
+        Option(
+            I.lucide_ic_paintbrush,
+            "Paste style",
+            enabled = e.copiedStyle != null,
+            click = e::pasteStyle,
+        )
     }
     Option(I.lucide_ic_clipboard_paste, "Paste", click = docs.clipboard::paste)
     for (command in Arrange.entries) {
@@ -446,6 +460,8 @@ fun ArrangePanel(ws: Workspace, docs: Documents) {
                 Arrange.Diagonal,
                 Arrange.Straight,
                 Arrange.Lock,
+                Arrange.Forward,
+                Arrange.Backward,
                 Arrange.Front,
                 Arrange.Back,
                 Arrange.Ungroup -> available > 0
@@ -460,6 +476,8 @@ fun ArrangePanel(ws: Workspace, docs: Documents) {
                     Arrange.Lock,
                     Arrange.LockAll -> I.lucide_ic_lock
                     Arrange.UnlockAll -> I.lucide_ic_lock_open
+                    Arrange.Forward -> I.lucide_ic_arrow_up
+                    Arrange.Backward -> I.lucide_ic_arrow_down
                     Arrange.Front -> I.lucide_ic_bring_to_front
                     Arrange.Back -> I.lucide_ic_send_to_back
                     Arrange.Connect -> I.lucide_ic_arrow_right

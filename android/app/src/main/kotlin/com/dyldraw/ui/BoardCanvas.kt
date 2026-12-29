@@ -7,8 +7,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -62,6 +68,13 @@ fun BoardCanvas(workspace: Workspace, modifier: Modifier = Modifier) {
                             true
                         },
                     )
+            }
+            .onFocusChanged { if (!it.isFocused) e.panHeld = false }
+            .onKeyEvent { event ->
+                if (event.key == Key.Spacebar && e.presenting == null && e.panel == null) {
+                    e.panHeld = event.type == KeyEventType.KeyDown
+                    true
+                } else false
             }
             .focusable()
             .pointerInteropFilter(onTouchEvent = touch::handle)
@@ -120,7 +133,26 @@ fun BoardCanvas(workspace: Workspace, modifier: Modifier = Modifier) {
                     scene.visible.filter { it.id in e.selection && it.container == null }.bounds()
                 val outline = b?.let { Box.between(at(it.start), at(it.end)) }
                 if (outline != null && e.tool == Tool.Select && !e.readOnly) {
-                    selection(outline, accent, surface, handles = e.single?.cell == null)
+                    val selected = scene.byId[e.single?.id]
+                    if (selected?.isConnector == true && !selected.locked) {
+                        val line =
+                            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                                color = accent
+                                strokeWidth = 1.8f
+                                style = Paint.Style.STROKE
+                            }
+                        val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = surface }
+                        for (handle in selected.pointHandles(camera.zoom)) {
+                            val p = at(handle.point)
+                            val radius = if (handle.insert) 8f else 6f
+                            drawCircle(p.x, p.y, radius, fill)
+                            drawCircle(p.x, p.y, radius, line)
+                            if (handle.insert) {
+                                drawLine(p.x - 4f, p.y, p.x + 4f, p.y, line)
+                                drawLine(p.x, p.y - 4f, p.x, p.y + 4f, line)
+                            }
+                        }
+                    } else selection(outline, accent, surface, handles = e.single?.cell == null)
                 }
                 e.gesture.marquee?.let {
                     val r = Box.between(at(it.start), at(it.end)).toRect()

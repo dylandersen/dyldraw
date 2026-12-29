@@ -298,6 +298,10 @@ class SyncSession(
         changed(ws.editor.board.meta.id)
     }
 
+    suspend fun disconnect() {
+        scope.coroutineContext.job.cancelAndJoin()
+    }
+
     fun close() {
         scope.cancel()
     }

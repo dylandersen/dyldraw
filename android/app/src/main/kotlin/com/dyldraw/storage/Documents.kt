@@ -176,6 +176,45 @@ class Documents(private val activity: ComponentActivity, private val ws: Workspa
             }
     }
 
+    fun drop(event: android.view.DragEvent, at: Pt): Boolean {
+        val data = event.clipData ?: return false
+        if (
+            editor.readOnly ||
+                editor.presenting != null ||
+                !ws.ready ||
+                ws.busy ||
+                data.itemCount !in 1..500
+        )
+            return false
+        val parts = List(data.itemCount, data::getItemAt)
+        val files = parts.mapNotNull { it.uri?.takeIf { uri -> uri.scheme == "content" } }
+        if (files.isEmpty()) {
+            val text =
+                parts
+                    .mapNotNull { item ->
+                        item.text?.toString()
+                            ?: item.uri?.takeIf { it.scheme in setOf("http", "https") }?.toString()
+                    }
+                    .joinToString("\n")
+            if (text.isBlank()) return false
+            clipboard.pasteText(text, at)
+            return true
+        }
+        val access =
+            try {
+                activity.requestDragAndDropPermissions(event)
+            } catch (_: SecurityException) {
+                return false
+            }
+        val app = activity.applicationContext
+        val job =
+            ws.importDocuments(dropAt = at) { accept ->
+                app.contentResolver.readImports(files, false, app.packageName + ".files", accept)
+            }
+        if (job == null) access?.release() else job.invokeOnCompletion { access?.release() }
+        return job != null
+    }
+
     private fun read(uris: List<Uri>, asImage: Boolean = false) {
         if (uris.isEmpty()) return
         val app = activity.applicationContext

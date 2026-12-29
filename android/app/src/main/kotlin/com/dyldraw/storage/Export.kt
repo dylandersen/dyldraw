@@ -71,7 +71,15 @@ internal class DrawExport(val job: Export, art: Artwork) {
         scale(scale, scale)
         translate(-box.center.x, -box.center.y)
         clipRect(box.toRect())
-        renderer.draw(this, scene, box, images = images, omitFrames = frame, background = bg)
+        renderer.draw(
+            this,
+            scene,
+            box,
+            images = images,
+            omitFrames = frame,
+            background = bg,
+            flattenCrops = job.format == Format.Pdf,
+        )
     }
 
     fun png(output: OutputStream, slide: Item? = null) {

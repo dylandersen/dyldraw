@@ -17,6 +17,7 @@ class Accounts(
     private val scope: CoroutineScope,
     private val notify: (String) -> Unit,
     private val change: (Profile?) -> Unit,
+    private val beforeSignOut: suspend () -> Unit,
 ) {
     val services = Services.from(app)
     private val auth = services?.auth
@@ -66,6 +67,7 @@ class Accounts(
     }
 
     fun signOut() = run {
+        beforeSignOut()
         auth!!.signOut()
         runCatching {
             CredentialManager.create(app).clearCredentialState(ClearCredentialStateRequest())
