@@ -12,3 +12,8 @@ coverage
 desktop/dist
 desktop/src-tauri/target
 desktop/src-tauri/gen
+
+/android/.gradle/
+/android/.kotlin/
+/android/fonts/
+/android/app/src/main/assets/catalog.json

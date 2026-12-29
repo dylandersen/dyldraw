@@ -43,7 +43,7 @@ const createSketch = () => {
   };
 };
 
-const draw = () => {
+export const drawDeviceSketch = () => {
   const { path, circle, curve } = createSketch();
   const blue = { fill: "var(--blue)" };
   const violet = { fill: "var(--violet)" };
@@ -144,7 +144,7 @@ const Shapes = ({ of: shapes }: { of: Shape[] }) =>
 let hasPlayed = false;
 
 const TwoDevices = () => {
-  const [sketch] = useState(draw);
+  const [sketch] = useState(drawDeviceSketch);
   const [isPlaying] = useState(!hasPlayed);
 
   useEffect(() => {

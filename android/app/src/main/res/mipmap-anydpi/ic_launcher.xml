@@ -1,0 +1,7 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/desk" />
+    <foreground>
+        <inset android:drawable="@drawable/android_chrome_512x512" android:inset="18%" />
+    </foreground>
+    <monochrome android:drawable="@drawable/ic_monochrome" />
+</adaptive-icon>

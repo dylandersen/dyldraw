@@ -1,1 +1,4 @@
 * text=auto eol=lf
+android/app/src/main/assets/catalog.json linguist-generated=true
+
+android/gradlew.bat text eol=crlf

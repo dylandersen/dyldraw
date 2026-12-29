@@ -1,0 +1,13 @@
+<!-- The mascot's horns, glasses and smile, simplified for themed launcher masks. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M31,46 Q25,38 30,30 Q31,28 33,31 Q36,37 42,39 Q46,37 50,37 L48,33 Q53,33 57,36 L57,33 Q60,34 62,37 L69,39 Q74,36 77,31 Q79,29 80,32 Q83,41 78,47 Q82,52 82,59 L85,65 L81,64 L82,70 L78,69 Q69,78 55,79 Q41,80 32,74 L28,75 L29,70 L25,71 L27,63 Q20,54 31,46 Z
+        M36,44 C22,44 22,64 36,64 Q44,64 46,56 Q48,54 50,56 C52,69 70,67 72,55 L78,55 L78,52 L72,52 C70,40 53,40 50,52 Q48,51 46,52 Q44,44 36,44 Z
+        M37,67 Q47,72 60,67 Q63,67 61,69 Q49,77 36,69 Q34,67 37,67 Z" />
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M36,47 A7,7.5 0,1 1,35.99,47 Z M36,49.6 A4.5,4.9 0,1 1,35.99,49.6 Z
+        M61,46.5 A8,8 0,1 1,60.99,46.5 Z M61,49 A5.5,5.5 0,1 1,60.99,49 Z
+        M37,52 A2,3 0,1 1,36.99,52 Z M59.5,52 A2,3 0,1 1,59.49,52 Z" />
+</vector>

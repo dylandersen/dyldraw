@@ -162,6 +162,15 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 - The icon is the monster's head on the navy desk (`--color-primary`), with the white edge its drawing has. At 16 and 32 pixels it has thicker lines and no fur. The glasses are the only yellow. A `.excalidraw` file is the same head on a white page.
 - What only a browser needs isn't there: nothing about blocked pop-ups, installing or reloading. Signing in with Google does happen in the browser, on a page that says who's asking (`SignInHandoff.tsx`).
 
+## On Android
+
+- Give the board all the space it can use. Leave room for system bars, cutouts and the keyboard. The canvas follows the window, keeping the selection and any manually chosen center and zoom when it changes size. A drawing fitted to the window should still fit after a fold.
+- On a phone, put the tools near the drawing hand and open panels from the bottom. On a wide tablet, center the tools at the top when there's room. Open panels beside the canvas.
+- In book posture, put the tools on the left and the board on the right. In tabletop posture, put the board above the fold. Keep both clear of the hinge, even when it's a crease with no width.
+- The tools have 48 dp touch targets. Yellow shows the current tool. A pen can draw while a finger pans. Give commands a touch target as well as a keyboard shortcut.
+- Use the same Cabinet Grotesk, mascot and two-device drawing as the site. The launcher uses the mascot on the navy desk. In a themed icon the horns, round glasses and smile carry the shape.
+- Let Android handle files, the share sheet, printing and choosing a Google account. Boards keep changes as you draw. Export makes a separate copy.
+
 ## Motion
 
 - Use the mixins in `variables.module.scss`: `appear` for what opens (160 ms, from 97%), `pressable` for what's pressed (140 ms, to 97%).
@@ -222,6 +231,9 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 | Hover only for a mouse | `scripts/hoverOnlyWithMouse.js` |
 | Share dialog | `excalidraw-app/share/` |
 | Editor wording | `packages/excalidraw/locales/en.json` |
+| Android colors, type and controls | `android/app/src/main/kotlin/com/dyldraw/ui/Design.kt`, `Controls.kt` |
+| Android window and hinge layout | `android/app/src/main/kotlin/com/dyldraw/ui/WorkspaceLayout.kt`, `DrawingWindow.kt` |
+| Android first screen and drawings | `android/app/src/main/kotlin/com/dyldraw/ui/Welcome.kt`, `excalidraw-app/tests/androidCatalog.test.ts` |
 | The Mac app: traffic lights, strip, pointer | `excalidraw-app/desktop/TitleBar.tsx`, `excalidraw-app/desktop/desktop.scss` |
 | The Mac app: menus | `desktop/src-tauri/src/menu.rs` |
 | The Mac app: icons | `desktop/src-tauri/icons/source/build.mjs` |

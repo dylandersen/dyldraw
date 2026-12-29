@@ -1,0 +1,9 @@
+<resources>
+    <color name="canvas">#FFFFFF</color>
+    <color name="desk">#223D59</color>
+    <style name="Theme.Dyldraw" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/canvas</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>

@@ -65,12 +65,25 @@ yarn build:desktop && yarn --cwd desktop build
 
 [`desktop/README.md`](desktop/README.md) says where the app ends up, how to turn on accounts, and how it's put together.
 
+## On Android
+
+The [Android app](android) has its own drawing engine in Kotlin and a Jetpack Compose interface. Open the `android` folder in Android Studio or build it from the command line with a JDK and the Android SDK.
+
+```bash
+cd android
+./get-font.sh
+./gradlew assembleDebug
+```
+
+You can start drawing offline. On a tablet, panels open beside the board. On a foldable you can keep the drawing on one side of the hinge and the tools on the other. See the [build instructions and feature status](android/README.md) for account setup, testing and the remaining differences from the website.
+
 ## Work on it
 
 | Folder | What's in it |
 | --- | --- |
 | [`excalidraw-app/`](excalidraw-app) | The app: boards, sync, sharing, and everything in `features/` |
 | [`desktop/`](desktop) | The Mac app around it: windows, menus, files and storage, in Rust |
+| [`android/`](android) | The native Android app, including its renderer, local boards and sync |
 | [`packages/`](packages) | The editor: canvas, elements, math |
 | [`BRAND.md`](BRAND.md) | How Dyldraw looks, moves and talks. Read it before changing anything people see |
 
