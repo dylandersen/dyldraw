@@ -1,7 +1,6 @@
 package com.dyldraw.ui
 
 import android.view.KeyEvent as K
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material3.*
@@ -36,6 +35,14 @@ private val tools =
         K.KEYCODE_C to Tool.Comment,
         K.KEYCODE_F to Tool.Frame,
     )
+
+internal val Tool.shortcut: String?
+    get() =
+        tools.entries
+            .firstOrNull { it.value == this }
+            ?.let {
+                K.keyCodeToString(it.key).removePrefix("KEYCODE_")
+            }
 
 private data class Command(
     val name: String,
@@ -152,8 +159,8 @@ private fun commands(ws: Workspace, docs: Documents): List<Command> = buildList 
     )
     add(Command("Show everything", I.lucide_ic_scan, "Shift + 1") { e.fit() })
     add(Command("Add an image", I.lucide_ic_image, "9", docs::openImage))
-    for ((code, tool) in tools) add(
-        Command(tool.title, tool.icon, K.keyCodeToString(code).removePrefix("KEYCODE_")) {
+    for (tool in tools.values) add(
+        Command(tool.title, tool.icon, tool.shortcut.orEmpty()) {
             if (tool == Tool.Note) e.sticky(e.camera.center) else e.pick(tool)
         }
     )
@@ -424,7 +431,7 @@ fun CommandPanel(ws: Workspace, docs: Documents, help: Boolean) {
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-        Field(
+        SearchField(
             query,
             { query = it },
             "Search tools, boards and actions",
@@ -452,9 +459,7 @@ fun CommandPanel(ws: Workspace, docs: Documents, help: Boolean) {
                 Option(
                     entry.icon,
                     entry.name,
-                    modifier =
-                        if (selected) Modifier.background(colors.surfaceContainer, control)
-                        else Modifier,
+                    active = if (selected) true else null,
                     hint = entry.shortcut.takeIf { it.isNotEmpty() },
                 ) {
                     run(entry)

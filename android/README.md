@@ -18,7 +18,7 @@ Install `app/build/outputs/apk/debug/app-debug.apk` or press Run in Android Stud
 
 ## Use the editor
 
-Draw straight away. Tap a tool to choose it, or open **Shapes, stamps and more** for the full set. Pinch to zoom, use two fingers to move or choose the hand tool. **Canvas and theme** includes pen-only drawing, snap to grid and the map. Tap or drag the map to move around the drawing.
+Draw straight away. Tap a tool to choose it, or open **Shapes, stamps and more** for the full set. Pinch to zoom, use two fingers to move or choose the hand tool. **Canvas and theme** includes pen-only drawing, snap to grid and the map. Tap or drag the map to move around the drawing. When you fit the whole board, it stays fitted as you fold the screen, open panels or reopen the board. Pan or zoom to keep a particular view instead.
 
 Select a shape and tap a plus to extend the diagram. Double-tap a shape to label it. Select a table cell to change its row or column. When writing in a cell, use the arrows, Tab or Shift+Tab to move. Moving past the last cell adds a row.
 
@@ -29,6 +29,14 @@ Select a picture and choose **Crop image**. Drag the edges or move the crop, the
 Drag text, links, pictures or spreadsheet cells onto the canvas from another window. Dropped drawing files open as separate boards. With a mouse, right-click an object for actions, scroll to pan or use Ctrl and the wheel to zoom. Hold Space while dragging to pan temporarily.
 
 The board menu includes **Find anything**, **All boards**, **Version history**, **Share and export** and **Keyboard shortcuts**. A keyboard can use Ctrl or Cmd with `/` to search commands. Type part of a command or shortcut, use the arrows to select it and press Enter. Ctrl+Alt+C and Ctrl+Alt+V copy and paste a style. Ctrl+[ and Ctrl+] move the selection by one layer. Add Shift to send it to the back or front. Press `?` for the shortcut list. Android Back closes the current panel or selection before leaving the app.
+
+## Material 3 Expressive
+
+The app uses the Compose Material 3 Expressive theme and motion scheme, floating toolbar, shape-changing icon buttons, connected choices and segmented lists. Hold a tool or hover with a pointer to see its name and shortcut.
+
+Dyldraw keeps the Material type scale and customizes the weights and tracking for Cabinet Grotesk. The blank board uses a two-line display heading. The editor uses smaller emphasized titles and labels, leaving the canvas text and exported drawings alone. The navy toolbar, sky blue controls and yellow selection are Dyldraw colors in both themes.
+
+The welcome screen measures the actual text and actions before placing the illustration and template previews. When text grows, controls can wrap or stack. The canvas still accepts strokes over the illustration.
 
 ## Feature status
 
@@ -59,14 +67,16 @@ Android App Links for `dyldraw.com` require a matching package and signing finge
 
 ## Verify it
 
-From this directory, run the JVM suite, Android lint and the isolated UI tests. The last command requires a running emulator or a test device.
+The JVM tests use the website’s [sample drawings](../packages/excalidraw/tests/fixtures) from the same checkout. From this directory, run the JVM suite, Android lint and the isolated UI tests. The last command requires a running emulator or a test device.
 
 ```sh
 ./gradlew testQaUnitTest lintDebug lintQa
 ./gradlew connectedQaAndroidTest
 ```
 
-The device tests exercise drawing, zoom, undo, typing, table traversal, board switching, recreation, pointer and keyboard input, platform drag and drop, connector edits, crops, exports and imports. They compare rendered PNG and SVG pixels and check the embedded originals. AndroidX Window test fixtures inject separating hinges in both orientations and check the canvas and tool bounds.
+The device tests exercise drawing, zoom, undo, typing, table traversal, board switching, recreation, stylus pressure, mouse and keyboard input, platform drag and drop, connector edits, crops, exports and imports. They compare rendered PNG and SVG pixels and check the embedded originals. AndroidX Window test fixtures inject separating hinges in both orientations and check the canvas and tool bounds.
+
+The theme tests check text contrast in both themes and the size and weight of emphasized type. The Compose tests check touch targets in narrow panes, choices at large text sizes and welcome actions across phone, landscape and tablet windows.
 
 For the full suite, run the Firebase emulators with the checked-in rules in a separate terminal. Use the Firebase CLI and a compatible JDK.
 
@@ -90,6 +100,7 @@ After installing the website dependencies at the repository root, run `android/t
 All native sources are under [app/src/main/kotlin/com/dyldraw](app/src/main/kotlin/com/dyldraw).
 
 - `MainActivity` observes folding features. `ui/WorkspaceLayout.kt` places the canvas and tools using the available window and hinge bounds.
+- `ui/Theme.kt` defines color and typography. `ui/Design.kt` holds the shared Material controls. `ui/Welcome.kt` lays out the blank board.
 - `Workspace` owns the active editor, account-scoped store, serialized writes and sync session. `editor/` handles input, rendering and commands.
 - `model/` holds scene geometry, bindings, history, tables, diagrams, review data and the shared drawing format.
 - `storage/` reads and writes local documents, snapshots, pictures, archives and shareable files. `cloud/` implements the website's account and room protocols.

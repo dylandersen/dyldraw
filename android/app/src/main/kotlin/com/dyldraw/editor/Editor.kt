@@ -122,9 +122,11 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
 
     private var beforePresentation: Camera? = null
 
-    private data class FittedView(val bounds: Box, val maxZoom: Float, val camera: Camera)
+    // A null focus tracks the full board. Only this mode survives a relaunch.
+    private data class FittedView(val focus: Box?, val maxZoom: Float, val camera: Camera)
 
-    private var fitted: FittedView? = null
+    private var fitted by mutableStateOf<FittedView?>(null)
+    private var fitArea = Box(0f, 0f, size.x, size.y)
     val selectionBox
         get() = selected.bounds()
 
@@ -134,7 +136,7 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
     val currentStyle
         get() = selected.firstOrNull()?.style ?: style
 
-    fun open(next: Board, fit: Boolean = false) {
+    fun open(next: Board) {
         gesture.cancel()
         exitSlides()
         board = next
@@ -153,17 +155,29 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
         thread = null
         pick(if (scene.visible.isEmpty()) Tool.Pen else Tool.Select)
         fitted = null
-        if (fit) fit()
+        next.fitZoomLimit?.let { fit(maxZoom = it) }
     }
 
-    fun resized(viewport: Pt) {
-        if (size == viewport || viewport.x < 1 || viewport.y < 1) return
+    fun resized(viewport: Pt, available: Box) {
+        if ((size == viewport && fitArea == available) || viewport.x < 1 || viewport.y < 1) return
         gesture.cancel()
         size = viewport
+        fitArea = available
         if (presenting != null) fitSlide() else refit()
     }
 
-    fun snapshot() = board.copy(camera = beforePresentation ?: camera)
+    fun snapshot(): Board {
+        val saved = beforePresentation ?: camera
+        val limit = fitted?.takeIf { it.focus == null && it.camera == saved }?.maxZoom
+        return if (saved == board.camera && limit == board.fitZoomLimit) board
+        else board.copy(camera = saved, fitZoomLimit = limit)
+    }
+
+    // Advance the local baseline even when the only change is a pan or zoom.
+    fun rememberView(): Board {
+        board = snapshot()
+        return board
+    }
 
     fun acceptRemote(incoming: Board) {
         if (incoming.meta.id != board.meta.id) return
@@ -204,13 +218,17 @@ class Editor(val art: Artwork, private val persist: (Board) -> Unit, val notify:
     // Preserve a manually chosen view. Recompute an explicit fit when the usable window changes.
     private fun refit() {
         val target = fitted ?: return
-        if (camera == target.camera) fit(target.bounds, target.maxZoom) else fitted = null
+        if (camera == target.camera) fit(target.focus, target.maxZoom) else fitted = null
     }
 
-    fun fit(box: Box? = scene.visible.bounds(), maxZoom: Float = 1.5f) {
-        val available = Pt(max(size.x - 60f, size.x * .7f), max(size.y - 208f, size.y * .52f))
-        camera = box?.let { Camera.fit(it, available, maxZoom) } ?: Camera()
-        fitted = box?.let { FittedView(it, maxZoom, camera) }
+    fun fit(focus: Box? = null, maxZoom: Float = 1.5f) {
+        val bounds = focus ?: scene.visible.bounds()
+        camera =
+            bounds?.let {
+                Camera.fit(it, Pt(fitArea.width, fitArea.height), maxZoom)
+                    .transform(size / 2f, fitArea.center, 1f, size)
+            } ?: Camera()
+        fitted = bounds?.let { FittedView(focus, maxZoom, camera) }
     }
 
     fun reveal(items: List<Item>) {

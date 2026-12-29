@@ -13,6 +13,7 @@ import com.dyldraw.storage.*
 import java.io.File
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 
 data class Notice(val text: String, val action: String? = null, val perform: () -> Unit = {})
@@ -82,6 +83,20 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         editor.defaultAuthor = author(accounts.profile)
         accounts.start()
         load()
+        // Coalesce camera changes independently of activity and window recreation.
+        viewModelScope.launch {
+            snapshotFlow {
+                if (ready && !busy && editor.presenting == null)
+                    editor.snapshot().takeUnless { it == editor.board }
+                else null
+            }
+                .collectLatest { pending ->
+                    if (pending != null) {
+                        delay(500)
+                        flush()
+                    }
+                }
+        }
     }
 
     private fun author(profile: Profile?): Author {
@@ -382,9 +397,9 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private fun show(board: Board, fit: Boolean = false) {
+    private fun show(board: Board) {
         if (editor.board.meta.id != board.meta.id) sharing.leave()
-        editor.open(board, fit)
+        editor.open(board)
         remember(board)
         updateImages(board)
         revisions = emptyList()
@@ -421,7 +436,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
 
     fun flush() {
         if (!ready || busy) return
-        val board = editor.snapshot()
+        val board = editor.rememberView()
         write { it.write(board) }
     }
 
@@ -551,10 +566,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
         if (target.exists(id)) return target.read(id)
         val session = requireNotNull(sync)
         check(session.api.uid == target.owner)
-        val board = withTimeout(20_000) { session.api.readBoard(id) }
-        val camera =
-            board.scene.visible.bounds()?.let { Camera.fit(it, editor.size * .7f, 1f) } ?: Camera()
-        val next = board.copy(camera = camera)
+        val next = withTimeout(20_000) { session.api.readBoard(id) }.copy(fitZoomLimit = 1f)
         target.write(next)
         target.writeSync(id, Acknowledged.of(next).toJson())
         return next
@@ -569,23 +581,8 @@ class Workspace(app: Application) : AndroidViewModel(app) {
     }
 
     fun create(board: Board = Board(), fit: Boolean = false) {
-        val next =
-            if (fit && board.scene.visible.isNotEmpty())
-                board.copy(
-                    camera =
-                        Camera.fit(
-                            board.scene.visible.bounds()!!,
-                            editor.size * .7f,
-                            1f,
-                        )
-                )
-            else board
-        switch(
-            onSuccess = {
-                if (fit) editor.fit(maxZoom = 1f)
-                sync?.changed(next.meta.id)
-            }
-        ) { db ->
+        val next = if (fit) board.copy(fitZoomLimit = 1f) else board
+        switch(onSuccess = { sync?.changed(next.meta.id) }) { db ->
             next.also { db.write(it) }
         }
     }
@@ -610,12 +607,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                         ensureActive()
                         when (part) {
                             is Import.Drawing -> {
-                                val board = part.board
-                                val camera =
-                                    board.scene.visible.bounds()?.let {
-                                        Camera.fit(it, editor.size * .7f, 1f)
-                                    } ?: Camera()
-                                added.add(target.write(board.copy(camera = camera)))
+                                added.add(target.write(part.board.copy(fitZoomLimit = 1.5f)))
                             }
                             is Import.Image -> {
                                 pictureBytes += part.picture.dataUrl.length
@@ -662,7 +654,7 @@ class Workspace(app: Application) : AndroidViewModel(app) {
                 if (added.isNotEmpty()) {
                     val last = added.last().meta.id
                     val board = withContext(io) { target.read(last).also { target.select(last) } }
-                    show(board, fit = true)
+                    show(board)
                 }
                 if (failed) {
                     if (added.isNotEmpty() || pictures.isNotEmpty() || shapes.isNotEmpty())

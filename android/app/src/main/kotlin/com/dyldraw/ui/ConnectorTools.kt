@@ -1,10 +1,11 @@
 package com.dyldraw.ui
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R.drawable as I
 import com.dyldraw.editor.Editor
@@ -70,14 +71,21 @@ internal fun ConnectorTools(e: Editor, line: Item) {
                                     .withHead(first, kind)
                             )
                         }
-                    Box(
-                        Modifier.size(48.dp)
-                            .background(
-                                if (active) colors.primaryContainer else colors.surface,
-                                control,
-                            )
-                            .press("$end · $label", active) { edit { it.withHead(first, kind) } },
-                        contentAlignment = Alignment.Center,
+                    OutlinedIconToggleButton(
+                        checked = active,
+                        onCheckedChange = { edit { it.withHead(first, kind) } },
+                        shapes = IconButtonDefaults.toggleableShapes(),
+                        modifier =
+                            Modifier.size(48.dp).semantics {
+                                contentDescription = "$end · $label"
+                                selected = active
+                            },
+                        colors =
+                            IconButtonDefaults.outlinedIconToggleButtonColors(
+                                containerColor = colors.surface,
+                                checkedContainerColor = colors.secondaryContainer,
+                            ),
+                        border = if (active) BorderStroke(2.dp, colors.secondary) else null,
                     ) {
                         MiniDrawing(e.art, sample, Modifier.size(43.dp, 30.dp))
                     }

@@ -61,7 +61,7 @@ private fun Message(e: Editor, item: Item) {
     val name =
         if (author?.string("id") == e.defaultAuthor.id) "You"
         else author?.string("name")?.ifBlank { null } ?: "Someone"
-    Text(name, style = type.labelLarge)
+    Text(name, style = type.labelLargeEmphasized)
     Text(details.string("text", ""), style = type.bodyLarge)
 }
 
@@ -82,7 +82,7 @@ fun ThreadDialog(e: Editor, id: String) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Comments", Modifier.weight(1f), style = type.titleLarge)
+                    Text("Comments", Modifier.weight(1f), style = type.headlineMediumEmphasized)
                     KeyButton(I.lucide_ic_x, "Close comments") { e.thread = null }
                 }
                 messages.forEach { item ->
@@ -168,19 +168,19 @@ fun BoxScope.WorkshopStatus(ws: Workspace, width: Float) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (placing) {
-                Text("Tap to add a comment", style = type.labelLarge)
+                Text("Tap to add a comment", style = type.labelLargeEmphasized)
                 Glyph(I.lucide_ic_x)
             } else {
                 if (timer != null) {
                     Glyph(I.lucide_ic_timer)
-                    Text(timeLabel(left), style = type.titleMedium)
+                    Text(timeLabel(left), style = type.titleMediumEmphasized)
                 }
                 if (ballot != null) {
                     Glyph(I.lucide_ic_vote)
                     Text(
                         if (open) "${maxOf(0, ballot.int("each", 3) - votes)} votes left"
                         else "See results",
-                        style = type.labelLarge,
+                        style = type.labelLargeEmphasized,
                     )
                 }
             }
@@ -199,7 +199,7 @@ fun WorkshopPanel(e: Editor) {
     val left = ticking(timer)
     Section("Timer")
     if (timer != null && left > 0) {
-        Text(timeLabel(left), style = type.headlineLarge)
+        Text(timeLabel(left), style = type.displayMediumEmphasized)
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -264,7 +264,7 @@ fun WorkshopPanel(e: Editor) {
                                 target.type.replaceFirstChar { it.uppercase() }
                             }
                     Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(count.toString(), style = type.titleMedium)
+                    Text(count.toString(), style = type.titleMediumEmphasized)
                 }
             }
             Option(I.lucide_ic_rotate_cw, "Vote again") { e.startVote(ballot.int("each", 3)) }

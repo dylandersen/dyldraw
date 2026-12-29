@@ -1,8 +1,10 @@
 package com.dyldraw.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -17,6 +19,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Dialog
 import androidx.window.layout.FoldingFeature
@@ -26,11 +29,9 @@ import com.dyldraw.editor.*
 import com.dyldraw.model.*
 import com.dyldraw.model.Box as Bounds
 import com.dyldraw.storage.Documents
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
     val snack = remember { SnackbarHostState() }
@@ -50,14 +51,6 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
             e.openLink = {}
             e.panHeld = false
         }
-    }
-    LaunchedEffect(e.board.meta.id) {
-        snapshotFlow { e.camera }
-            .collectLatest {
-                delay(500)
-                if (ws.ready && !ws.busy && e.presenting == null && e.camera != e.board.camera)
-                    ws.flush()
-            }
     }
     BackHandler(
         enabled =
@@ -100,7 +93,7 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
             } else if (ws.ready) {
                 val frame = layout.canvas
                 Box(Modifier.region(frame).clipToBounds()) {
-                    BoardCanvas(ws, Modifier.fillMaxSize().boardDrop(ws, docs))
+                    BoardCanvas(ws, split, Modifier.fillMaxSize().boardDrop(ws, docs))
                     if (
                         e.scene.visible.isEmpty() &&
                             !e.gesture.down &&
@@ -110,10 +103,7 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
                             !e.readOnly &&
                             e.scene.threads().isEmpty()
                     ) {
-                        Welcome(
-                            ws,
-                            Modifier.fillMaxSize().padding(bottom = if (split) 0.dp else 40.dp),
-                        )
+                        Welcome(ws, frame.width, frame.height, split)
                     }
                     Controls(ws, frame.width, frame.height, split, docs::openImage)
                     WorkshopStatus(ws, frame.width)
@@ -137,13 +127,13 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
                 }
                 if (layout.support != null) {
                     Surface(
-                        Modifier.region(layout.support),
-                        color = colors.surface,
-                        border = BorderStroke(1.dp, colors.outlineVariant),
+                        Modifier.region(layout.support).padding(4.dp),
+                        shape = dialogShape,
+                        color = colors.surfaceContainerLow,
+                        contentColor = colors.onSurface,
                     ) {
                         Column(Modifier.imePadding()) {
-                            if (split && !WindowInsets.isImeVisible)
-                                SupportTools(ws, docs, layout.support.width)
+                            if (split && !WindowInsets.isImeVisible) SupportTools(ws, docs)
                             PanelBody(
                                 ws,
                                 docs,
@@ -156,9 +146,22 @@ fun DrawingWindow(ws: Workspace, docs: Documents, fold: FoldingFeature?) {
                     PanelSheet(ws, docs, e.panel!!)
                 }
                 if (ws.busy)
-                    Surface(Modifier.fillMaxSize(), color = colors.surface.copy(alpha = .35f)) {}
+                    Surface(Modifier.fillMaxSize(), color = colors.surface.copy(alpha = .35f)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            LoadingIndicator(
+                                modifier =
+                                    Modifier.semantics { contentDescription = "Opening board" }
+                            )
+                        }
+                    }
                 Dialogs(ws)
-            } else if (ws.problem != null) {
+            } else if (ws.problem == null) {
+                LoadingIndicator(
+                    Modifier.align(Alignment.Center).semantics {
+                        contentDescription = "Loading boards"
+                    }
+                )
+            } else {
                 Column(
                     Modifier.align(Alignment.Center).padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -187,16 +190,17 @@ private fun Editor.back() {
 }
 
 @Composable
-private fun SupportTools(ws: Workspace, docs: Documents, width: Float) {
+private fun SupportTools(ws: Workspace, docs: Documents) {
     val e = ws.editor
     Column(
         Modifier.fillMaxWidth().padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (e.presenting == null && !e.readOnly) Toolbar(e, width - 20, docs::openImage)
+        if (e.presenting == null && !e.readOnly) Toolbar(e, docs::openImage)
         Row(
             Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (e.presenting == null) {
@@ -222,7 +226,6 @@ private fun SupportTools(ws: Workspace, docs: Documents, width: Float) {
         }
         if (e.selection.isNotEmpty()) SelectionButtons(e)
     }
-    HorizontalDivider()
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -236,11 +239,77 @@ private fun PanelSheet(ws: Workspace, docs: Documents, panel: Panel) {
     ModalBottomSheet(
         onDismissRequest = { ws.editor.panel = null },
         sheetState = state,
-        containerColor = colors.surface,
-        shape = dialogShape,
-        dragHandle = null,
+        containerColor = colors.surfaceContainerLow,
+        contentColor = colors.onSurface,
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
     ) {
         Box(Modifier.fillMaxWidth().fillMaxHeight(.82f)) { PanelBody(ws, docs, panel) }
+    }
+}
+
+@Composable
+private fun PanelHeader(panel: Panel, pinned: Boolean, dismiss: () -> Unit) {
+    val measurer = rememberTextMeasurer()
+    val motion = MaterialTheme.motionScheme
+    val spatial = motion.fastSpatialSpec<IntOffset>()
+    val effects = motion.fastEffectsSpec<Float>()
+    BoxWithConstraints(
+        Modifier.fillMaxWidth()
+            .semantics { paneTitle = panel.title }
+            .padding(start = 20.dp, end = 12.dp, top = 8.dp, bottom = 12.dp)
+    ) {
+        val compact =
+            maxWidth < 280.dp || maxHeight < 340.dp || LocalDensity.current.fontScale > 1.3f
+        val available = (maxWidth - if (pinned) 8.dp else 56.dp).coerceAtLeast(1.dp)
+        val maxTextWidth = with(LocalDensity.current) { available.roundToPx() }
+        val styles =
+            if (compact) {
+                listOf(
+                    type.headlineSmallEmphasized,
+                    type.titleLargeEmphasized,
+                    type.titleMediumEmphasized,
+                )
+            } else {
+                listOf(
+                    type.displaySmallEmphasized,
+                    type.headlineLargeEmphasized,
+                    type.headlineMediumEmphasized,
+                )
+            }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(
+                targetState = panel,
+                modifier = Modifier.weight(1f).padding(end = 8.dp),
+                transitionSpec = {
+                    (fadeIn(effects) + slideInVertically(spatial) { it / 4 }) togetherWith
+                        fadeOut(effects)
+                },
+                label = "Panel heading",
+            ) { current ->
+                val style =
+                    remember(current, measurer, maxTextWidth, styles) {
+                        styles.firstOrNull {
+                            measurer.measure(current.title, it, softWrap = false).size.width <=
+                                maxTextWidth
+                        } ?: styles.last()
+                    }
+                Text(
+                    current.title,
+                    Modifier.semantics { heading() },
+                    style = style,
+                    color = colors.onSurface,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
+            }
+            if (!pinned)
+                KeyButton(
+                    I.lucide_ic_x,
+                    "Close panel",
+                    container = colors.surfaceContainerHigh,
+                    click = dismiss,
+                )
+        }
     }
 }
 
@@ -248,20 +317,17 @@ private fun PanelSheet(ws: Workspace, docs: Documents, panel: Panel) {
 private fun PanelBody(ws: Workspace, docs: Documents, panel: Panel, pinned: Boolean = false) {
     val e = ws.editor
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 18.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(panel.title, Modifier.weight(1f).semantics { heading() }, style = type.titleLarge)
-            if (!pinned) KeyButton(I.lucide_ic_x, "Close panel") { e.panel = null }
-        }
-        HorizontalDivider()
+        PanelHeader(panel, pinned) { e.panel = null }
         if (panel == Panel.Commands || panel == Panel.Help) {
             key(panel) { CommandPanel(ws, docs, panel == Panel.Help) }
             return
         }
         key(panel) {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp)) {
+            Column(
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+            ) {
                 when (panel) {
                     Panel.Menu -> MainMenu(ws, docs)
                     Panel.Boards,
@@ -316,7 +382,11 @@ private fun Dialogs(ws: Workspace) {
                     Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
-                    Text(prompt.title, style = type.titleLarge)
+                    Text(
+                        prompt.title,
+                        Modifier.semantics { heading() },
+                        style = type.headlineMediumEmphasized,
+                    )
                     OutlinedTextField(
                         input,
                         { input = it },
@@ -347,10 +417,10 @@ private fun Dialogs(ws: Workspace) {
                         keyboardActions =
                             androidx.compose.foundation.text.KeyboardActions(onDone = { accept() }),
                     )
-                    Row(
+                    FlowRow(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (prompt.cellId != null) {
                             KeyButton(I.lucide_ic_chevron_left, "Previous cell") { advance(true) }
@@ -374,7 +444,7 @@ private fun Dialogs(ws: Workspace) {
     e.confirm?.let { c ->
         AlertDialog(
             onDismissRequest = { e.confirm = null },
-            title = { Text(c.title, style = type.titleLarge) },
+            title = { Text(c.title, style = type.headlineMediumEmphasized) },
             text = { Text(c.note) },
             shape = dialogShape,
             containerColor = colors.surface,

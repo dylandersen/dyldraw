@@ -181,7 +181,8 @@ class SyncSession(
         val ack = Acknowledged.of(incoming)
         // New local edits may have landed during upload. Rebase them over the acknowledgement.
         val next =
-            if (Acknowledged.of(start).matches(current)) incoming.copy(camera = current.camera)
+            if (Acknowledged.of(start).matches(current))
+                incoming.copy(camera = current.camera, fitZoomLimit = current.fitZoomLimit)
             else
                 mergeComplete(current, Acknowledged.of(start), incoming.meta, incoming.scene.items)
                     .let {

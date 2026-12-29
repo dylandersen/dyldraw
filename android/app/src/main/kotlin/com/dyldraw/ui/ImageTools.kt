@@ -95,7 +95,7 @@ internal fun CropScreen(ws: Workspace, item: Item, layout: WorkspaceLayout) {
                 KeyButton(I.lucide_ic_x, "Cancel crop") { e.cropping = null }
                 Text(
                     "Crop image",
-                    style = type.titleMedium,
+                    style = type.titleLargeEmphasized,
                     modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
                 )
                 Action("Apply", primary = true, enabled = ready) {
@@ -124,7 +124,11 @@ internal fun CropScreen(ws: Workspace, item: Item, layout: WorkspaceLayout) {
         if (split == null) presets()
     }
     if (split != null)
-        Surface(Modifier.region(split), color = colors.surface) {
+        Surface(
+            Modifier.region(split).padding(4.dp),
+            color = colors.surfaceContainerLow,
+            shape = dialogShape,
+        ) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 controls()
                 HorizontalDivider()
@@ -147,7 +151,10 @@ internal fun CropScreen(ws: Workspace, item: Item, layout: WorkspaceLayout) {
                                 }
                             val slider = rememberSliderState(amount, 0, 0f..1f)
                             SideEffect { slider.value = amount }
-                            Text("$label · ${(amount*100).roundToInt()}%", style = type.labelMedium)
+                            Text(
+                                "$label · ${(amount*100).roundToInt()}%",
+                                style = type.labelLargeEmphasized,
+                            )
                             Slider(
                                 state = slider,
                                 onValueChange = {
@@ -182,31 +189,27 @@ private fun CropPresets(size: Pt, area: Bounds, split: Boolean, change: (Bounds)
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         KeyButton(I.lucide_ic_rotate_ccw, "Reset crop") { change(fullImage) }
-        for ((label, aspect) in
-            listOf("1:1" to 1f, "4:3" to 4f / 3, "16:9" to 16f / 9, "9:16" to 9f / 16)) {
-            val active = abs(area.width / area.height * ratio - aspect) < .001f
-            Box(
-                Modifier.heightIn(min = 48.dp)
-                    .widthIn(min = 48.dp)
-                    .background(if (active) colors.primaryContainer else colors.surface, control)
-                    .press("Crop $label", active) {
-                        val width = min(1f, aspect / ratio)
-                        val height = min(1f, ratio / aspect)
-                        val center =
-                            Pt(
-                                area.center.x.coerceIn(width / 2, 1 - width / 2),
-                                area.center.y.coerceIn(height / 2, 1 - height / 2),
-                            )
-                        change(Bounds.around(center, width, height))
-                    }
-                    .padding(6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
+        val ratios = listOf("1:1" to 1f, "4:3" to 4f / 3, "16:9" to 16f / 9, "9:16" to 9f / 16)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+        ) {
+            ratios.forEachIndexed { i, (label, aspect) ->
+                ConnectedChoice(
                     label,
-                    style = type.labelLarge,
-                    color = if (active) colors.onPrimaryContainer else colors.onSurface,
-                )
+                    i,
+                    ratios.size,
+                    checked = abs(area.width / area.height * ratio - aspect) < .001f,
+                    modifier = Modifier.semantics { contentDescription = "Crop $label" },
+                ) {
+                    val width = min(1f, aspect / ratio)
+                    val height = min(1f, ratio / aspect)
+                    val center =
+                        Pt(
+                            area.center.x.coerceIn(width / 2, 1 - width / 2),
+                            area.center.y.coerceIn(height / 2, 1 - height / 2),
+                        )
+                    change(Bounds.around(center, width, height))
+                }
             }
         }
         if (!split) Hint(dimensions, Modifier.padding(horizontal = 8.dp))

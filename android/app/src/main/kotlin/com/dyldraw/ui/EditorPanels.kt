@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import com.composables.icons.lucide.R.drawable as I
@@ -37,7 +38,7 @@ fun Swatches(palette: List<String>, current: String, change: (String) -> Unit) {
         val next = hexColor(input)
         AlertDialog(
             onDismissRequest = { editing = false },
-            title = { Text("Custom color") },
+            title = { Text("Custom color", style = type.headlineMediumEmphasized) },
             text = {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -60,74 +61,115 @@ fun Swatches(palette: List<String>, current: String, change: (String) -> Unit) {
             },
         )
     }
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(1.dp)) {
-        for (shade in palette) {
-            val active = current.equals(shade, true)
-            val fill = Color(color(shade, dark))
-            val name =
-                when (shade) {
-                    INK -> "Black"
-                    CLEAR -> "Transparent"
-                    "#ffffff" -> "White"
-                    "#e03131" -> "Red"
-                    "#1971c2" -> "Blue"
-                    "#2f9e44" -> "Green"
-                    "#6741d9" -> "Violet"
-                    "#f08c00" -> "Orange"
-                    "#0c8599" -> "Teal"
-                    "#ffec99" -> "Yellow"
-                    "#a5d8ff" -> "Light blue"
-                    "#b2f2bb" -> "Light green"
-                    "#d0bfff" -> "Lavender"
-                    "#ffc9c9" -> "Light red"
-                    "#fcc2d7" -> "Pink"
-                    "#ffd8a8" -> "Peach"
-                    "#96f2d7" -> "Mint"
-                    else -> shade
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val count = palette.size + 1
+        val capacity = ((maxWidth + 8.dp) / 56.dp).toInt().coerceAtLeast(1)
+        val rows = (count + capacity - 1) / capacity
+        val columns = (count + rows - 1) / rows
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (row in 0 until rows) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (col in 0 until columns) {
+                        val index = row * columns + col
+                        val cell = Modifier.weight(1f).height(48.dp)
+                        when {
+                            index < palette.size -> {
+                                val shade = palette[index]
+                                Swatch(shade, current.equals(shade, true), cell) { change(shade) }
+                            }
+                            index == palette.size -> {
+                                val custom = palette.none { current.equals(it, true) }
+                                Swatch(if (custom) current else null, custom, cell, custom = true) {
+                                    editing = true
+                                }
+                            }
+                            else -> Spacer(cell)
+                        }
+                    }
                 }
-            Box(
-                Modifier.size(48.dp).press(name, active, shape = CircleShape) { change(shade) },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(38.dp)
-                        .then(
-                            if (active) Modifier.border(2.dp, colors.onSurface, CircleShape)
-                            else Modifier
-                        )
-                        .padding(4.dp)
-                        .background(fill, CircleShape)
-                        .border(1.dp, colors.outline.copy(alpha = .42f), CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (shade == CLEAR) Glyph(I.lucide_ic_slash, tint = colors.outline)
-                }
-            }
-        }
-        Box(
-            Modifier.size(48.dp).press("Custom color", shape = CircleShape) { editing = true },
-            contentAlignment = Alignment.Center,
-        ) {
-            val custom = current !in palette
-            Box(
-                Modifier.size(30.dp)
-                    .background(
-                        if (custom) Color(color(current, dark)) else colors.surface,
-                        CircleShape,
-                    )
-                    .border(1.dp, colors.outline, CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                if (!custom) Glyph(I.lucide_ic_plus, Modifier.size(18.dp))
             }
         }
     }
 }
 
 @Composable
+private fun Swatch(
+    shade: String?,
+    active: Boolean,
+    modifier: Modifier,
+    custom: Boolean = false,
+    click: () -> Unit,
+) {
+    val clear = shade == CLEAR
+    val fill =
+        if (shade == null || clear) colors.surface else Color(color(shade, LocalDark.current))
+    val mark = if (fill.luminance() > .179f) Color.Black else Color.White
+    val name =
+        if (custom) "Custom color"
+        else
+            when (shade) {
+                INK -> "Black"
+                CLEAR -> "Transparent"
+                "#ffffff" -> "White"
+                "#e03131" -> "Red"
+                "#1971c2" -> "Blue"
+                "#2f9e44" -> "Green"
+                "#6741d9" -> "Violet"
+                "#f08c00" -> "Orange"
+                "#0c8599" -> "Teal"
+                "#ffec99" -> "Yellow"
+                "#a5d8ff" -> "Light blue"
+                "#b2f2bb" -> "Light green"
+                "#d0bfff" -> "Lavender"
+                "#ffc9c9" -> "Light red"
+                "#fcc2d7" -> "Pink"
+                "#ffd8a8" -> "Peach"
+                "#96f2d7" -> "Mint"
+                else -> shade.orEmpty()
+            }
+    OutlinedIconToggleButton(
+        checked = active,
+        onCheckedChange = { click() },
+        modifier =
+            modifier.semantics {
+                contentDescription = name
+                selected = active
+            },
+        shapes = IconButtonDefaults.toggleableShapes(),
+        colors =
+            IconButtonDefaults.outlinedIconToggleButtonColors(
+                containerColor = fill,
+                checkedContainerColor = fill,
+                contentColor = colors.onSurfaceVariant,
+                checkedContentColor = mark,
+            ),
+        border =
+            when {
+                active -> BorderStroke(2.dp, colors.onSurface)
+                clear || custom -> BorderStroke(1.dp, colors.outline)
+                else -> BorderStroke(1.dp, colors.onSurface.copy(alpha = .16f))
+            },
+    ) {
+        when {
+            custom -> Glyph(I.lucide_ic_pipette)
+            clear -> Glyph(I.lucide_ic_slash)
+            active -> Glyph(I.lucide_ic_check)
+        }
+    }
+}
+
+@Composable
 private fun Opacity(e: Editor, s: Style) {
-    Section("Opacity")
     val opacity = key(s.opacity) { rememberSliderState(s.opacity.toFloat(), 0, 0f..100f) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Section("Opacity", Modifier.weight(1f))
+        Text(
+            "${opacity.value.toInt()}%",
+            Modifier.padding(top = 12.dp),
+            style = type.titleMediumEmphasized,
+            color = colors.secondary,
+        )
+    }
     Slider(
         state = opacity,
         onValueChange = { opacity.value = it },
@@ -219,14 +261,14 @@ fun StylePanel(e: Editor) {
                     }
                 Row(
                     Modifier.heightIn(min = 48.dp)
-                        .border(1.dp, colors.outlineVariant, control)
-                        .press(look.title) { e.applyLook(look) }
+                        .background(colors.surface, card)
+                        .press(look.title, shape = card) { e.applyLook(look) }
                         .padding(horizontal = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     MiniDrawing(e.art, sample, Modifier.size(32.dp, 25.dp))
-                    Text(look.title, style = type.labelMedium)
+                    Text(look.title, style = type.labelLargeEmphasized)
                 }
             }
         }
@@ -376,11 +418,11 @@ fun TablePanel(e: Editor) {
 @Composable
 fun Stepper(name: String, value: Int, range: IntRange, change: (Int) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.weight(1f), style = type.titleSmall)
+        Text(name, Modifier.weight(1f), style = type.titleMediumEmphasized)
         KeyButton(I.lucide_ic_minus, "Fewer $name", enabled = value > range.first) {
             change(value - 1)
         }
-        Text(value.toString(), style = type.titleMedium)
+        Text(value.toString(), style = type.titleLargeEmphasized)
         KeyButton(I.lucide_ic_plus, "More $name", enabled = value < range.last) {
             change(value + 1)
         }
@@ -506,6 +548,7 @@ fun SettingsPanel(ws: Workspace) {
     Choices(listOf("Plain", "Dots", "Grid", "Lines"), patterns.indexOf(meta.pattern)) {
         e.setMeta(meta.copy(pattern = patterns[it]))
     }
+    Spacer(Modifier.height(12.dp))
     Swatches(
         listOf("#ffffff", "#f8f9fa", "#fff9db", "#e7f5ff", "#fff0f6", "#ebfbee"),
         meta.background,
@@ -513,26 +556,26 @@ fun SettingsPanel(ws: Workspace) {
         e.setMeta(meta.copy(background = it))
     }
     Section("Drawing")
-    Option(I.lucide_ic_pen_line, "Draw with a pen only", active = e.penOnly) {
+    Setting(I.lucide_ic_pen_line, "Draw with a pen only", active = e.penOnly) {
         e.penOnly = !e.penOnly
         ws.preferences()
     }
     if (e.penOnly) Hint("Use a finger to move the canvas. A pen draws.")
-    Option(I.lucide_ic_lock, "Keep using the same tool", active = e.lockedTool) {
+    Setting(I.lucide_ic_lock, "Keep using the same tool", active = e.lockedTool) {
         e.lockedTool = !e.lockedTool
     }
-    Option(I.lucide_ic_grid_3x3, "Snap to grid", active = e.snap) {
+    Setting(I.lucide_ic_grid_3x3, "Snap to grid", active = e.snap) {
         e.snap = !e.snap
         ws.preferences()
     }
-    Option(I.lucide_ic_map, "Show the map", active = e.showMap) {
+    Setting(I.lucide_ic_map, "Show the map", active = e.showMap) {
         e.showMap = !e.showMap
         ws.preferences()
     }
-    Option(I.lucide_ic_message_square, "Show comments", active = e.showComments) {
+    Setting(I.lucide_ic_message_square, "Show comments", active = e.showComments) {
         e.showComments = !e.showComments
     }
-    Option(I.lucide_ic_eye, "View only", active = e.readOnly) {
+    Setting(I.lucide_ic_eye, "View only", active = e.readOnly) {
         e.readOnly = !e.readOnly
         e.pick(if (e.readOnly) Tool.Hand else Tool.Select)
     }

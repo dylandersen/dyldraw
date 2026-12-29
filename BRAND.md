@@ -167,7 +167,10 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 - Give the board all the space it can use. Leave room for system bars, cutouts and the keyboard. The canvas follows the window, keeping the selection and any manually chosen center and zoom when it changes size. A drawing fitted to the window should still fit after a fold.
 - On a phone, put the tools near the drawing hand and open panels from the bottom. On a wide tablet, center the tools at the top when there's room. Open panels beside the canvas.
 - In book posture, put the tools on the left and the board on the right. In tabletop posture, put the board above the fold. Keep both clear of the hinge, even when it's a crease with no width.
-- The tools have 48 dp touch targets. Yellow shows the current tool. A pen can draw while a finger pans. Give commands a touch target as well as a keyboard shortcut.
+- Use Material 3 Expressive for Android. The floating toolbar has 48 dp touch targets. The current tool changes from round to a yellow rounded square. A pen can draw while a finger pans. Hold a tool or hover over it to see its name and shortcut.
+- Keep the Material type sizes and line heights. Use Cabinet Grotesk Black for the question and short panel titles, bold for selected labels and book weight for reading. Let Android scale the type. Keep the actions visible first, then fit the drawing and the four starters in the room that's left.
+- Use the navy desk for the drawing tools and lighter surface tones for the surrounding controls. Use connected buttons for related choices. Stack them into a list when the words won't fit. Mark the current board and selected ink with a check.
+- Use the Expressive motion scheme for controls. Use spatial springs for movement and shape, and effects springs for fading. Respect the system animation setting.
 - Use the same Cabinet Grotesk, mascot and two-device drawing as the site. The launcher uses the mascot on the navy desk. In a themed icon the horns, round glasses and smile carry the shape.
 - Let Android handle files, the share sheet, printing and choosing a Google account. Boards keep changes as you draw. Export makes a separate copy.
 - A circle on a line moves a point. A plus between points makes a bend when dragged. A picture crop shows the whole picture, dims the part outside the crop and keeps the original. In a split layout, put the crop controls on the tool side of the hinge.
@@ -233,7 +236,7 @@ The app (`desktop/`) is the same Dyldraw with the system around it. It should fe
 | Hover only for a mouse | `scripts/hoverOnlyWithMouse.js` |
 | Share dialog | `excalidraw-app/share/` |
 | Editor wording | `packages/excalidraw/locales/en.json` |
-| Android colors, type and controls | `android/app/src/main/kotlin/com/dyldraw/ui/Design.kt`, `Controls.kt` |
+| Android colors, type and controls | `android/app/src/main/kotlin/com/dyldraw/ui/Theme.kt`, `Design.kt`, `Controls.kt` |
 | Android window and hinge layout | `android/app/src/main/kotlin/com/dyldraw/ui/WorkspaceLayout.kt`, `DrawingWindow.kt` |
 | Android line and picture editing | `android/app/src/main/kotlin/com/dyldraw/ui/ConnectorTools.kt`, `ImageTools.kt` |
 | Android first screen and drawings | `android/app/src/main/kotlin/com/dyldraw/ui/Welcome.kt`, `excalidraw-app/tests/androidCatalog.test.ts` |

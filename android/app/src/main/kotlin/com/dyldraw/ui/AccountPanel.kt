@@ -49,7 +49,7 @@ fun AccountPanel(ws: Workspace) {
     } else if (user == null) {
         SignIn(ws)
     } else {
-        Text(user.name.ifBlank { user.email }, style = type.titleLarge)
+        Text(user.name.ifBlank { user.email }, style = type.headlineSmallEmphasized)
         if (user.name.isNotBlank()) Hint(user.email)
         Spacer(Modifier.height(10.dp))
         Option(ws.accountIcon, ws.syncStatus.label) { ws.sync?.retry() }
@@ -131,7 +131,7 @@ private fun SignIn(ws: Workspace) {
             label = { Text("Email") },
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
-            shape = control,
+            shape = card,
             singleLine = true,
             textStyle = type.bodyLarge,
         )
@@ -152,7 +152,7 @@ private fun SignIn(ws: Workspace) {
             keyboardOptions =
                 KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
             onKeyboardAction = { submit() },
-            shape = control,
+            shape = card,
             textStyle = type.bodyLarge,
         )
         auth.error?.let {

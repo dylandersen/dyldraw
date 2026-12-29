@@ -174,7 +174,9 @@ class BoardStore(root: File, val owner: String?) {
                             }
                     }
                     .toMap()
-            Board(meta, Scene(items, files, state), camera)
+            val fitZoomLimit =
+                header.float("fitZoomLimit").takeIf { it in Camera.MIN_ZOOM..Camera.MAX_ZOOM }
+            Board(meta, Scene(items, files, state), camera, fitZoomLimit)
         }
     }
 
@@ -192,6 +194,7 @@ class BoardStore(root: File, val owner: String?) {
                     "centerX" to camera.center.x,
                     "centerY" to camera.center.y,
                     "zoom" to camera.zoom,
+                    "fitZoomLimit" to board.fitZoomLimit,
                     "search" to entry.search,
                     "preview" to SceneCodec.elements(entry.preview),
                 )

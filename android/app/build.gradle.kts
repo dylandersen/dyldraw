@@ -120,6 +120,14 @@ android {
     packaging.resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1")
 }
 
+// JVM tests read these shared drawings directly from disk.
+tasks.withType<Test>().configureEach {
+    inputs.file("src/main/assets/catalog.json").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+        .dir("../../packages/excalidraw/tests/fixtures")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     val compose = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(compose)

@@ -15,10 +15,14 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.*
 import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.PathParser
 import androidx.core.graphics.withSave
@@ -28,94 +32,205 @@ import com.dyldraw.Workspace
 import com.dyldraw.editor.*
 import com.dyldraw.model.*
 
+private enum class WelcomePart {
+    Actions,
+    Question,
+    Hint,
+    Starters,
+    CompactStarters,
+    Art,
+}
+
 @Composable
-fun Welcome(workspace: Workspace, modifier: Modifier = Modifier) {
-    val editor = workspace.editor
-    val art = workspace.art
-    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val h = maxHeight.value / LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val wide = maxWidth >= 680.dp
-        val phone = maxWidth < 500.dp
-        val first = workspace.entries.size <= 1
-        val tall = h >= if (wide) 560 else 640
-        val showTemplates = h > if (wide) 420 else 480
-        if (h < 264) return@BoxWithConstraints
-        Column(
-            Modifier.widthIn(max = if (wide) 696.dp else 416.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(if (tall) 14.dp else 8.dp),
-        ) {
-            if (tall) {
-                if (first)
-                    TwoDevices(
-                        art,
-                        Modifier.widthIn(max = if (h > 740) 416.dp else 336.dp).fillMaxWidth(),
-                    )
-                else
-                    Image(
-                        painterResource(R.drawable.mascot),
-                        null,
-                        Modifier.height(if (phone) 92.dp else 116.dp),
-                    )
-            }
-            Text(
-                "What are we drawing?",
-                textAlign = TextAlign.Center,
-                style = if (phone) type.headlineMedium else type.headlineLarge,
-                color = colors.onBackground,
+internal fun Welcome(
+    workspace: Workspace,
+    canvasWidth: Float,
+    canvasHeight: Float,
+    separated: Boolean,
+) {
+    val area = drawingArea(canvasWidth, canvasHeight, separated, boardTitleHeight(), blank = true)
+    val modifier =
+        Modifier.fillMaxSize()
+            .padding(
+                start = area.left.dp,
+                end = (canvasWidth - area.right).dp,
+                top = area.top.dp,
+                bottom = (canvasHeight - area.bottom).dp,
             )
-            if (h >= 390) {
-                Text(
-                    "Draw with a finger or a pen. Pinch to zoom.",
-                    style = type.bodyLarge,
-                    color = colors.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
+    val art = workspace.art
+    val first = workspace.entries.size <= 1
+    val measurer = rememberTextMeasurer()
+    val styles =
+        listOf(
+            type.displayLargeEmphasized,
+            type.displayMediumEmphasized,
+            type.displaySmallEmphasized,
+            type.headlineLargeEmphasized,
+            type.headlineMediumEmphasized,
+            type.headlineSmallEmphasized,
+            type.titleLargeEmphasized,
+            type.titleMediumEmphasized,
+        )
+    val body = type.bodyLarge
+    val ink = colors.onBackground
+    val accent = colors.secondary
+    val muted = colors.onSurfaceVariant
+    // This surface also accepts strokes. Fit the optional illustration, hint and
+    // starters around the actual text and controls without adding a scroll gesture.
+    SubcomposeLayout(modifier) { constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val wide = w >= 680.dp.roundToPx() && fontScale <= 1.5f
+        val width = minOf(w, (if (wide) 848.dp else 448.dp).roundToPx())
+        val gap = (if (h >= 550.dp.roundToPx()) 16.dp else 12.dp).roundToPx()
+        val titleWidth = if (wide) width * 52 / 100 else width
+        val space = 32.dp.roundToPx()
+        val headline =
+            styles.firstOrNull {
+                measurer.measure("What are we", style = it, softWrap = false).size.width <=
+                    titleWidth
+            } ?: styles.last()
+        fun part(slot: WelcomePart, limit: Int = width, content: @Composable () -> Unit) =
+            subcompose(slot, content).single().measure(Constraints(maxWidth = limit))
+
+        val actions =
+            part(WelcomePart.Actions) { WelcomeActions(workspace) }.takeIf { it.height <= h }
+        var free = h - (actions?.let { it.height + gap } ?: 0)
+        val alignment = if (wide) TextAlign.Start else TextAlign.Center
+        val title =
+            part(WelcomePart.Question, titleWidth) {
+                    Text(
+                        buildAnnotatedString {
+                            append("What are we\n")
+                            withStyle(SpanStyle(color = accent)) { append("drawing?") }
+                        },
+                        modifier = Modifier.semantics { heading() },
+                        style = headline,
+                        textAlign = alignment,
+                        color = ink,
+                    )
+                }
+                .takeIf { it.height <= free }
+        free -= title?.height ?: 0
+        val captionGap = 8.dp.roundToPx()
+        val hint =
+            if (title == null) null
+            else
+                part(WelcomePart.Hint, titleWidth) {
+                        Text(
+                            "Draw with a finger or a pen. Pinch to zoom.",
+                            style = body,
+                            color = muted,
+                            textAlign = alignment,
+                        )
+                    }
+                    .takeIf { it.height + captionGap <= free }
+        free -= hint?.let { it.height + captionGap } ?: 0
+        val columns = if (wide) 4 else 2
+        fun grid(compact: Boolean): Placeable? {
+            val slot = if (compact) WelcomePart.CompactStarters else WelcomePart.Starters
+            return part(slot) { StarterGrid(workspace, columns, compact) }
+                .takeIf { it.height + gap <= free }
+        }
+        val starters =
+            if (
+                title != null &&
+                    width >= 288.dp.roundToPx() &&
+                    fontScale <= 1.3f &&
+                    free > 84.dp.roundToPx() * (4 / columns)
+            )
+                grid(false) ?: grid(true)
+            else null
+        free -= starters?.let { it.height + gap } ?: 0
+        val wordsHeight = (title?.height ?: 0) + (hint?.let { it.height + captionGap } ?: 0)
+        val artRoom = if (wide) wordsHeight + free else free - gap
+        val artWidth = if (wide) width - titleWidth - space else width
+        val picture =
+            if (title != null && artRoom >= 84.dp.roundToPx() && (wide || starters != null)) {
+                val height = minOf(artRoom.toDp(), if (first) 168.dp else 132.dp)
+                part(WelcomePart.Art, artWidth) { WelcomeArt(art, first, height) }
+            } else null
+        val sideBySide = wide && picture != null
+        val textWidth = maxOf(title?.width ?: 0, hint?.width ?: 0)
+        val heroHeight =
+            if (sideBySide) maxOf(wordsHeight, picture.height)
+            else wordsHeight + (picture?.let { it.height + gap } ?: 0)
+        // Each gap belongs to the pair it separates. Only rendered views consume space.
+        val total =
+            heroHeight +
+                (starters?.let { it.height + gap } ?: 0) +
+                (actions?.let { it.height + if (title != null) gap else 0 } ?: 0)
+        layout(w, h) {
+            val top = (h - total) / 2
+            val start = if (sideBySide) (w - textWidth - space - picture.width) / 2 else 0
+            if (picture != null) {
+                if (sideBySide)
+                    picture.placeRelative(start, top + (heroHeight - picture.height) / 2)
+                else picture.placeRelative((w - picture.width) / 2, top)
             }
-            if (showTemplates) {
-                Spacer(Modifier.height(if (tall) 4.dp else 0.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    for (row in art.catalog.starters.chunked(if (wide) 4 else 2)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            for (template in row) {
-                                TemplateButton(
-                                    art,
-                                    template,
-                                    Modifier.weight(1f),
-                                    compact = !tall,
-                                ) {
-                                    workspace.useTemplate(template)
-                                }
-                            }
-                        }
+            var y = top + (heroHeight - wordsHeight) / if (sideBySide) 2 else 1
+            for (line in listOfNotNull(title, hint)) {
+                val x = if (sideBySide) start + picture.width + space else (w - line.width) / 2
+                line.placeRelative(x, y)
+                y += line.height + captionGap
+            }
+            if (starters != null)
+                starters.placeRelative((w - starters.width) / 2, top + heroHeight + gap)
+            if (actions != null)
+                actions.placeRelative((w - actions.width) / 2, top + total - actions.height)
+        }
+    }
+}
+
+@Composable
+private fun StarterGrid(workspace: Workspace, columns: Int, compact: Boolean) {
+    val art = workspace.art
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (row in art.catalog.starters.chunked(columns)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (template in row) {
+                    TemplateButton(art, template, Modifier.weight(1f), compact) {
+                        workspace.useTemplate(template)
                     }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = { editor.panel = Panel.Templates }, shape = control) {
-                    Glyph(I.lucide_ic_layout_template, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(7.dp))
-                    Text("All templates", style = type.labelLarge)
-                }
-                val signIn =
-                    workspace.accounts.services != null && workspace.accounts.profile == null
-                TextButton(
-                    onClick = { editor.panel = if (signIn) Panel.Account else Panel.Boards },
-                    shape = control,
-                ) {
-                    Glyph(
-                        if (signIn) I.lucide_ic_circle_user_round else I.lucide_ic_layout_grid,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    Text(if (signIn) "Sign in" else "All boards", style = type.labelLarge)
-                }
-            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun WelcomeArt(art: Artwork, first: Boolean, height: Dp) {
+    if (first) {
+        TwoDevices(art, Modifier.widthIn(max = height * (392f / 168f)).fillMaxWidth())
+    } else {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier.size(height)
+                    .background(colors.secondaryContainer, MaterialShapes.Cookie12Sided.toShape())
+            )
+            Image(painterResource(R.drawable.mascot), null, Modifier.height(height * .92f))
+        }
+    }
+}
+
+@Composable
+private fun WelcomeActions(workspace: Workspace) {
+    val signIn = workspace.accounts.services != null && workspace.accounts.profile == null
+    val editor = workspace.editor
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Action("All templates", icon = I.lucide_ic_layout_template, primary = !signIn) {
+            editor.panel = Panel.Templates
+        }
+        Action(
+            if (signIn) "Sign in" else "All boards",
+            icon = if (signIn) I.lucide_ic_circle_user_round else I.lucide_ic_layout_grid,
+            primary = signIn,
+        ) {
+            editor.panel = if (signIn) Panel.Account else Panel.Boards
         }
     }
 }
@@ -129,22 +244,28 @@ fun TemplateButton(
     click: () -> Unit,
 ) {
     val items = remember(art, template) { template.build(art.measure, preview = true) }
-    Column(
-        modifier
-            .background(colors.surface, card)
-            .border(1.dp, colors.outlineVariant, card)
-            .press(shape = card, click = click)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+    val color = colors.templateSurface(template.id)
+    Button(
+        onClick = click,
+        modifier = modifier.heightIn(min = if (compact) 84.dp else 112.dp),
+        shapes = ButtonDefaults.shapes(shape = island, pressedShape = control),
+        colors =
+            ButtonDefaults.buttonColors(containerColor = color, contentColor = colors.onSurface),
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
     ) {
-        MiniDrawing(art, items, Modifier.fillMaxWidth().height(if (compact) 44.dp else 72.dp))
-        Text(
-            template.name,
-            style = type.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp),
+        ) {
+            MiniDrawing(art, items, Modifier.fillMaxWidth().height(if (compact) 40.dp else 64.dp))
+            Text(
+                template.name,
+                style = if (compact) type.labelLargeEmphasized else type.titleMediumEmphasized,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

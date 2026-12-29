@@ -50,6 +50,19 @@ class DocumentTest {
     }
 
     @Test
+    fun fittingTheBoardIsLocalAndIndependentOfTheDrawing() {
+        val store = BoardStore(root.root, null)
+        val fitted = board.copy(fitZoomLimit = 1.5f)
+        store.write(fitted)
+        val restored = store.read(board.meta.id)
+        assertEquals(1.5f, restored.fitZoomLimit)
+        assertEquals(board.camera, restored.camera)
+        assertEquals(SceneCodec.encode(board), SceneCodec.encode(fitted))
+        store.write(board)
+        assertNull(store.read(board.meta.id).fitZoomLimit)
+    }
+
+    @Test
     fun storeSurvivesReopenRestoresSnapshotsAndSeparatesAccounts() {
         val store = BoardStore(root.root, null)
         store.write(board)

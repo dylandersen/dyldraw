@@ -3,6 +3,7 @@ package com.dyldraw.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -11,99 +12,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.composables.icons.lucide.R.drawable as I
-import com.dyldraw.editor.Artwork
 import com.dyldraw.editor.Tool
-
-private val light =
-    lightColorScheme(
-        primary = Color(0xff223d59),
-        onPrimary = Color.White,
-        secondary = Color(0xff1f6f9d),
-        tertiary = Color(0xff2784b8),
-        primaryContainer = Color(0xffffcb3d),
-        onPrimaryContainer = Color(0xff1f2d3d),
-        background = Color.White,
-        onBackground = Color(0xff182433),
-        surface = Color.White,
-        onSurface = Color(0xff182433),
-        onSurfaceVariant = Color(0xff4c586a),
-        surfaceContainer = Color(0xffedf3f8),
-        surfaceContainerHigh = Color(0xffe3ebf4),
-        outline = Color(0xff8290a4),
-        outlineVariant = Color(0xffd5e0eb),
-        error = Color(0xffc93a35),
-    )
-private val night =
-    darkColorScheme(
-        primary = Color(0xff8fb2d9),
-        onPrimary = Color(0xff121b26),
-        secondary = Color(0xff6cc3ec),
-        tertiary = Color(0xff6cc3ec),
-        primaryContainer = Color(0xffffc52e),
-        onPrimaryContainer = Color(0xff1a2230),
-        background = Color(0xff121212),
-        onBackground = Color(0xffe6eef7),
-        surface = Color(0xff121b26),
-        onSurface = Color(0xffe6eef7),
-        onSurfaceVariant = Color(0xffd5dde7),
-        surfaceContainer = Color(0xff1b2633),
-        surfaceContainerHigh = Color(0xff223143),
-        outline = Color(0xff677588),
-        outlineVariant = Color(0xff263545),
-        error = Color(0xffffa8a5),
-    )
-
-val colors: ColorScheme
-    @Composable get() = MaterialTheme.colorScheme
-val type: Typography
-    @Composable get() = MaterialTheme.typography
-val LocalDark = staticCompositionLocalOf { false }
-val control = RoundedCornerShape(8.dp)
-val island = RoundedCornerShape(14.dp)
-val card = RoundedCornerShape(10.dp)
-val dialogShape = RoundedCornerShape(16.dp)
-
-@Composable
-fun DyldrawTheme(art: Artwork, dark: Boolean, content: @Composable () -> Unit) {
-    val text =
-        remember(art) {
-            fun style(weight: Int, size: Int, height: Int, tracking: Float = 0f) =
-                TextStyle(
-                    fontFamily = FontFamily(art.face(weight)),
-                    fontSize = size.sp,
-                    lineHeight = height.sp,
-                    letterSpacing = tracking.em,
-                )
-            Typography(
-                headlineLarge = style(700, 40, 44, -.015f),
-                headlineMedium = style(700, 32, 36, -.015f),
-                headlineSmall = style(700, 28, 33, -.01f),
-                titleLarge = style(700, 22, 27, -.005f),
-                titleMedium = style(700, 17, 22),
-                titleSmall = style(600, 16, 21),
-                labelLarge = style(600, 15, 20),
-                labelMedium = style(600, 14, 18),
-                labelSmall = style(600, 12, 17),
-                bodyLarge = style(400, 16, 23),
-                bodyMedium = style(400, 15, 21),
-                bodySmall = style(400, 13, 18),
-            )
-        }
-    CompositionLocalProvider(LocalDark provides dark) {
-        MaterialTheme(
-            colorScheme = if (dark) night else light,
-            typography = text,
-            content = content,
-        )
-    }
-}
 
 @Composable
 fun Glyph(
@@ -112,7 +30,7 @@ fun Glyph(
     description: String? = null,
     tint: Color = LocalContentColor.current,
 ) {
-    Icon(painterResource(id), description, modifier.size(21.dp), tint = tint)
+    Icon(painterResource(id), description, modifier.size(24.dp), tint = tint)
 }
 
 fun Modifier.press(
@@ -124,13 +42,39 @@ fun Modifier.press(
 ) = composed {
     var focus by remember { mutableStateOf(false) }
     clip(shape)
-        .then(if (focus) Modifier.border(2.dp, colors.tertiary, shape) else Modifier)
+        .then(if (focus) Modifier.border(2.dp, colors.secondary, shape) else Modifier)
         .onFocusChanged { focus = it.isFocused }
         .semantics {
             if (label != null) contentDescription = label
             if (active != null) selected = active
         }
         .clickable(enabled = enabled, role = Role.Button, onClick = click)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun BoardName(name: String, style: TextStyle, lines: Int = 1) {
+    var clipped by remember(name) { mutableStateOf(false) }
+    val label: @Composable () -> Unit = {
+        Text(
+            name,
+            style = style,
+            maxLines = lines,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { clipped = it.hasVisualOverflow },
+        )
+    }
+    if (clipped) {
+        TooltipBox(
+            positionProvider =
+                TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+            state = rememberTooltipState(),
+            tooltip = {
+                PlainTooltip(maxWidth = 320.dp) { Text(name, style = type.labelLargeEmphasized) }
+            },
+            content = label,
+        )
+    } else label()
 }
 
 @Composable
@@ -141,27 +85,50 @@ fun KeyButton(
     active: Boolean? = null,
     enabled: Boolean = true,
     danger: Boolean = false,
+    container: Color = Color.Transparent,
+    ink: Color = if (danger) colors.error else LocalContentColor.current,
+    tool: Boolean = false,
     click: () -> Unit,
 ) {
-    val bg = if (active == true) colors.primaryContainer else Color.Transparent
-    val ink =
-        when {
-            !enabled -> colors.onSurface.copy(alpha = .32f)
-            active == true -> colors.onPrimaryContainer
-            danger -> colors.error
-            else -> colors.onSurface
+    val target =
+        modifier.size(48.dp).semantics {
+            contentDescription = name
+            if (tool) role = Role.RadioButton
+            if (active != null) selected = active
         }
-    Box(
-        modifier.size(48.dp).press(name, active, enabled, click = click),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(40.dp)
-                .background(bg, control)
-                .then(if (active == true) Modifier.border(1.5.dp, ink, control) else Modifier),
-            contentAlignment = Alignment.Center,
+    if (active == null) {
+        IconButton(
+            onClick = click,
+            shapes = IconButtonDefaults.shapes(),
+            modifier = target,
+            enabled = enabled,
+            colors =
+                IconButtonDefaults.iconButtonColors(
+                    containerColor = container,
+                    contentColor = ink,
+                    disabledContentColor = ink.copy(alpha = .38f),
+                ),
         ) {
-            Glyph(icon, tint = ink)
+            Glyph(icon)
+        }
+    } else {
+        FilledIconToggleButton(
+            checked = active,
+            onCheckedChange = { click() },
+            shapes = IconButtonDefaults.toggleableShapes(),
+            modifier = target,
+            enabled = enabled,
+            colors =
+                IconButtonDefaults.filledIconToggleButtonColors(
+                    containerColor = container,
+                    contentColor = ink,
+                    checkedContainerColor =
+                        if (tool) colors.primaryContainer else colors.secondaryContainer,
+                    checkedContentColor =
+                        if (tool) colors.onPrimaryContainer else colors.onSecondaryContainer,
+                ),
+        ) {
+            Glyph(icon)
         }
     }
 }
@@ -174,9 +141,9 @@ fun Island(
 ) {
     Surface(
         modifier,
-        shape = island,
-        color = if (soft) colors.surfaceContainerHigh else colors.surface,
-        border = if (soft) null else BorderStroke(1.dp, colors.outlineVariant),
+        shape = CircleShape,
+        color = if (soft) colors.surfaceContainer else colors.surfaceContainerHigh,
+        contentColor = colors.onSurface,
         shadowElevation = if (soft) 0.dp else 2.dp,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, content = content)
@@ -193,32 +160,47 @@ fun Action(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    val ink =
-        when {
-            danger -> colors.error
-            primary -> colors.onPrimary
-            else -> colors.onSurface
-        }
     Button(
-        onClick,
-        modifier.heightIn(min = 46.dp),
+        onClick = onClick,
+        shapes = ButtonDefaults.shapes(),
+        modifier = modifier.heightIn(min = 48.dp),
         enabled = enabled,
-        shape = control,
         colors =
             ButtonDefaults.buttonColors(
-                containerColor = if (primary) colors.primary else colors.surface,
-                contentColor = ink,
+                containerColor =
+                    when {
+                        danger -> colors.errorContainer
+                        primary -> colors.primary
+                        else -> colors.secondaryContainer
+                    },
+                contentColor =
+                    when {
+                        danger -> colors.onErrorContainer
+                        primary -> colors.onPrimary
+                        else -> colors.onSecondaryContainer
+                    },
             ),
-        border =
-            if (primary) null
-            else BorderStroke(1.dp, if (danger) colors.error else colors.outlineVariant),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
         if (icon != null) {
-            Glyph(icon, modifier = Modifier.size(18.dp))
+            Glyph(icon, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
         }
-        Text(text, style = type.labelLarge)
+        Text(text, style = type.labelLargeEmphasized, textAlign = TextAlign.Center)
+    }
+}
+
+@Composable
+fun ActionPair(content: @Composable FlowRowScope.() -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            maxItemsInEachRow =
+                if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.2f) 1 else 2,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
     }
 }
 
@@ -235,34 +217,69 @@ fun Option(
 ) {
     val ink =
         when {
-            !enabled -> colors.onSurfaceVariant.copy(alpha = .46f)
             danger -> colors.error
+            active == true -> colors.onSecondaryContainer
             else -> colors.onSurface
         }
-    Row(
-        modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .then(
-                if (active == true) Modifier.background(colors.surfaceContainer, control)
-                else Modifier
-            )
-            .press(active = active, enabled = enabled, click = click)
-            .padding(horizontal = 12.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ListItem(
+        onClick = click,
+        modifier =
+            modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+                if (active != null) selected = active
+            },
+        enabled = enabled,
+        leadingContent = { Glyph(icon) },
+        supportingContent =
+            hint?.let { { Text(it, maxLines = 2, overflow = TextOverflow.Ellipsis) } },
+        trailingContent =
+            if (active == true) {
+                { Glyph(I.lucide_ic_check) }
+            } else null,
+        colors =
+            ListItemDefaults.colors(
+                containerColor =
+                    if (active == true) colors.secondaryContainer else Color.Transparent,
+                contentColor = ink,
+                leadingContentColor =
+                    if (danger || active == true) ink else colors.onSurfaceVariant,
+            ),
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
     ) {
-        Glyph(icon, tint = ink)
-        Text(name, Modifier.weight(1f), style = type.titleSmall, color = ink)
-        if (hint != null)
-            Text(
-                hint,
-                style = type.bodySmall,
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        Text(name, style = if (active == true) type.titleMediumEmphasized else type.titleMedium)
+    }
+}
+
+@Composable
+fun Setting(
+    @DrawableRes icon: Int,
+    name: String,
+    active: Boolean,
+    toggle: () -> Unit,
+) {
+    ListItem(
+        checked = active,
+        onCheckedChange = { toggle() },
+        leadingContent = { Glyph(icon) },
+        trailingContent = {
+            Switch(
+                checked = active,
+                onCheckedChange = null,
+                thumbContent =
+                    if (active) {
+                        { Glyph(I.lucide_ic_check, Modifier.size(SwitchDefaults.IconSize)) }
+                    } else null,
             )
-        if (active == true) Glyph(I.lucide_ic_check, tint = colors.primary)
+        },
+        colors =
+            ListItemDefaults.colors(
+                containerColor = Color.Transparent,
+                selectedContainerColor = Color.Transparent,
+                selectedContentColor = colors.onSurface,
+                selectedLeadingContentColor = colors.secondary,
+            ),
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+    ) {
+        Text(name, style = type.titleMedium)
     }
 }
 
@@ -275,8 +292,8 @@ fun Hint(text: String, modifier: Modifier = Modifier) {
 fun Section(text: String, modifier: Modifier = Modifier) {
     Text(
         text,
-        modifier.padding(top = 12.dp, bottom = 6.dp).semantics { heading() },
-        style = type.titleMedium,
+        modifier.padding(top = 20.dp, bottom = 8.dp).semantics { heading() },
+        style = type.titleLargeEmphasized,
         color = colors.onSurface,
     )
 }
@@ -293,13 +310,87 @@ fun Field(
         value,
         change,
         modifier.fillMaxWidth(),
-        placeholder = { Text(hint) },
+        label = { Text(hint) },
         singleLine = lines == 1,
         minLines = lines,
         maxLines = if (lines == 1) 1 else 10,
-        shape = control,
+        shape = card,
         textStyle = type.bodyLarge,
     )
+}
+
+@Composable
+fun SearchField(
+    value: String,
+    change: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+) {
+    var focused by remember { mutableStateOf(false) }
+    TextField(
+        value,
+        change,
+        modifier
+            .fillMaxWidth()
+            .semantics { contentDescription = hint }
+            .onFocusChanged { focused = it.isFocused }
+            .then(if (focused) Modifier.border(2.dp, colors.secondary, CircleShape) else Modifier),
+        placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        singleLine = true,
+        leadingIcon = { Glyph(I.lucide_ic_search) },
+        trailingIcon =
+            if (value.isNotEmpty()) {
+                { KeyButton(I.lucide_ic_x, "Clear search") { change("") } }
+            } else null,
+        shape = CircleShape,
+        colors =
+            TextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceContainerHighest,
+                unfocusedContainerColor = colors.surfaceContainerHigh,
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
+    )
+}
+
+@Composable
+fun ConnectedChoice(
+    name: String,
+    index: Int,
+    count: Int,
+    checked: Boolean,
+    modifier: Modifier = Modifier,
+    choose: () -> Unit,
+) {
+    ToggleButton(
+        checked = checked,
+        onCheckedChange = { choose() },
+        modifier =
+            modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).semantics {
+                selected = checked
+                role = Role.RadioButton
+            },
+        shapes =
+            when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            },
+        colors =
+            ToggleButtonDefaults.colors(
+                containerColor = colors.surfaceContainerHigh,
+                contentColor = colors.onSurfaceVariant,
+                checkedContainerColor = colors.primary,
+                checkedContentColor = colors.onPrimary,
+            ),
+        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+    ) {
+        Text(
+            name,
+            style = if (checked) type.labelLargeEmphasized else type.labelLarge,
+            textAlign = TextAlign.Center,
+        )
+    }
 }
 
 @Composable
@@ -309,27 +400,53 @@ fun Choices(
     modifier: Modifier = Modifier,
     choose: (Int) -> Unit,
 ) {
-    Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        values.forEachIndexed { i, name ->
-            val selected = i == chosen
-            Box(
-                Modifier.weight(1f)
-                    .heightIn(min = 46.dp)
-                    .background(if (selected) colors.primaryContainer else colors.surface, control)
-                    .border(
-                        if (selected) 1.5.dp else 1.dp,
-                        if (selected) colors.onPrimaryContainer else colors.outlineVariant,
-                        control,
-                    )
-                    .press(active = selected) { choose(i) }
-                    .padding(6.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    name,
-                    style = type.labelMedium,
-                    color = if (selected) colors.onPrimaryContainer else colors.onSurface,
-                )
+    val measurer = rememberTextMeasurer()
+    val label = type.labelLargeEmphasized
+    val widest =
+        remember(measurer, values, label) {
+            values.maxOf { measurer.measure(it, style = label, softWrap = false).size.width }
+        }
+    val gap = ButtonGroupDefaults.ConnectedSpaceBetween
+    val minWidth =
+        with(LocalDensity.current) { (widest.toDp() + 16.dp).coerceAtLeast(48.dp) } * values.size +
+            gap * (values.size - 1)
+    BoxWithConstraints(modifier.fillMaxWidth().selectableGroup()) {
+        // Keep words and tap targets intact on a folded screen or with large text.
+        if (maxWidth < minWidth) {
+            Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+                values.forEachIndexed { i, name ->
+                    val checked = i == chosen
+                    SegmentedListItem(
+                        selected = checked,
+                        onClick = { choose(i) },
+                        shapes = ListItemDefaults.segmentedShapes(i, values.size),
+                        modifier =
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics {
+                                selected = checked
+                            },
+                        colors =
+                            ListItemDefaults.segmentedColors(
+                                containerColor = colors.surfaceContainer,
+                                contentColor = colors.onSurface,
+                                selectedContainerColor = colors.secondaryContainer,
+                                selectedContentColor = colors.onSecondaryContainer,
+                            ),
+                        trailingContent =
+                            if (checked) {
+                                { Glyph(I.lucide_ic_check) }
+                            } else null,
+                    ) {
+                        Text(name, style = if (checked) label else type.labelLarge)
+                    }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                values.forEachIndexed { i, name ->
+                    ConnectedChoice(name, i, values.size, i == chosen, Modifier.weight(1f)) {
+                        choose(i)
+                    }
+                }
             }
         }
     }

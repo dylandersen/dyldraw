@@ -6,8 +6,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.*
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.composables.icons.lucide.R.drawable as I
 import com.dyldraw.R
@@ -18,39 +20,76 @@ import com.dyldraw.storage.*
 import java.text.DateFormat
 import java.util.Date
 
+private data class MenuEntry(
+    val icon: Int,
+    val name: String,
+    val hint: String? = null,
+    val danger: Boolean = false,
+    val click: () -> Unit,
+)
+
+@Composable
+private fun MenuGroup(vararg entries: MenuEntry) {
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        entries.forEachIndexed { i, entry ->
+            SegmentedListItem(
+                onClick = entry.click,
+                shapes = ListItemDefaults.segmentedShapes(i, entries.size),
+                leadingContent = { Glyph(entry.icon) },
+                supportingContent = entry.hint?.let { { Text(it) } },
+                colors =
+                    ListItemDefaults.segmentedColors(
+                        containerColor = colors.surface,
+                        contentColor = if (entry.danger) colors.error else colors.onSurface,
+                        leadingContentColor = if (entry.danger) colors.error else colors.secondary,
+                    ),
+            ) {
+                Text(entry.name, style = type.titleMediumEmphasized)
+            }
+        }
+    }
+}
+
 @Composable
 fun MainMenu(ws: Workspace, docs: Documents) {
     val e = ws.editor
     val board = e.board.meta
-    Option(ws.accountIcon, ws.accountLabel) { e.panel = Panel.Account }
-    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Option(I.lucide_ic_search, "Find anything", hint = "Ctrl + /") { e.panel = Panel.Commands }
-    Option(I.lucide_ic_plus, "New board") { ws.create() }
-    Option(I.lucide_ic_layout_grid, "All boards") { e.panel = Panel.Boards }
-    Option(I.lucide_ic_layout_template, "All templates") { e.panel = Panel.Templates }
-    Option(I.lucide_ic_folder_open, "Open a file", click = docs::openFile)
-    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Option(I.lucide_ic_pencil, "Rename board", click = ws::rename)
-    Option(I.lucide_ic_copy, "Duplicate board", click = ws::duplicate)
-    Option(
-        if (board.pinned) I.lucide_ic_pin_off else I.lucide_ic_pin,
-        if (board.pinned) "Unpin board" else "Pin board",
-    ) {
-        e.setMeta(board.copy(pinned = !board.pinned))
-        e.panel = null
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        MenuGroup(MenuEntry(ws.accountIcon, ws.accountLabel) { e.panel = Panel.Account })
+        MenuGroup(
+            MenuEntry(I.lucide_ic_search, "Find anything", hint = "Ctrl + /") {
+                e.panel = Panel.Commands
+            },
+            MenuEntry(I.lucide_ic_plus, "New board") { ws.create() },
+            MenuEntry(I.lucide_ic_layout_grid, "All boards") { e.panel = Panel.Boards },
+            MenuEntry(I.lucide_ic_layout_template, "All templates") { e.panel = Panel.Templates },
+            MenuEntry(I.lucide_ic_folder_open, "Open a file", click = docs::openFile),
+        )
+        MenuGroup(
+            MenuEntry(I.lucide_ic_pencil, "Rename board", click = ws::rename),
+            MenuEntry(I.lucide_ic_copy, "Duplicate board", click = ws::duplicate),
+            MenuEntry(
+                if (board.pinned) I.lucide_ic_pin_off else I.lucide_ic_pin,
+                if (board.pinned) "Unpin board" else "Pin board",
+            ) {
+                e.setMeta(board.copy(pinned = !board.pinned))
+                e.panel = null
+            },
+            MenuEntry(I.lucide_ic_history, "Version history") { ws.showHistory() },
+            MenuEntry(I.lucide_ic_share_2, "Share and export") { e.panel = Panel.Share },
+            MenuEntry(I.lucide_ic_trash_2, "Move to trash", danger = true) { ws.trash() },
+        )
+        MenuGroup(
+            MenuEntry(I.lucide_ic_settings_2, "Canvas and theme") { e.panel = Panel.Settings },
+            MenuEntry(I.lucide_ic_replace, "Find and replace") { e.panel = Panel.Find },
+            MenuEntry(I.lucide_ic_layers, "Arrange") { e.panel = Panel.Arrange },
+            MenuEntry(I.lucide_ic_presentation, "Slides") { e.panel = Panel.Slides },
+            MenuEntry(I.lucide_ic_messages_square, "Comments") { e.panel = Panel.Comments },
+            MenuEntry(I.lucide_ic_timer, "Timer and vote") { e.panel = Panel.Workshop },
+            MenuEntry(I.lucide_ic_library, "Library") { e.panel = Panel.Library },
+            MenuEntry(I.lucide_ic_keyboard, "Keyboard shortcuts") { e.panel = Panel.Help },
+        )
     }
-    Option(I.lucide_ic_history, "Version history") { ws.showHistory() }
-    Option(I.lucide_ic_share_2, "Share and export") { e.panel = Panel.Share }
-    Option(I.lucide_ic_trash_2, "Move to trash", danger = true) { ws.trash() }
-    HorizontalDivider(Modifier.padding(vertical = 8.dp))
-    Option(I.lucide_ic_settings_2, "Canvas and theme") { e.panel = Panel.Settings }
-    Option(I.lucide_ic_replace, "Find and replace") { e.panel = Panel.Find }
-    Option(I.lucide_ic_layers, "Arrange") { e.panel = Panel.Arrange }
-    Option(I.lucide_ic_presentation, "Slides") { e.panel = Panel.Slides }
-    Option(I.lucide_ic_messages_square, "Comments") { e.panel = Panel.Comments }
-    Option(I.lucide_ic_timer, "Timer and vote") { e.panel = Panel.Workshop }
-    Option(I.lucide_ic_library, "Library") { e.panel = Panel.Library }
-    Option(I.lucide_ic_keyboard, "Keyboard shortcuts") { e.panel = Panel.Help }
 }
 
 @Composable
@@ -61,7 +100,12 @@ fun EmptyState(image: Int, title: String, hint: String) {
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Image(painterResource(image), null, Modifier.height(132.dp))
-        Text(title, style = type.titleLarge)
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            style = type.headlineSmallEmphasized,
+            textAlign = TextAlign.Center,
+        )
         Hint(hint)
     }
 }
@@ -75,7 +119,7 @@ fun BoardsPanel(ws: Workspace, panel: Panel, docs: Documents) {
         e.panel = choices[it]
     }
     Spacer(Modifier.height(12.dp))
-    Field(
+    SearchField(
         query,
         { query = it },
         if (panel == Panel.Templates) "Search templates" else "Search names and text",
@@ -91,20 +135,27 @@ fun BoardsPanel(ws: Workspace, panel: Panel, docs: Documents) {
             }
         if (list.isEmpty())
             EmptyState(R.drawable.mascot_search, "No templates found", "Try a different word.")
-        list.chunked(2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (item in row) TemplateButton(ws.art, item, Modifier.weight(1f)) {
-                    ws.useTemplate(item)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val columns = if (maxWidth < 300.dp || LocalDensity.current.fontScale > 1.3f) 1 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                list.chunked(columns).forEach { row ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        for (item in row) TemplateButton(ws.art, item, Modifier.weight(1f)) {
+                            ws.useTemplate(item)
+                        }
+                        if (row.size < columns) Spacer(Modifier.weight(1f))
+                    }
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
-            Spacer(Modifier.height(10.dp))
         }
         return
     }
     val trash = panel == Panel.Trash
     if (!trash) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ActionPair {
             Action("New board", Modifier.weight(1f), I.lucide_ic_plus, primary = true) {
                 ws.create()
             }
@@ -141,52 +192,98 @@ fun BoardsPanel(ws: Workspace, panel: Panel, docs: Documents) {
             )
         else EmptyState(R.drawable.mascot_search, "No boards found", "Try a different word.")
     }
-    for (entry in list) {
-        val m = entry.meta
-        val active = m.id == e.board.meta.id
-        Row(
-            Modifier.fillMaxWidth()
-                .padding(bottom = 10.dp)
-                .border(
-                    if (active) 2.dp else 1.dp,
-                    if (active) colors.primaryContainer else colors.outlineVariant,
-                    card,
-                )
-                .then(
-                    if (trash) Modifier
-                    else Modifier.press(active = active, shape = card) { ws.open(m.id) }
-                )
-                .padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (!trash)
-                MiniDrawing(
-                    ws.art,
-                    entry.preview,
-                    Modifier.size(80.dp, 58.dp)
-                        .background(colors.background, control)
-                        .padding(4.dp),
-                )
-            Column(Modifier.weight(1f)) {
-                Text(
-                    m.name,
-                    style = type.titleSmall,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap)) {
+        list.forEachIndexed { i, entry ->
+            val m = entry.meta
+            val active = m.id == e.board.meta.id
+            val shapes = ListItemDefaults.segmentedShapes(i, list.size)
+            val name: @Composable () -> Unit = {
+                BoardName(m.name, style = type.titleMediumEmphasized, lines = 2)
+            }
+            val details: @Composable () -> Unit = {
                 Text(
                     if (active) "Current board" else date(m.trashedAt ?: m.updatedAt),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    style = type.bodySmall,
-                    color = colors.onSurfaceVariant,
+                    style = type.bodyMedium,
                 )
             }
-            if (m.pinned && !trash) Glyph(I.lucide_ic_pin, Modifier.size(16.dp), "Pinned")
             if (trash) {
-                KeyButton(I.lucide_ic_undo_2, "Restore ${m.name}") { ws.restore(m.id) }
-                KeyButton(I.lucide_ic_trash_2, "Delete ${m.name}", danger = true) { ws.delete(m) }
+                SegmentedListItem(
+                    shapes = shapes,
+                    colors = ListItemDefaults.segmentedColors(containerColor = colors.surface),
+                    supportingContent = details,
+                    trailingContent = {
+                        Row {
+                            KeyButton(I.lucide_ic_undo_2, "Restore ${m.name}") { ws.restore(m.id) }
+                            KeyButton(I.lucide_ic_trash_2, "Delete ${m.name}", danger = true) {
+                                ws.delete(m)
+                            }
+                        }
+                    },
+                    content = name,
+                )
+            } else {
+                SegmentedListItem(
+                    selected = active,
+                    onClick = { ws.open(m.id) },
+                    shapes = shapes,
+                    colors =
+                        ListItemDefaults.segmentedColors(
+                            containerColor = colors.surface,
+                            selectedContainerColor = colors.secondaryContainer,
+                            selectedContentColor = colors.onSecondaryContainer,
+                            selectedSupportingContentColor = colors.onSecondaryContainer,
+                        ),
+                    contentPadding = PaddingValues(12.dp),
+                    leadingContent = {
+                        Box(
+                            Modifier.size(76.dp, 60.dp).background(colors.background, control),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (entry.preview.isEmpty())
+                                Glyph(I.lucide_ic_file, tint = colors.outline)
+                            else
+                                MiniDrawing(
+                                    ws.art,
+                                    entry.preview,
+                                    Modifier.fillMaxSize().padding(6.dp),
+                                )
+                        }
+                    },
+                    supportingContent = details,
+                    trailingContent =
+                        if (m.pinned || active) {
+                            {
+                                Column(
+                                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                ) {
+                                    if (active)
+                                        Box(
+                                            Modifier.size(32.dp)
+                                                .background(
+                                                    colors.primaryContainer,
+                                                    androidx.compose.foundation.shape.CircleShape,
+                                                ),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Glyph(
+                                                I.lucide_ic_check,
+                                                Modifier.size(20.dp),
+                                                tint = colors.onPrimaryContainer,
+                                            )
+                                        }
+                                    if (m.pinned)
+                                        Glyph(
+                                            I.lucide_ic_pin,
+                                            Modifier.size(18.dp),
+                                            "Pinned",
+                                            tint = colors.onSurface,
+                                        )
+                                }
+                            }
+                        } else null,
+                    content = name,
+                )
             }
         }
     }
@@ -227,7 +324,7 @@ fun HistoryPanel(ws: Workspace) {
                 }
                 .padding(vertical = 12.dp, horizontal = 8.dp)
         ) {
-            Text(revision.label ?: date(revision.at), style = type.titleSmall)
+            Text(revision.label ?: date(revision.at), style = type.titleMediumEmphasized)
             if (revision.label != null) Hint(date(revision.at))
             Hint("${revision.device} · ${revision.count} elements")
         }
@@ -240,7 +337,7 @@ fun SlidePanel(e: Editor) {
     val list = e.scene.slides
     Hint("Each frame is a slide. Select part of your drawing to frame it.")
     Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ActionPair {
         Action("Add slide", Modifier.weight(1f), I.lucide_ic_frame, onClick = e::addSlide)
         Action(
             "Present",
@@ -256,7 +353,7 @@ fun SlidePanel(e: Editor) {
         Row(
             Modifier.fillMaxWidth()
                 .padding(top = 12.dp)
-                .border(1.dp, colors.outlineVariant, card)
+                .background(colors.surface, card)
                 .press {
                     e.select(setOf(frame.id))
                     e.fit(frame.rect)
@@ -266,7 +363,10 @@ fun SlidePanel(e: Editor) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("${i+1}   ${frame.text.ifBlank { "Frame" }}", style = type.titleSmall)
+                Text(
+                    "${i+1}   ${frame.text.ifBlank { "Frame" }}",
+                    style = type.titleMediumEmphasized,
+                )
                 val items =
                     e.scene.visible.filter {
                         it == frame || it.frame == frame.id || it.bounds in frame.rect
@@ -308,7 +408,7 @@ fun LibraryPanel(ws: Workspace, docs: Documents) {
                 entry.value,
                 Modifier.weight(1f)
                     .height(108.dp)
-                    .border(1.dp, colors.outlineVariant, card)
+                    .background(colors.surface, card)
                     .press("Insert library item ${i+1}") { e.insert(copyItems(entry.value)) }
                     .padding(10.dp),
             )
@@ -357,14 +457,14 @@ fun SharePanel(ws: Workspace, docs: Documents) {
         format = choices[it]
     }
     if (e.selection.isNotEmpty())
-        Option(I.lucide_ic_square_dashed_mouse_pointer, "Selection only", active = selected) {
+        Setting(I.lucide_ic_square_dashed_mouse_pointer, "Selection only", active = selected) {
             selected = !selected
         }
     if (format == Format.Png || format == Format.Svg) {
-        Option(I.lucide_ic_file_pen, "Include editable drawing", active = editable) {
+        Setting(I.lucide_ic_file_pen, "Include editable drawing", active = editable) {
             editable = !editable
         }
-        Option(I.lucide_ic_blend, "Transparent background", active = transparent) {
+        Setting(I.lucide_ic_blend, "Transparent background", active = transparent) {
             transparent = !transparent
         }
     }
@@ -395,7 +495,7 @@ fun SharePanel(ws: Workspace, docs: Documents) {
         }
     )
     Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    ActionPair {
         Action("Export", Modifier.weight(1f), I.lucide_ic_download) { docs.export(export()) }
         Action("Share", Modifier.weight(1f), I.lucide_ic_share_2, primary = true) {
             docs.send(export())

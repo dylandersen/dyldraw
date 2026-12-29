@@ -48,3 +48,33 @@ fun workspaceLayout(width: Float, height: Float, hinge: Hinge?, panel: Boolean):
         if (side == 0f) null else Box(width - side, 0f, width, height),
     )
 }
+
+internal fun toolsAtTop(width: Float, height: Float, separated: Boolean) =
+    width >= 1160 && height >= 480 && !separated
+
+/** Keep a fitted scene inside the controls. Strokes and manual pans still use the full canvas. */
+internal fun drawingArea(
+    width: Float,
+    height: Float,
+    separated: Boolean,
+    headerHeight: Float = 48f,
+    blank: Boolean = false,
+): Box {
+    val topTools = toolsAtTop(width, height, separated)
+    val top = maxOf(if (topTools) 96f else 80f, headerHeight + 32f)
+    val bottom =
+        when {
+            separated -> if (blank || height < 245) 16f else 80f
+            topTools -> 80f
+            height < 385 -> 88f
+            else -> 156f
+        }
+    val edge = if (blank) 20f else 30f
+    val end = if (!separated && height < 385) 72f else edge
+    return Box(
+        minOf(edge, width * .15f),
+        minOf(top, height * .4f),
+        width - minOf(end, width * .25f),
+        height - minOf(bottom, height * .45f),
+    )
+}

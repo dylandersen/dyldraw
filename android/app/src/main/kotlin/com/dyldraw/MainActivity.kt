@@ -53,7 +53,7 @@ class MainActivity : ComponentActivity() {
                     pendingIntent = null
                 }
             }
-            DyldrawTheme(workspace.art, dark) {
+            DyldrawTheme(dark) {
                 DrawingWindow(workspace, docs, fold)
             }
         }

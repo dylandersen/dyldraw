@@ -195,7 +195,13 @@ data class Scene(
     }
 }
 
-data class Board(val meta: Meta = Meta(), val scene: Scene = Scene(), val camera: Camera = Camera())
+data class Board(
+    val meta: Meta = Meta(),
+    val scene: Scene = Scene(),
+    val camera: Camera = Camera(),
+    // Local view preference. A missing value restores the exact manual position.
+    val fitZoomLimit: Float? = null,
+)
 
 fun List<Item>.bounds(): Box? =
     asSequence().filter { it.visible }.map { it.bounds }.reduceOrNull(Box::union)

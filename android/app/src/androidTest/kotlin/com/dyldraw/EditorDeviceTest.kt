@@ -6,9 +6,11 @@ import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
+import android.os.SystemClock
 import android.print.PageRange
 import android.print.PrintAttributes
 import android.view.Gravity
+import android.view.InputDevice
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
@@ -225,6 +227,67 @@ class EditorDeviceTest {
     }
 
     @Test
+    fun stylusCanDrawThroughTheWelcomeArtWhileFingerInputPans() {
+        val bounds = canvas().fetchSemanticsNode().boundsInWindow
+        ui.runOnIdle {
+            editor.penOnly = true
+            editor.pick(Tool.Pen)
+            val start = SystemClock.uptimeMillis()
+            val stylus =
+                MotionEvent.PointerProperties().apply {
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_STYLUS
+                }
+            fun sample(action: Int, elapsed: Long, dx: Float, force: Float) {
+                val point =
+                    MotionEvent.PointerCoords().apply {
+                        x = bounds.left + bounds.width * dx
+                        y = bounds.top + bounds.height * .29f
+                        pressure = force
+                    }
+                val event =
+                    MotionEvent.obtain(
+                        start,
+                        start + elapsed,
+                        action,
+                        1,
+                        arrayOf(stylus),
+                        arrayOf(point),
+                        0,
+                        0,
+                        1f,
+                        1f,
+                        0,
+                        0,
+                        InputDevice.SOURCE_STYLUS,
+                        0,
+                    )
+                try {
+                    ui.activity.dispatchTouchEvent(event)
+                } finally {
+                    event.recycle()
+                }
+            }
+            sample(MotionEvent.ACTION_DOWN, 0L, .35f, .25f)
+            sample(MotionEvent.ACTION_MOVE, 16L, .5f, .9f)
+            sample(MotionEvent.ACTION_UP, 32L, .65f, .5f)
+        }
+        val beforePan = ui.runOnIdle {
+            val line = editor.scene.visible.single()
+            assertEquals("freedraw", line.type)
+            assertEquals(listOf(.25f, .9f, .5f), line.pressures)
+            editor.camera
+        }
+        canvas().performTouchInput { swipe(center, center + Offset(100f, 30f)) }
+        ui.runOnIdle {
+            assertNotEquals(beforePan, editor.camera)
+            assertEquals(1, editor.scene.visible.size)
+        }
+        button("Undo").performClick()
+        ui.runOnIdle { assertTrue(editor.scene.visible.isEmpty()) }
+    }
+
+    @Test
     fun nativeStrokePinchAndUndo() {
         // Leave room for the starter cards on a narrow screen.
         canvas().performTouchInput {
@@ -297,6 +360,120 @@ class EditorDeviceTest {
         ui.runOnIdle { assertEquals(2, editor.scene.visible.count { it.type == "rectangle" }) }
         button("Undo").performClick()
         ui.runOnIdle { assertEquals(1, editor.scene.visible.count { it.type == "rectangle" }) }
+    }
+
+    @Test
+    fun aFittedBoardStaysBetweenTheControlsWhenTheToolbarMoves() {
+        ui.runOnIdle {
+            editor.add(listOf(Item("rectangle", Box(0f, 0f, 240f, 2000f))), selectAfter = false)
+            editor.pick(Tool.Select)
+            editor.fit()
+        }
+        fun assertClear() {
+            val canvas = canvas().fetchSemanticsNode().boundsInWindow
+            val header = button("Rename board").fetchSemanticsNode().boundsInWindow
+            val draw = button("Draw").fetchSemanticsNode().boundsInWindow
+            val undo = button("Undo").fetchSemanticsNode().boundsInWindow
+            ui.runOnIdle {
+                val box = editor.scene.visible.single().bounds
+                val density = canvas.height / editor.size.y
+                val start = canvas.top + editor.camera.screen(box.start, editor.size).y * density
+                val end = canvas.top + editor.camera.screen(box.end, editor.size).y * density
+                assertTrue(start > header.bottom)
+                assertTrue(end < undo.top)
+                assertTrue(draw.bottom < start || draw.top > end)
+            }
+        }
+        assertClear()
+        val full = ui.runOnIdle { editor.size }
+        if (full.x >= 840 && full.y >= 480) {
+            button("Style").performClick()
+            ui.waitUntil(5_000) { editor.size.x < full.x }
+            assertClear()
+            val manual = ui.runOnIdle {
+                editor.zoom(1.2f)
+                editor.camera
+            }
+            button("Close panel").performClick()
+            ui.waitUntil(5_000) { editor.size == full }
+            ui.runOnIdle { assertEquals(manual, editor.camera) }
+        }
+    }
+
+    @Test
+    fun returningToTheOriginalFitReplacesTheIntermediateZoomOnDisk() {
+        val id = editor.board.meta.id
+        val disk =
+            BoardStore(ui.activity.filesDir.resolve("boards"), workspace.accounts.profile?.uid)
+        val fitted = ui.runOnIdle {
+            editor.add(listOf(Item("rectangle", Box(0f, 0f, 240f, 2000f))), selectAfter = false)
+            editor.fit(maxZoom = 1f)
+            workspace.flush()
+            editor.camera
+        }
+        ui.waitUntil(5000) { disk.exists(id) && disk.read(id).fitZoomLimit == 1f }
+        ui.runOnIdle { editor.camera = editor.camera.copy(zoom = 1f) }
+        ui.waitUntil(5000) { disk.read(id).let { it.fitZoomLimit == null && it.camera.zoom == 1f } }
+        ui.runOnIdle { editor.fit(maxZoom = 1f) }
+        ui.waitUntil(5000) { disk.read(id).let { it.fitZoomLimit == 1f && it.camera == fitted } }
+        // The zoom limit by itself can change while the camera stays put.
+        ui.runOnIdle { editor.fit(maxZoom = 1.5f) }
+        ui.waitUntil(5000) { disk.read(id).let { it.fitZoomLimit == 1.5f && it.camera == fitted } }
+    }
+
+    @Test
+    fun reopenedBoardsFitTheCurrentPaneAndRestoreManualViews() {
+        val flat = ui.runOnIdle {
+            editor.add(listOf(Item("rectangle", Box(0f, 0f, 2_000f, 180f))), selectAfter = false)
+            editor.fit(maxZoom = 1f)
+            editor.snapshot()
+        }
+        val width = ui.runOnIdle { editor.size.x }
+        val id = flat.meta.id
+        fun closeBoard() {
+            ui.runOnIdle { workspace.create() }
+            ui.waitUntil(8_000) { !workspace.busy && editor.board.meta.id != id }
+        }
+        fun reopenBoard() {
+            ui.runOnIdle { workspace.open(id) }
+            ui.waitUntil(8_000) { !workspace.busy && editor.board.meta.id == id }
+            ui.waitForIdle()
+        }
+        closeBoard()
+        val book = ui.runOnUiThread {
+            FoldingFeature(
+                ui.activity,
+                size = 22,
+                state = State.HALF_OPENED,
+                orientation = Orientation.VERTICAL,
+            )
+        }
+        folds.overrideWindowLayoutInfo(TestWindowLayoutInfo(listOf(book)))
+        ui.waitUntil(5000) { editor.size.x < width * .75f }
+        reopenBoard()
+        ui.runOnIdle {
+            assertEquals(1f, editor.snapshot().fitZoomLimit)
+            assertTrue(editor.camera.zoom < flat.camera.zoom)
+            assertTrue(editor.scene.visible.single().bounds in editor.view)
+        }
+        closeBoard()
+        folds.overrideWindowLayoutInfo(TestWindowLayoutInfo(emptyList()))
+        ui.waitUntil(5000) { editor.size.x == width }
+        reopenBoard()
+        val manual = ui.runOnIdle {
+            assertEquals(flat.camera, editor.camera)
+            editor.zoom(2f)
+            editor.camera = editor.camera.copy(center = Pt(-100f, 343f))
+            assertNull(editor.snapshot().fitZoomLimit)
+            editor.camera
+        }
+        closeBoard()
+        reopenBoard()
+        ui.runOnIdle {
+            assertEquals(manual, editor.camera)
+            editor.fit(editor.scene.visible.single().rect)
+            assertNull(editor.snapshot().fitZoomLimit)
+        }
     }
 
     @Test

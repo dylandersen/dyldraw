@@ -7,7 +7,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import com.composables.icons.lucide.R.drawable as I
 import com.dyldraw.Workspace
@@ -15,6 +16,13 @@ import com.dyldraw.editor.*
 import com.dyldraw.model.*
 import com.dyldraw.model.Box as Bounds
 import kotlin.math.*
+
+@Composable
+internal fun boardTitleHeight(): Float =
+    with(LocalDensity.current) {
+        val style = if (fontScale > 1.5f) type.titleMediumEmphasized else type.titleLargeEmphasized
+        style.lineHeight.toDp().value.coerceAtLeast(48f)
+    }
 
 @Composable
 fun BoxScope.Controls(
@@ -46,13 +54,14 @@ fun BoxScope.Controls(
         }
         return
     }
-    val expanded = width >= 1160 && height >= 480 && !separated
+    val expanded = toolsAtTop(width, height, separated)
     val medium = width >= 600 && height >= 480
     val compact = !medium
+    val largeText = LocalDensity.current.fontScale > 1.5f
     val top = e.selection.isEmpty() || width >= 520 || separated
     val edit = !e.readOnly && !separated
     val isEmpty = e.scene.visible.isEmpty()
-    val topControlsWidth = if (expanded) min(730f, width - 480f) else 0f
+    val topControlsWidth = if (expanded) min(792f, width - 528f) else 0f
     val selected = e.single
     if (
         !e.readOnly &&
@@ -68,62 +77,79 @@ fun BoxScope.Controls(
         ConnectButtons(e, selected, width, height)
     }
     if (top) {
+        val account = ws.accounts.services != null
+        val sharing = ws.sharing
         Row(
             overlay.align(Alignment.TopStart).fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Island(soft = true) {
-                KeyButton(I.lucide_ic_menu, "Board menu") { e.panel = Panel.Menu }
-            }
             Box(Modifier.weight(1f)) {
-                val maxTitle = if (expanded) ((width - topControlsWidth) / 2 - 80).dp else 320.dp
-                Island(Modifier.widthIn(max = maxTitle)) {
-                    KeyButton(I.lucide_ic_layout_grid, "All boards") { e.panel = Panel.Boards }
-                    Box(
-                        Modifier.weight(1f, false)
-                            .heightIn(min = 48.dp)
-                            .press("Rename board") { ws.rename() }
-                            .padding(end = 12.dp),
-                        contentAlignment = Alignment.CenterStart,
+                val available =
+                    if (expanded) ((width - topControlsWidth) / 2 - edge.value - 12).dp else 360.dp
+                Surface(
+                    Modifier.widthIn(max = available),
+                    shape = CircleShape,
+                    color = colors.surfaceContainer,
+                    contentColor = colors.onSurface,
+                ) {
+                    Row(
+                        Modifier.padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            e.board.meta.name,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            style = type.titleMedium,
-                        )
+                        KeyButton(
+                            I.lucide_ic_menu,
+                            "Board menu",
+                            container = colors.surfaceContainerLowest,
+                        ) {
+                            e.panel = Panel.Menu
+                        }
+                        if (width >= 300f) {
+                            KeyButton(I.lucide_ic_layout_grid, "All boards", ink = colors.primary) {
+                                e.panel = Panel.Boards
+                            }
+                        }
+                        Box(
+                            Modifier.weight(1f, false)
+                                .heightIn(min = 48.dp)
+                                .press("Rename board", shape = CircleShape) { ws.rename() }
+                                .padding(start = 2.dp, end = 16.dp),
+                            contentAlignment = Alignment.CenterStart,
+                        ) {
+                            BoardName(
+                                e.board.meta.name,
+                                style =
+                                    if (largeText) type.titleMediumEmphasized
+                                    else type.titleLargeEmphasized,
+                            )
+                        }
                     }
                 }
             }
-            val account = ws.accounts.services != null
-            if (account && width >= 330f)
-                Island(soft = true) {
-                    KeyButton(ws.accountIcon, ws.accountLabel) { e.panel = Panel.Account }
+            if (account && width >= 346f)
+                KeyButton(ws.accountIcon, ws.accountLabel, container = colors.surfaceContainer) {
+                    e.panel = Panel.Account
                 }
-            if (width >= 300f)
-                Island {
-                    val sharing = ws.sharing
-                    KeyButton(
-                        if (sharing.invitation != null || sharing.peers.isNotEmpty())
-                            I.lucide_ic_users_round
-                        else I.lucide_ic_share_2,
-                        "Share",
-                        active = sharing.invitation != null,
-                    ) {
-                        e.panel = Panel.Share
-                    }
+            if (e.readOnly || !separated && ((!account && width >= 340f) || width >= 460f))
+                KeyButton(
+                    if (e.readOnly) I.lucide_ic_pencil else I.lucide_ic_message_square_text,
+                    if (e.readOnly) "Edit board" else "Comments",
+                    active = e.panel == Panel.Comments,
+                    container = colors.surfaceContainer,
+                ) {
+                    if (e.readOnly) e.readOnly = false
+                    else e.panel = if (e.panel == Panel.Comments) null else Panel.Comments
                 }
-            if (!account || width >= 460f || e.readOnly)
-                Island(soft = true) {
-                    KeyButton(
-                        if (e.readOnly) I.lucide_ic_pencil else I.lucide_ic_message_square_text,
-                        if (e.readOnly) "Edit board" else "Comments",
-                        active = e.panel == Panel.Comments,
-                    ) {
-                        if (e.readOnly) e.readOnly = false
-                        else e.panel = if (e.panel == Panel.Comments) null else Panel.Comments
-                    }
+            if (width >= 270f)
+                KeyButton(
+                    if (sharing.invitation != null || sharing.peers.isNotEmpty())
+                        I.lucide_ic_users_round
+                    else I.lucide_ic_share_2,
+                    "Share",
+                    container = colors.secondaryContainer,
+                    ink = colors.onSecondaryContainer,
+                ) {
+                    e.panel = Panel.Share
                 }
         }
     } else {
@@ -133,16 +159,18 @@ fun BoxScope.Controls(
     }
     if (!top && height < 360) return
     if (top && e.selection.isNotEmpty() && !separated && !e.readOnly) {
-        Island(Modifier.align(Alignment.TopCenter).padding(top = edge + 61.dp)) {
+        Island(
+            Modifier.align(Alignment.TopCenter).padding(top = edge + if (expanded) 76.dp else 64.dp)
+        ) {
             SelectionButtons(e)
         }
     }
     if (expanded && edit)
-        Toolbar(e, topControlsWidth, openImage, overlay.align(Alignment.TopCenter))
+        Toolbar(e, openImage, overlay.align(Alignment.TopCenter).widthIn(max = topControlsWidth.dp))
     if (edit && !expanded) {
-        Toolbar(e, width - edge.value * 2, openImage, overlay.align(Alignment.BottomCenter))
+        Toolbar(e, openImage, overlay.align(Alignment.BottomCenter))
     }
-    val controlsBottom = edge + if (edit && !expanded) 68.dp else 0.dp
+    val controlsBottom = edge + if (edit && !expanded) 76.dp else 0.dp
     if (separated) {
         if (!isEmpty && height >= 245f) {
             Island(overlay.align(Alignment.BottomStart), soft = true) {
@@ -155,8 +183,12 @@ fun BoxScope.Controls(
     }
     if (e.showMap && !isEmpty && height > 460) {
         val items = e.scene.visible
-        Island(
-            Modifier.align(Alignment.BottomEnd).padding(end = edge, bottom = controlsBottom + 58.dp)
+        Surface(
+            Modifier.align(Alignment.BottomEnd)
+                .padding(end = edge, bottom = controlsBottom + 60.dp),
+            shape = island,
+            color = colors.surfaceContainer,
+            shadowElevation = 2.dp,
         ) {
             MiniDrawing(ws.art, items, Modifier.size(142.dp, 90.dp).padding(6.dp), navigate = e)
         }
@@ -178,8 +210,8 @@ fun BoxScope.Controls(
             if (width >= 525f) KeyButton(I.lucide_ic_minus, "Zoom out") { e.zoom(.8f) }
             Box(
                 Modifier.widthIn(min = 66.dp)
-                    .height(48.dp)
-                    .press("Zoom to fit") {
+                    .heightIn(min = 48.dp)
+                    .press("Zoom to fit", shape = CircleShape) {
                         if (
                             abs(e.camera.zoom - 1) > .001f &&
                                 e.scene.visible.bounds()?.let { it in e.view } == true
@@ -190,29 +222,40 @@ fun BoxScope.Controls(
                     .padding(horizontal = 11.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("${(e.camera.zoom * 100).roundToInt()}%", style = type.labelLarge)
+                val percent = "${(e.camera.zoom * 100).roundToInt()}%"
+                if (largeText || width < 306)
+                    Glyph(I.lucide_ic_scan, Modifier.semantics { stateDescription = percent })
+                else Text(percent, style = type.titleMediumEmphasized)
             }
             if (width >= 525f) KeyButton(I.lucide_ic_plus, "Zoom in") { e.zoom(1.25f) }
         }
         if (edit && width >= 550) UndoBar(e)
         Spacer(Modifier.weight(1f))
         if (edit && width >= 285f) {
-            Island {
-                val stroke = e.currentStyle.stroke
-                Row(
-                    Modifier.height(48.dp)
-                        .press("Style") { e.panel = Panel.Style }
-                        .padding(horizontal = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    androidx.compose.foundation.layout.Box(
-                        Modifier.size(20.dp)
-                            .background(Color(color(stroke, LocalDark.current)), CircleShape)
-                            .border(1.dp, colors.outline.copy(alpha = .4f), CircleShape)
-                    )
-                    Glyph(I.lucide_ic_sliders_horizontal, modifier = Modifier.size(18.dp))
-                }
+            val showLabel = width >= 350f && LocalDensity.current.fontScale < 1.4f
+            Button(
+                onClick = { e.panel = Panel.Style },
+                shapes = ButtonDefaults.shapes(),
+                modifier =
+                    Modifier.heightIn(min = 48.dp).semantics { contentDescription = "Style" },
+                colors =
+                    ButtonDefaults.buttonColors(
+                        containerColor = colors.secondaryContainer,
+                        contentColor = colors.onSecondaryContainer,
+                    ),
+                contentPadding = PaddingValues(horizontal = if (showLabel) 16.dp else 12.dp),
+            ) {
+                Box(
+                    Modifier.size(22.dp)
+                        .background(
+                            Color(color(e.currentStyle.stroke, LocalDark.current)),
+                            CircleShape,
+                        )
+                        .border(1.dp, colors.outline.copy(alpha = .5f), CircleShape)
+                )
+                Spacer(Modifier.width(8.dp))
+                if (showLabel) Text("Style", style = type.titleMediumEmphasized)
+                else Glyph(I.lucide_ic_sliders_horizontal, modifier = Modifier.size(20.dp))
             }
         }
         if (edit && width < 550) UndoBar(e)
@@ -232,54 +275,90 @@ fun UndoBar(e: Editor, modifier: Modifier = Modifier) {
     }
 }
 
+// Reserve the last slot for Add, including when a tool was picked from that panel.
+internal fun visibleTools(slots: Int, current: Tool): List<Tool> = buildList {
+    add(Tool.Select)
+    if (slots >= 9) add(Tool.Hand)
+    if (slots >= 6) add(Tool.Rectangle)
+    if (slots >= 11) add(Tool.Diamond)
+    if (slots >= 10) add(Tool.Ellipse)
+    if (slots >= 7) add(Tool.Arrow)
+    if (slots >= 12) add(Tool.Line)
+    add(Tool.Pen)
+    if (slots >= 5) add(Tool.Text)
+    if (slots >= 8) add(Tool.Note)
+    if (slots >= 4) add(Tool.Eraser)
+    if (slots >= 13) add(Tool.Comment)
+    if (current !in this) set(lastIndex, current)
+}
+
 @Composable
-fun Toolbar(e: Editor, width: Float, openImage: () -> Unit, modifier: Modifier = Modifier) {
-    val count = floor((width - 9) / 48).toInt().coerceIn(3, 15)
-    val tools = buildList {
-        add(Tool.Select)
-        if (count >= 9) add(Tool.Hand)
-        if (count >= 6) add(Tool.Rectangle)
-        if (count >= 11) add(Tool.Diamond)
-        if (count >= 10) add(Tool.Ellipse)
-        if (count >= 7) add(Tool.Arrow)
-        if (count >= 12) add(Tool.Line)
-        add(Tool.Pen)
-        if (count >= 5) add(Tool.Text)
-        if (count >= 8) add(Tool.Note)
-        if (count >= 4) add(Tool.Eraser)
-        if (count >= 13) add(Tool.Comment)
-    }
-        .toMutableList()
-    if (e.tool !in tools) tools[tools.lastIndex] = e.tool
-    Island(modifier.widthIn(max = width.coerceAtLeast(48f).dp)) {
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
+fun Toolbar(e: Editor, openImage: () -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        // Measure inside the support pane so its padding and the hinge both count.
+        val width = maxWidth.value
+        val slots = floor((width - 18) / 48).toInt().coerceIn(3, 15)
+        val gap = ((width - 20 - slots * 48) / (slots - 1)).coerceIn(0f, 4f).dp
+        val tools = remember(slots, e.tool) { visibleTools(slots, e.tool) }
+        HorizontalFloatingToolbar(
+            expanded = true,
+            contentPadding = PaddingValues(8.dp),
+            colors =
+                FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                    toolbarContainerColor =
+                        if (LocalDark.current) colors.surfaceContainerHighest else desk,
+                    toolbarContentColor = Color.White,
+                ),
         ) {
-            if (count >= 15) {
-                KeyButton(
-                    if (e.lockedTool) I.lucide_ic_lock else I.lucide_ic_lock_open,
-                    "Keep using this tool",
-                    active = e.lockedTool,
-                ) {
-                    e.lockedTool = !e.lockedTool
+            Row(
+                Modifier.horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(gap),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (slots >= 15) {
+                    KeyButton(
+                        if (e.lockedTool) I.lucide_ic_lock else I.lucide_ic_lock_open,
+                        "Keep using this tool",
+                        active = e.lockedTool,
+                    ) {
+                        e.lockedTool = !e.lockedTool
+                    }
                 }
-            }
-            tools.forEach { ToolButton(e, it) }
-            if (count >= 14) KeyButton(I.lucide_ic_image, "Add an image", click = openImage)
-            VerticalDivider(Modifier.height(24.dp))
-            KeyButton(I.lucide_ic_plus, "Shapes, stamps and more", active = e.panel == Panel.Add) {
-                e.panel = if (e.panel == Panel.Add) null else Panel.Add
+                tools.forEach { tool -> key(tool) { ToolButton(e, tool) } }
+                if (slots >= 14) KeyButton(I.lucide_ic_image, "Add an image", click = openImage)
+                KeyButton(
+                    I.lucide_ic_plus,
+                    "Shapes, stamps and more",
+                    container = daylight.secondaryContainer,
+                    ink = desk,
+                ) {
+                    e.panel = if (e.panel == Panel.Add) null else Panel.Add
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ToolButton(e: Editor, tool: Tool) {
-    KeyButton(tool.icon, tool.title, active = e.tool == tool) {
-        if (e.tool == tool && tool == Tool.Select) e.multiSelect = !e.multiSelect
-        else if (e.tool == tool) e.panel = Panel.Style else e.pick(tool)
+    TooltipBox(
+        positionProvider =
+            TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
+        state = rememberTooltipState(),
+        tooltip = {
+            PlainTooltip {
+                Text(
+                    tool.shortcut?.let { "${tool.title} · $it" } ?: tool.title,
+                    style = type.labelLargeEmphasized,
+                )
+            }
+        },
+    ) {
+        KeyButton(tool.icon, tool.title, active = e.tool == tool, tool = true) {
+            if (e.tool == tool && tool == Tool.Select) e.multiSelect = !e.multiSelect
+            else if (e.tool == tool) e.panel = Panel.Style else e.pick(tool)
+        }
     }
 }
 

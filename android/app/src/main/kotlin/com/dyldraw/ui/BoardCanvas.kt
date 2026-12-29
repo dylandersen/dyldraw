@@ -27,7 +27,8 @@ import kotlin.math.*
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun BoardCanvas(workspace: Workspace, modifier: Modifier = Modifier) {
+fun BoardCanvas(workspace: Workspace, separated: Boolean, modifier: Modifier = Modifier) {
+    val headerHeight = boardTitleHeight()
     val e = workspace.editor
     val dark = LocalDark.current
     val density = LocalDensity.current.density
@@ -45,7 +46,10 @@ fun BoardCanvas(workspace: Workspace, modifier: Modifier = Modifier) {
     Canvas(
         modifier
             .focusRequester(focus)
-            .onSizeChanged { e.resized(Pt(it.width / density, it.height / density)) }
+            .onSizeChanged {
+                val viewport = Pt(it.width / density, it.height / density)
+                e.resized(viewport, drawingArea(viewport.x, viewport.y, separated, headerHeight))
+            }
             .semantics {
                 contentDescription = "Drawing canvas, $boardName"
                 stateDescription = "${e.tool.title}, ${e.scene.visible.size} elements"
